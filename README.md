@@ -1,4 +1,4 @@
-# Being Good Explorer — demonstration
+# Being Good Explorer: Demonstration
 
 [Open the Explorer](https://suyaji.github.io/being-good-demo/) and choose **Rise and settle**. Play the sequence, keep a recording, then try different recordings along the same path.
 
