@@ -94,7 +94,7 @@
 }
 .lock-mark { color:var(--attention-text); font-weight:600 }
 
-/* Read-only demonstration: About panel and recording credits */
+/* About panel and recording credits */
 .about-panel { width:min(560px,calc(100vw - 32px)) }
 .about-section { padding:14px 0; border-top:1px solid var(--line) }
 .about-section:first-of-type { border-top:0; padding-top:0 }
@@ -107,9 +107,5 @@
 .about-axes dd { margin:0; color:var(--ink) }
 .credits { margin:10px 0 0; padding-left:28px; font-size:var(--support); display:grid; gap:5px }
 .credits li span { display:block; color:var(--muted) }
-.design-items { list-style:none; padding:0; margin:0; display:grid; gap:14px }
-.design-items img { width:100%; height:auto; border:1px solid var(--line); display:block }
-.design-items figure { margin:0 }
-.design-items figcaption { display:grid; gap:2px; margin-top:6px; font-size:var(--support) }
 .card-credit { font-size:var(--support); color:var(--muted); margin-top:4px; line-height:1.4 }
 @media(max-width:600px) { .about-axes div { grid-template-columns:1fr; gap:0 } }

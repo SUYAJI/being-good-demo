@@ -1,93 +1,31 @@
-# Being Good Explorer: Demonstration
+# Being Good Explorer
 
-[Open the Explorer](https://suyaji.github.io/being-good-demo/) and choose **Rise and settle**. Play the sequence, keep a recording, then try different recordings along the same path.
+[Open the Explorer](https://suyaji.github.io/being-good-demo/) and start with **Rise and settle**. Play the playlist, keep a recording you like, then try different recordings along the same path.
 
-Being Good places music in a shared space of three perceptual scores: Rhythm,
-Texture and Pitch (RTP). Each axis runs from 1 to 5. The Explorer opens with a
-welcome and a **Playlist Designer**: choose where a playlist begins (a mood, a
-recording, or anywhere), choose how it moves (a preset shape, a journey between
-two recordings, or a hand-drawn shape), and the Explorer picks real recordings
-along that path. You can then listen, keep or swap recordings, reorder, and save
-the playlist in your browser. **Explore** mode keeps the open-ended tools: the
-2D projections (zoomed to the music by default, with the full 1–5 scale one key
-away), the 3D field, nearby music, the mood atlas, filters and the listening
-dock. **How it works** explains RTP with real examples; recording credits have
-their own view.
+Being Good describes music by how it sounds. Every recording gets three scores from 1 to 5, for Rhythm, Texture, and Pitch (RTP), which place it in a shared space. Recordings that sit near each other share those qualities, so a playlist that moves through the space changes gradually from one track to the next.
 
-The welcome and the Playlist Designer share one **perspective space** of the
-collection (WebGL through Three.js, `src/stage/`). Each recording is drawn at its
-raw Rhythm, Texture and Pitch on one equal scale, with a floor shadow and stem so
-height (Pitch) reads at a glance. Your shape is the dashed ink line; a generated
-playlist is the orange line through its recordings, with a thin tether from each
-evenly spaced point on the shape to the recording chosen for it. Creating a
-playlist plays out that search (skippable, and skipped with reduced motion);
-playback traces progress along the line and pulses with the decoded peak level
-of the audio. Rendering is on demand, and the 2D field stands in when WebGL is
-unavailable.
+## What you can do
 
-RTP scores are computed offline: every position comes from the original
-pipeline, and the designer is arithmetic over those published values.
+- **Playlist Designer** : choose where a playlist begins (a mood, a recording, or anywhere) and how it moves (a preset shape, a path between two recordings, or a shape you draw). The Explorer picks recordings along that path. You can listen, keep or swap recordings, change the order, and save the playlist in your browser.
+- **Explore** : browse the collection in 2D views or a 3D field, find nearby music, filter by mood and score, and look at the mood atlas.
+- **How it works** : the three scores explained with examples from the collection, plus full credits for every recording.
 
-## What is real here
+The welcome screen and the Playlist Designer share a 3D view of the collection built with Three.js (`src/stage/`). Each recording sits at its Rhythm, Texture, and Pitch, with a shadow and stem so you can read its height. Your shape is drawn as a dashed line and the playlist as an orange line through the recordings it picked. During playback, the line fills in and pulses with the audio. If WebGL isn't available, the 2D view takes its place.
 
-- **Recordings.** Each one is a real recording from
-  [ccMixter](https://ccmixter.org), credited by title, artist, source page and
-  license. The full list is in [`public/data/recordings.csv`](public/data/recordings.csv)
-  and in the site's About panel.
-- **Analysis.** Every RTP position was computed offline by the original Being
-  Good pipeline: the pinned historical acoustic extractor and the original fitted
-  predictors, run on each original file. The published values are the stored
-  results, unchanged. Continuous raw RTP and the historical half-point position
-  are kept as separate values, and the mood comes from the historical mood map.
-- **Audio.** Playback files are full-length 96 kbps MP3 copies decoded from the
-  same originals that were analyzed. The export checked each copy against its
-  original by duration and loudness envelope.
+## The data
 
-RTP scores are computed offline. This repository contains no models,
-extractor, mood-map bundle, database or private configuration. Those stay with
-the private engine.
+The recordings come from [ccMixter](https://ccmixter.org) and are credited by title, artist, source, and license in [`public/data/recordings.csv`](public/data/recordings.csv) and in the app. Their RTP scores were computed ahead of time by the original Being Good pipeline, and the Explorer works from those published values: filters, nearby music, and playlist generation all run in the browser. Playback uses 96 kbps MP3 copies of the analyzed files.
 
-## What differs from the local Explorer
+## Running it
 
-| Local Explorer | This demonstration |
-|---|---|
-| Loopback server with a private library | Static JSON prepared offline |
-| Add MP3 imports and analysis | Not available |
-| Playlists saved in a private database | Saved only in this browser (localStorage) |
-| Filters and neighbors computed by the server | Same arithmetic in the browser over the published values |
-| Mood atlas from the private mood map | The same 729 published lookup cells |
+Needs Node 24 and pnpm.
 
-## Development
-
-Requires Node 24.15 or later in the 24.x line, and pnpm.
-
-```powershell
+```sh
 pnpm install --frozen-lockfile
-pnpm verify     # checks the published dataset and looks for private paths
+pnpm dev
+pnpm verify
 pnpm test
 pnpm build
-pnpm exec vite preview
 ```
 
-[`scripts/verify-data.mjs`](scripts/verify-data.mjs) checks the recording count
-(from [`EXPECTED_RECORDINGS`](EXPECTED_RECORDINGS)), unique identities, that
-historical positions and moods agree with the raw values and atlas, that every
-recording has one playback file, and that nothing in `public/` names private
-paths or engine assets. The Pages workflow runs it, the tests and the build
-before every deployment.
-
-## Updating the recordings
-
-The dataset is produced by a private export step next to the private engine. It
-reads stored results through the Explorer's own scene loader, writes
-`public/data/` and `public/audio/`, and never runs inference itself. To add
-recordings, analyze them with the private pipeline, rerun the export with the
-new expected count, update `EXPECTED_RECORDINGS`, then verify, test and push.
-
-## Design process
-
-The About panel can show selected design-research artifacts. See
-[DESIGN-PROCESS.md](DESIGN-PROCESS.md). The section stays hidden until items are
-added.
-
-This is a personal, noncommercial demonstration.
+`pnpm verify` checks the published dataset: the number of recordings, that every recording has one playback file, that moods and positions agree, and that nothing in `public/` points to private files. The GitHub Pages workflow runs it along with the tests and the build before each deploy.

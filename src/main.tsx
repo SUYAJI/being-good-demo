@@ -11,4 +11,4 @@ import './interaction.css';
 import './guided.css';
 import './stage.css';
 
-createRoot(document.getElementById('root')!).render(<App/>);
+createRoot(document.getElementById('root')!).render(<App />);

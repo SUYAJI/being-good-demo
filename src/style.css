@@ -91,7 +91,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .eyebrow { font-size:11px; color:var(--muted) }
 .mono { font-family:var(--mono); letter-spacing:0; font-variant-numeric:tabular-nums }
 .muted { color:var(--muted) }
-/* Status lights: orange = on or sounding, grey = off, amber = attention, green = system OK. */
+/* Status lights: orange = on or sounding, gray = off, amber = attention, green = system OK. */
 .led { display:inline-block; flex:none; width:7px; height:7px; border-radius:50%; background:var(--led-off) }
 .led.on { background:var(--signal) }
 .led.ok { background:var(--ok); box-shadow:0 0 0 2px #D3E8DB }
