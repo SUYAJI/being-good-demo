@@ -12,7 +12,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { worldPosition, screenHits, orthographicFit } from './geometry';
 import { colorOf, type Recording } from './types';
 import { OverlapPicker, pickerPosition } from './OverlapPicker';
-import { calloutSize, placeCallout } from './callout';
+import { calloutSize, fitCallout, placeCallout } from './callout';
 
 export type CameraCommand =
   'reset' | 'fit' | 'in' | 'out' | 'left' | 'right' | 'top' | 'front' | 'side' | 'center';
@@ -412,7 +412,10 @@ export const SpatialScene = forwardRef<SceneHandle, Props>(function SpatialScene
           if (!visibleIdentities.has(other.recording_id))
             obstacles.push(project(new THREE.Vector3(...worldPosition(other.raw_rtp))));
         });
-      const text = `${numberOf.get(record.recording_id)}  ${record.title}`;
+      const text = fitCallout(
+        `${numberOf.get(record.recording_id)}  ${record.title}`,
+        container.clientWidth,
+      );
       if (calloutText.textContent !== text) calloutText.textContent = text;
       callout.classList.toggle('is-playing', playingId === record.recording_id);
       const place = placeCallout(

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { colorOf, type Recording } from './types';
 import { screenHits } from './geometry';
 import { OverlapPicker, pickerPosition } from './OverlapPicker';
-import { calloutSize, placeCallout } from './callout';
+import { calloutSize, fitCallout, placeCallout } from './callout';
 
 export type Projection = 'RT' | 'RP' | 'TP';
 type Axis = 'R' | 'T' | 'P';
@@ -212,7 +212,10 @@ export function ProjectionView({
     selectedRecord &&
     (() => {
       const p = project(selectedRecord),
-        text = `${numberOf(selectedRecord.recording_id)}  ${selectedRecord.title}`;
+        text = fitCallout(
+          `${numberOf(selectedRecord.recording_id)}  ${selectedRecord.title}`,
+          size.width,
+        );
       const obstacles = [
         ...shown.filter((r) => r.recording_id !== selectedRecord.recording_id).map(project),
         ...(showExcluded ? records.filter((r) => !included.has(r.recording_id)).map(project) : []),

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { placeCallout } from './callout';
+import { calloutSize, fitCallout, placeCallout } from './callout';
 import { listenAction, RecordingCard, IntensityCircles } from './RecordingCard';
 import { ProjectionView } from './ProjectionView';
 import type { Recording, SceneData } from './types';
@@ -342,6 +342,21 @@ test('the card shows the song, and opening it up shows what the engine heard, th
     />,
   );
   expect(view.container.querySelector('details.heard')).toBeNull();
+});
+
+test('a name tag wider than a narrow map is shortened and stays inside it', () => {
+  const size = { width: 404, height: 726 },
+    long = '374  A Very Long Recording Title Indeed by An Artist With A Long Name';
+  const text = fitCallout(long, size.width);
+  expect(text.endsWith('…')).toBe(true);
+  expect(calloutSize(text).width).toBeLessThanOrEqual(size.width - 16);
+  expect(fitCallout('01  Short', size.width)).toBe('01  Short');
+  // Even a tag as wide as the view allows is pulled back inside, wherever the point is.
+  for (const x of [20, 200, 390]) {
+    const place = placeCallout({ x, y: 300 }, [], size, calloutSize(text));
+    expect(place.x).toBeGreaterThanOrEqual(8);
+    expect(place.x + calloutSize(text).width).toBeLessThanOrEqual(size.width - 8 + 0.01);
+  }
 });
 
 test('choosing a point of the map plays it; moving with the arrow keys only selects', () => {

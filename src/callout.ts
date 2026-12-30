@@ -65,8 +65,17 @@ export function placeCallout(
         };
     }
   const { score: _score, ...placement } = best!;
+  // Where no direction keeps the tag inside (a wide tag in a narrow view), it is pulled back in.
+  placement.x = Math.max(8, Math.min(placement.x, size.width - 8 - tag.width));
+  placement.y = Math.max(8, Math.min(placement.y, size.height - 8 - tag.height));
   return placement;
 }
 
 /** Monospace tag width estimate (IBM Plex Mono 12px plus LED and padding), used before the tag is measured. */
 export const calloutSize = (text: string) => ({ width: text.length * 7.3 + 34, height: 24 });
+
+/** The tag's text, shortened with an ellipsis when the whole of it would be wider than the view. */
+export function fitCallout(text: string, viewWidth: number): string {
+  const fits = Math.max(8, Math.floor((viewWidth - 16 - 34) / 7.3));
+  return text.length <= fits ? text : `${text.slice(0, fits - 1).trimEnd()}…`;
+}
