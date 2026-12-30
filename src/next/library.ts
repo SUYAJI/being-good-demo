@@ -1,0 +1,173 @@
+import type { CSSProperties } from 'react';
+import { bootstrap } from '../api';
+import type { Recording } from '../types';
+
+/** One recording's stone: its corners as x, y, z triples, and faces that point to them. */
+export type Stone = {
+  corners: number[];
+  faces: number[][];
+  /** For each face, where in the song list its neighbour is, or -1 on the outside of the block. */
+  beyond: number[];
+};
+export type Quality = 'R' | 'T' | 'P';
+export type Library = {
+  songs: Recording[];
+  stones: Stone[];
+  /** The mood the published mood map gives a place in the block. */
+  moodAt: (r: number, t: number, p: number) => string;
+};
+
+type StonesFile = { schema_id: string; scene_revision: string; stones: Stone[] };
+type AtlasFile = { slices: Record<string, { ticks: [number, number, number]; mood_id: string }[]> };
+
+const dataFile = async <T>(name: string): Promise<T> => {
+  const response = await fetch(new URL(`data/${name}`, document.baseURI));
+  if (!response.ok) throw new Error(`${name} could not be loaded.`);
+  return response.json() as Promise<T>;
+};
+
+export async function loadLibrary(): Promise<Library> {
+  const [scene, cut, atlas] = await Promise.all([
+    bootstrap(),
+    dataFile<StonesFile>('stones.json'),
+    dataFile<AtlasFile>('atlas.json'),
+  ]);
+  if (cut.scene_revision !== scene.revision || cut.stones.length !== scene.records.length)
+    throw new Error('The stones were cut from a different library. Run the stones script again.');
+  const moods = new Map<string, string>();
+  for (const cells of Object.values(atlas.slices))
+    for (const cell of cells) moods.set(cell.ticks.join(), cell.mood_id);
+  const tick = (score: number) => Math.min(10, Math.max(2, Math.round(score * 2)));
+  return {
+    songs: scene.records,
+    stones: cut.stones,
+    moodAt: (r, t, p) => moods.get([tick(r), tick(t), tick(p)].join()) ?? 'peaceful',
+  };
+}
+
+export const nameOf = (song: Recording) => song.song ?? song.title;
+export const artistOf = (song: Recording) => song.credit?.artist ?? '';
+export const scoreOf = (song: Recording, quality: Quality) => song.raw_rtp[quality];
+const unit = (score: number) => Math.min(1, Math.max(0, (score - 1) / 4));
+export const along = (song: Recording, quality: Quality) => unit(scoreOf(song, quality));
+
+/** A song's name set in its own scores: wide when it is still, narrow when it drives, light when sparse, heavy when dense. */
+export const voiceOf = (song: Recording): CSSProperties => ({
+  fontStretch: `${Math.round(125 - 63 * unit(song.raw_rtp.R))}%`,
+  fontWeight: Math.round(220 + 680 * unit(song.raw_rtp.T)),
+});
+
+export const QUALITIES: {
+  key: Quality;
+  name: string;
+  ask: string;
+  ends: [string, string];
+  says: [string, string, string, string];
+}[] = [
+  {
+    key: 'R',
+    name: 'Rhythm',
+    ask: 'How it moves.',
+    ends: ['Still', 'Driving'],
+    says: [
+      'Still. It hardly moves.',
+      'Unhurried. It walks.',
+      'Moving. A steady push.',
+      'Driving. It will not let up.',
+    ],
+  },
+  {
+    key: 'T',
+    name: 'Texture',
+    ask: 'How full it sounds.',
+    ends: ['Sparse', 'Dense'],
+    says: [
+      'Sparse. You can hear the room.',
+      'Open. A few parts, with air.',
+      'Full. Most of the space is taken.',
+      'Dense. Wall to wall.',
+    ],
+  },
+  {
+    key: 'P',
+    name: 'Pitch',
+    ask: 'Where it sits.',
+    ends: ['Low', 'High'],
+    says: [
+      'Low. It sits in the chest.',
+      'Middle. About where a voice speaks.',
+      'High. Up where it is bright.',
+      'Very high. Right at the top.',
+    ],
+  },
+];
+export const qualityOf = (key: Quality) => QUALITIES.find((q) => q.key === key)!;
+/** The plain sentence for a score on one quality. */
+export const saysOf = (key: Quality, score: number) =>
+  qualityOf(key).says[score < 2 ? 0 : score < 3 ? 1 : score < 4 ? 2 : 3];
+
+const isPlain = (song: Recording) => /^[A-Za-z' ]{1,16}$/.test(nameOf(song));
+
+/**
+ * Five songs for a lesson: they spread across one quality while the other two stay within
+ * half a point, so the difference you hear is that quality. Returned from low to high.
+ */
+export function lessonSongs(songs: Recording[], quality: Quality): number[] {
+  const others = (['R', 'T', 'P'] as Quality[]).filter((key) => key !== quality);
+  const pool = songs.map((song, index) => ({ song, index })).filter(({ song }) => isPlain(song));
+  const targets = [1.4, 2.2, 3.0, 3.8, 4.6];
+  let best: { score: number; picks: number[] } | null = null;
+  for (const centre of pool) {
+    const near = pool.filter(({ song }) =>
+      others.every((key) => Math.abs(scoreOf(song, key) - scoreOf(centre.song, key)) <= 0.45),
+    );
+    const picks: typeof near = [];
+    for (const target of targets) {
+      const candidate = near
+        .filter((item) => !picks.includes(item))
+        .sort(
+          (a, b) =>
+            Math.abs(scoreOf(a.song, quality) - target) - Math.abs(scoreOf(b.song, quality) - target),
+        )[0];
+      if (candidate) picks.push(candidate);
+    }
+    if (picks.length < 5) continue;
+    const values = picks.map(({ song }) => scoreOf(song, quality)).sort((a, b) => a - b);
+    const smallestGap = Math.min(...values.slice(1).map((value, i) => value - values[i]));
+    const score = values[4] - values[0] + smallestGap * 2;
+    if (!best || score > best.score)
+      best = {
+        score,
+        picks: picks
+          .sort((a, b) => scoreOf(a.song, quality) - scoreOf(b.song, quality))
+          .map((item) => item.index),
+      };
+  }
+  return best?.picks ?? [];
+}
+
+/** The song nearest a place on the pad. The pad is flat, so Pitch counts for less than the other two. */
+export function nearestSong(songs: Recording[], r: number, t: number, p: number): number {
+  let nearest = 0;
+  let least = Infinity;
+  songs.forEach((song, index) => {
+    const distance =
+      (song.raw_rtp.R - r) ** 2 + (song.raw_rtp.T - t) ** 2 + 0.35 * (song.raw_rtp.P - p) ** 2;
+    if (distance < least) {
+      least = distance;
+      nearest = index;
+    }
+  });
+  return nearest;
+}
+
+/** What a stone is, in plain counts from the cut itself. */
+export function stoneFacts(library: Library, index: number) {
+  const stone = library.stones[index];
+  const touching = stone.beyond.filter((other) => other >= 0);
+  const own = library.songs[index].mood.id;
+  const otherMoods = new Set(
+    touching.map((other) => library.songs[other].mood.id).filter((mood) => mood !== own),
+  );
+  return { faces: stone.faces.length, touching: touching.length, otherMoods: otherMoods.size };
+}
