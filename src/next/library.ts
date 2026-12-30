@@ -218,14 +218,20 @@ export function sharing(library: Library, index: number, quality: Quality): numb
     .map(({ other }) => other);
 }
 
-/** What changes from one song to the next, in a sentence. */
+/** What changes from one song to the next, in the three names the lessons teach. */
 export function changed(before: Recording, song: Recording) {
-  const say = (quality: Quality, more: string, less: string, same: string) => {
+  const say = (quality: Quality, more: string, less: string) => {
     const step = scoreOf(song, quality) - scoreOf(before, quality);
-    return Math.abs(step) < 0.2 ? same : step > 0 ? more : less;
+    return `${Math.abs(step) < 0.2 ? 'same' : step > 0 ? more : less} ${qualityOf(quality).name.toLowerCase()}`;
   };
-  return `${say('R', 'It moves more', 'It moves less', 'It moves about the same')}, ${say('T', 'sounds fuller', 'sounds sparser', 'is about as full')} and ${say('P', 'sits higher', 'sits lower', 'sits where the last one did')}.`;
+  const line = `${say('R', 'more', 'less')} · ${say('T', 'fuller', 'sparser')} · ${say('P', 'higher', 'lower')}`;
+  return line[0].toUpperCase() + line.slice(1);
 }
+
+/** How deep a song sits in its mood, from 1 at the very edge to 10 at the heart of it. */
+export const depthOf = (song: Recording) => song.mood.intensity;
+export const depthSays = (depth: number) =>
+  depth < 3 ? 'At the edge of' : depth < 6 ? 'Well inside' : 'Deep in';
 
 const apart = (a: Recording, b: Recording) =>
   Math.hypot(a.raw_rtp.R - b.raw_rtp.R, a.raw_rtp.T - b.raw_rtp.T, a.raw_rtp.P - b.raw_rtp.P);

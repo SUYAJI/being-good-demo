@@ -1,18 +1,27 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { sourcesOf } from '../types';
 import { nameOf, type Library } from './library';
 import { Credit } from './parts';
+import { useExplorer } from './store';
 
-/** What this is, where the songs come from, and the credit each one is owed. */
+/** What Being Good is, who made the Explorer, and the credit each song is owed. */
 export function Credits({ library }: { library: Library }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // The list of every song is long, so it is only put on the page once it has been asked for.
+  const [asked, setAsked] = useState(false);
   const songs = useMemo(
     () => [...library.songs].sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
     [library],
   );
   return (
     <>
-      <button className="about-link" onClick={() => dialog.current?.showModal()}>
+      <button
+        className="about-link"
+        onClick={() => {
+          setAsked(true);
+          dialog.current?.showModal?.();
+        }}
+      >
         About and credits
       </button>
       <dialog ref={dialog} className="about" aria-labelledby="about-title">
@@ -20,6 +29,7 @@ export function Credits({ library }: { library: Library }) {
           <button className="chip">Close</button>
         </form>
         <h2 id="about-title">About and credits</h2>
+        <h3>Being Good</h3>
         <p>
           Being Good describes music by how it sounds, not by genre or tags. Every song gets three
           scores from 1 to 5, for Rhythm, Texture and Pitch. Those scores give it a place in the
@@ -30,18 +40,34 @@ export function Credits({ library }: { library: Library }) {
           describing and organizing music by Rhythm, Texture and Pitch. Every score here was worked
           out ahead of time by the Being Good engine from each song's own audio.
         </p>
+        <button
+          className="text"
+          onClick={() => {
+            dialog.current?.close();
+            useExplorer.setState({ making: true });
+          }}
+        >
+          See how a recording becomes a stone
+        </button>
+        <h3>The Explorer</h3>
+        <p>
+          The Explorer was designed and built by Sky Fuzell-Casey, one of the inventors of Being
+          Good. It shows the engine's results. The engine itself is not part of it.
+        </p>
+        <h3>The music</h3>
         <p>
           The {library.songs.length} songs come from {sourcesOf(library.songs).join(' and ')}. Each
           is used noncommercially under its own licence, with credit to the artist and the source.
-          Playlists you keep stay in this browser.
+          Playlists you save stay in this browser.
         </p>
         <ol className="credits">
-          {songs.map((song) => (
-            <li key={song.recording_id}>
-              <b>{nameOf(song)}</b>
-              <Credit song={song} />
-            </li>
-          ))}
+          {asked &&
+            songs.map((song) => (
+              <li key={song.recording_id}>
+                <b>{nameOf(song)}</b>
+                <Credit song={song} />
+              </li>
+            ))}
         </ol>
       </dialog>
     </>

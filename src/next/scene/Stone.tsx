@@ -1,7 +1,7 @@
 import { Edges } from '@react-three/drei';
 import { Canvas, useThree, type ThreeElements } from '@react-three/fiber';
 import { createContext, useContext, useLayoutEffect, useMemo, type ReactNode } from 'react';
-import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
 import type { Stone } from '../library';
 
 const shapes = new WeakMap<Stone, BufferGeometry>();
@@ -94,8 +94,26 @@ export function useWorld() {
   return { width: size.width / zoom, height: size.height / zoom };
 }
 
+const SEEN_FROM: [number, number, number] = [26, 22, 48];
+const back = new Vector3(...SEEN_FROM).normalize();
+const right = new Vector3(0, 1, 0).cross(back).normalize();
+const up = back.clone().cross(right);
+/**
+ * A place in a scene given as it should appear on screen: so far across and so far up from the
+ * middle. The view looks down from one side, so across and up on screen are not the scene's own
+ * left-right and up-down. Things laid out against the page, like a row of stones over a ruled
+ * line, are placed with this.
+ */
+export function onScreen(across: number, upward: number): [number, number, number] {
+  return [
+    right.x * across + up.x * upward,
+    right.y * across + up.y * upward,
+    right.z * across + up.z * upward,
+  ];
+}
+
 // One camera setting for every scene, kept as one object so a re-render never resets the view.
-const CAMERA = { position: [26, 22, 48] as [number, number, number], near: 0.1, far: 200 };
+const CAMERA = { position: SEEN_FROM, near: 0.1, far: 200 };
 
 let able: boolean | undefined;
 /** Whether this device can draw in 3D at all. */

@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { loadLibrary, type Library } from './library';
+import { depthOf, loadLibrary, type Library } from './library';
 import {
-  keep,
-  keptPlaylists,
   makePlaylist,
   open,
+  reorder,
+  save,
+  savedPlaylists,
   swapOne,
   titleOf,
   tryDifferent,
+  type Asked,
 } from './playlist';
 import { servePublishedLibrary } from './testing';
 
@@ -19,25 +21,59 @@ beforeAll(async () => {
 });
 beforeEach(() => localStorage.clear());
 
+const between = (start: string, end: string, length = 7): Asked => ({
+  start,
+  end,
+  shape: 'between',
+  length,
+});
+
 describe('a playlist', () => {
   it('is named for where it goes', () => {
     expect(titleOf('excited', 'manic')).toBe('Bright to wild');
     expect(titleOf('peaceful', 'peaceful')).toBe('All calm');
+    expect(titleOf('peaceful', 'peaceful', 'rise-settle')).toBe('Calm, rising and settling');
   });
 
-  it('is seven different songs, starting near one mood and ending near the other', () => {
-    const made = makePlaylist(library, 'peaceful', 'manic')!;
-    expect(made.name).toBe('Calm to wild');
-    expect(made.songs).toHaveLength(7);
-    expect(new Set(made.songs).size).toBe(7);
+  it('is as many different songs as asked for, and starts and ends in the moods asked for', () => {
+    for (const count of [5, 7, 9]) {
+      const made = makePlaylist(library, between('peaceful', 'manic', count))!;
+      expect(made.songs).toHaveLength(count);
+      expect(new Set(made.songs).size).toBe(count);
+      expect(library.songs[made.songs[0]].mood.id).toBe('peaceful');
+      expect(library.songs[made.songs[count - 1]].mood.id).toBe('manic');
+    }
+  });
+
+  it('puts a song that sits well inside its mood at each end, not one at the edge', () => {
+    const made = makePlaylist(library, between('sad', 'happy'))!;
+    for (const end of [made.songs[0], made.songs[6]])
+      expect(depthOf(library.songs[end])).toBeGreaterThan(3);
+  });
+
+  it('can follow one of the ready shapes from where it starts', () => {
     const energy = (song: number) => library.songs[song].raw_rtp.R + library.songs[song].raw_rtp.T;
-    expect(energy(made.songs[6])).toBeGreaterThan(energy(made.songs[0]));
+    const build = makePlaylist(library, {
+      start: 'peaceful',
+      end: 'peaceful',
+      shape: 'build',
+      length: 7,
+    })!;
+    expect(build.name).toBe('Calm, building');
+    expect(energy(build.songs[6])).toBeGreaterThan(energy(build.songs[0]));
+    const down = makePlaylist(library, {
+      start: 'manic',
+      end: 'manic',
+      shape: 'wind-down',
+      length: 7,
+    })!;
+    expect(energy(down.songs[6])).toBeLessThan(energy(down.songs[0]));
   });
 
-  it('keeps the songs marked to keep and changes the rest when asked for different ones', () => {
-    const made = makePlaylist(library, 'sad', 'happy')!;
-    const kept = { ...made, kept: made.kept.map((_, at) => at === 0 || at === 3) };
-    const next = tryDifferent(library, kept);
+  it('keeps the pinned songs and changes the rest when asked for different ones', () => {
+    const made = makePlaylist(library, between('sad', 'happy'))!;
+    const pinned = { ...made, pinned: made.pinned.map((_, at) => at === 0 || at === 3) };
+    const next = tryDifferent(library, pinned);
     expect(next.songs[0]).toBe(made.songs[0]);
     expect(next.songs[3]).toBe(made.songs[3]);
     expect(next.entries[0]).toBe(made.entries[0]);
@@ -46,24 +82,35 @@ describe('a playlist', () => {
   });
 
   it('swaps one song for another that is not already in it', () => {
-    const made = makePlaylist(library, 'happy', 'peaceful')!;
+    const made = makePlaylist(library, between('happy', 'peaceful'))!;
     const next = swapOne(library, made, 2);
     expect(next.songs[2]).not.toBe(made.songs[2]);
     expect(next.songs.filter((_, at) => at !== 2)).toEqual(made.songs.filter((_, at) => at !== 2));
     expect(new Set(next.songs).size).toBe(7);
   });
 
-  it('is kept in the browser store the first explorer uses, and opens again as it was', async () => {
-    const made = makePlaylist(library, 'excited', 'manic')!;
-    const saved = await keep(library, made);
+  it('moves a song to another place, and its pin goes with it', () => {
+    const made = makePlaylist(library, between('happy', 'peaceful'))!;
+    const pinned = { ...made, pinned: made.pinned.map((_, at) => at === 1) };
+    const moved = reorder(pinned, 1, 4);
+    expect(moved.songs[4]).toBe(made.songs[1]);
+    expect(moved.entries[4]).toBe(made.entries[1]);
+    expect(moved.pinned).toEqual([false, false, false, false, true, false, false]);
+    expect([...moved.songs].sort()).toEqual([...made.songs].sort());
+    expect(reorder(pinned, 0, -1)).toBe(pinned);
+  });
+
+  it('is saved in the browser store the first explorer uses, and opens again as it was', async () => {
+    const made = makePlaylist(library, between('excited', 'manic'))!;
+    const saved = await save(library, made);
     expect(saved.saved?.revision).toBe(1);
     // The first explorer reads its saved playlists from this same place.
     const stored = JSON.parse(localStorage.getItem('being-good-demo.playlists.v1') ?? '[]');
     expect(stored).toHaveLength(1);
     expect(stored[0].name).toBe('Bright to wild');
-    const again = await keep(library, swapOne(library, saved, 1));
+    const again = await save(library, swapOne(library, saved, 1));
     expect(again.saved).toEqual({ id: saved.saved?.id, revision: 2 });
-    const [listed] = await keptPlaylists();
+    const [listed] = await savedPlaylists();
     expect(open(library, listed)).toMatchObject({
       name: 'Bright to wild',
       songs: again.songs,

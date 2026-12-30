@@ -104,12 +104,12 @@ describe('the library', () => {
     expect([...gaps].sort((a, b) => a - b)).toEqual(gaps);
   });
 
-  it('says what changes from one song to the next', () => {
+  it('says what changes from one song to the next, in the three names the lessons teach', () => {
     const [a, b] = library.songs;
-    expect(changed(a, a)).toBe(
-      'It moves about the same, is about as full and sits where the last one did.',
+    expect(changed(a, a)).toBe('Same rhythm · same texture · same pitch');
+    expect(changed(a, b)).toMatch(
+      /^(More|Less|Same) rhythm · (fuller|sparser|same) texture · (higher|lower|same) pitch$/,
     );
-    expect(changed(a, b)).toMatch(/^It moves (more|less|about the same), /);
   });
 
   it('runs a vein between any two songs through stones that touch', () => {

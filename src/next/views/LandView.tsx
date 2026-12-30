@@ -13,7 +13,6 @@ import { BLOCK_CENTRE, nameOf, type Library, type Place } from '../library';
 import { NIGHT, mineralOf, paleOf } from '../palette';
 import { Marker, Turn } from '../scene/Marker';
 import { Scene } from '../scene/Stone';
-import { position } from '../sound';
 import { useExplorer } from '../store';
 
 const GRID = 88;
@@ -153,7 +152,7 @@ function Songs({ library, land }: { library: Library; land: Land }) {
       onClick={(event: ThreeEvent<MouseEvent>) => {
         if (event.delta > 6 || event.instanceId === undefined) return;
         event.stopPropagation();
-        pick(event.instanceId, position());
+        pick(event.instanceId);
       }}
     >
       <sphereGeometry args={[0.04, 10, 8]} />
@@ -224,7 +223,7 @@ export function LandView({ library }: { library: Library }) {
               <meshBasicMaterial color="#f3f1eb" />
             </mesh>
           ))}
-          <Marker at={onLand(land, here.R, here.T, 0.08)} marks={[dot, tag]} />
+          <Marker at={onLand(land, here.R, here.T, 0.08)} dot={dot} tag={tag} />
         </group>
       </Scene>
       <i className="dot here" ref={dot} aria-hidden />

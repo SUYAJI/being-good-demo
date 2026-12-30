@@ -1,13 +1,31 @@
 import { useMemo } from 'react';
 import { QUALITIES, nameOf, sharing, voiceOf, type Library, type Quality } from '../library';
 import { seen } from '../scene/flatStones';
-import { position } from '../sound';
 import { useExplorer } from '../store';
 
-export const SHARES: Record<Quality, { bar: string; line: string | undefined; differs: string }> = {
-  R: { bar: 'Moves like it', line: undefined, differs: 'how full they sound and where they sit' },
-  T: { bar: 'Sounds as full', line: '1.6 1.1', differs: 'how they move and where they sit' },
-  P: { bar: 'Sits as high', line: '0.2 1', differs: 'how they move and how full they sound' },
+/** How each quality is spoken of when songs share it: for one song, for several, and how the map draws its lines. */
+export const SHARES: Record<
+  Quality,
+  { one: string; many: string; line: string | undefined; differs: string }
+> = {
+  R: {
+    one: 'moves like it',
+    many: 'move like it',
+    line: undefined,
+    differs: 'how full they sound and where they sit',
+  },
+  T: {
+    one: 'sounds as full',
+    many: 'sound as full',
+    line: '1.6 1.1',
+    differs: 'how they move and where they sit',
+  },
+  P: {
+    one: 'sits as high',
+    many: 'sit as high',
+    line: '0.2 1',
+    differs: 'how they move and how full they sound',
+  },
 };
 
 /** How many of the joined songs are named on the map. The rest are dots. */
@@ -57,7 +75,7 @@ export function LinksView({ library }: { library: Library }) {
             aria-pressed={quality.key === linkedBy}
             onClick={() => setView('links', quality.key)}
           >
-            {SHARES[quality.key].bar}
+            Same {quality.name.toLowerCase()}
           </button>
         ))}
       </div>
@@ -114,7 +132,7 @@ export function LinksView({ library }: { library: Library }) {
               top: `${places[other][1]}%`,
               ...voiceOf(library.songs[other]),
             }}
-            onClick={() => pick(other, position())}
+            onClick={() => pick(other)}
           >
             {nameOf(library.songs[other])}
           </button>

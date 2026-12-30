@@ -5,6 +5,8 @@
 .explorer-next {
   --dot: #e2471b;
   --pad: clamp(16px, 2vw, 28px);
+  /* The height the playbar takes at the foot of the screen, when it is there. */
+  --bar: 0px;
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -124,7 +126,7 @@
   position: absolute;
   z-index: 5;
   right: var(--pad);
-  bottom: var(--pad);
+  bottom: calc(var(--pad) + var(--bar));
   display: flex;
   align-items: baseline;
   gap: 16px;
@@ -157,7 +159,7 @@
 .explorer-next .step {
   display: grid;
   gap: 0 var(--pad);
-  padding: calc(var(--pad) + 44px) var(--pad) calc(var(--pad) + 30px);
+  padding: calc(var(--pad) + 44px) var(--pad) calc(var(--pad) + 30px + var(--bar));
 }
 .explorer-next .scene {
   position: absolute !important;
@@ -198,7 +200,7 @@
 /* The product's voice: big, tight and plain. */
 .explorer-next .hero,
 .explorer-next .word {
-  font-size: clamp(60px, 14.6vw, 214px);
+  font-size: clamp(60px, min(14.6vw, 23vh), 214px);
   letter-spacing: -0.055em;
   line-height: 0.86;
   white-space: nowrap;
@@ -268,8 +270,14 @@
 
 /* Step 1, the entrance. */
 .explorer-next .entrance {
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto auto 1fr auto;
   justify-items: start;
+}
+.explorer-next .lede {
+  max-width: 27em;
+  margin-top: 10px;
+  font-size: clamp(15px, 1.35vw, 19px);
+  line-height: 1.4;
 }
 .explorer-next .word {
   font-weight: 600;
@@ -280,8 +288,10 @@
   gap: 16px;
   max-width: 34em;
   margin-top: clamp(14px, 2vh, 26px);
-  font-size: clamp(16px, 1.5vw, 20px);
-  line-height: 1.4;
+  font-size: clamp(20px, 2.3vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 .explorer-next .count b {
   font-size: clamp(54px, 7vw, 104px);
@@ -291,7 +301,7 @@
   font-variant-numeric: tabular-nums;
 }
 .explorer-next .enter {
-  grid-row: 4;
+  grid-row: 5;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -338,6 +348,53 @@
 .explorer-next .fact details {
   margin-top: 8px;
 }
+.explorer-next .fact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+}
+/* A score's place on the scale from 1 to 5. */
+.explorer-next .scale-line {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 2px;
+  margin: 0 8px 0.28em 6px;
+  background: color-mix(in oklab, var(--type) 45%, transparent);
+}
+.explorer-next .scale-line i {
+  position: absolute;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--type);
+}
+.explorer-next .pad-frame {
+  position: relative;
+  padding: 0 0 18px 18px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.explorer-next .pad-across {
+  position: absolute;
+  left: 18px;
+  right: 0;
+  bottom: 0;
+  text-align: center;
+}
+.explorer-next .pad-up {
+  position: absolute;
+  left: 0;
+  bottom: 18px;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  height: calc(100% - 18px);
+  text-align: center;
+}
 .explorer-next .name-block .credit {
   font-size: clamp(13px, 1.2vw, 16px);
 }
@@ -367,7 +424,7 @@
 }
 .explorer-next .name-block .name {
   margin-top: 4px;
-  font-size: clamp(46px, 10vw, 172px);
+  font-size: clamp(46px, min(10vw, 14vh), 172px);
   text-wrap: balance;
 }
 .explorer-next .controls {
@@ -393,7 +450,7 @@
   display: grid;
   grid-template-columns: repeat(9, 1fr);
   gap: 1.5px;
-  width: clamp(120px, 12vw, 164px);
+  width: clamp(132px, 14vw, 196px);
   aspect-ratio: 1;
   padding: 6px;
   border-radius: 8px;
@@ -443,7 +500,7 @@
 }
 .explorer-next .ask {
   grid-column: 1 / -1;
-  font-size: clamp(46px, 10.4vw, 150px);
+  font-size: clamp(46px, min(10.4vw, 17vh), 150px);
 }
 .explorer-next .blurb {
   grid-column: 1 / -1;
@@ -520,7 +577,7 @@
   align-self: end;
 }
 .explorer-next .readout .num {
-  font-size: clamp(88px, 13vw, 190px);
+  font-size: clamp(72px, min(13vw, 19vh), 190px);
   letter-spacing: -0.06em;
   line-height: 0.82;
   font-variant-numeric: tabular-nums;
@@ -546,6 +603,12 @@
 .explorer-next .playing .name {
   font-size: clamp(34px, 5.4vw, 78px);
   white-space: nowrap;
+}
+.explorer-next .ab {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 /* A drawing the visitor can turn, with the dot that marks where they are and the tag that names it. */
@@ -575,11 +638,33 @@
   font-size: 15px;
   white-space: nowrap;
 }
-.explorer-next .stage-tool {
+.explorer-next .stage-tools {
   position: absolute;
   left: 0;
   top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.explorer-next .tabs.inline {
+  position: static !important;
   background: var(--ground);
+}
+.explorer-next .tabs.inline button[aria-pressed='true'] {
+  background: var(--type);
+  color: var(--ground);
+}
+.explorer-next .pull {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.explorer-next input[type='range'] {
+  width: 110px;
+  accent-color: var(--type);
 }
 .explorer-next .no-3d {
   max-width: 22em;
@@ -603,7 +688,7 @@
   padding-top: 10px;
 }
 .explorer-next .library .hero {
-  font-size: clamp(40px, 7.4vw, 118px);
+  font-size: clamp(40px, min(7.4vw, 11vh), 118px);
   font-weight: 500;
   line-height: 0.88;
 }
@@ -643,13 +728,40 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   font-size: 22px;
   font-weight: 600;
 }
 .explorer-next .panel .play {
   width: 100%;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
+}
+.explorer-next .panel > .text {
+  display: block;
+  margin-top: 12px;
+}
+.explorer-next .depth {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -6px 0 14px;
+  font-size: 15px;
+}
+.explorer-next .meter {
+  flex: 1;
+  max-width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--type) 22%, transparent);
+}
+.explorer-next .meter i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--type);
+}
+.explorer-next .bar b {
+  font-weight: 800;
 }
 .explorer-next .bars {
   display: grid;
@@ -694,15 +806,34 @@
 .explorer-next .panel .credit {
   margin-top: 12px;
 }
-.explorer-next .keepsake {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.explorer-next .poster-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
 }
 .explorer-next .poster {
-  align-self: center;
-  width: min(100%, 250px);
-  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  height: 100%;
+  box-shadow: 0 18px 40px rgb(20 22 25 / 0.16);
+}
+.explorer-next .poster-side .name {
+  font-weight: 600;
+}
+.explorer-next .poster-side .play {
+  margin-bottom: 8px;
+}
+.explorer-next .poster-songs {
+  margin: 0 0 16px 1.4em;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.explorer-next .poster-songs button {
+  text-align: left;
+}
+.explorer-next .kept {
+  margin-top: 10px;
 }
 .explorer-next .kept h3 {
   margin-bottom: 4px;
@@ -818,6 +949,40 @@
   box-shadow: inset 0 0 0 1.5px currentColor;
 }
 
+.explorer-next .shelf-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  align-content: start;
+  gap: 0 6px;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--type) 45%, transparent) transparent;
+}
+.explorer-next .mood-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.explorer-next .mood-chips .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.explorer-next .mood-chips .chip[aria-selected='true'] {
+  background: var(--type);
+  color: var(--ground);
+}
+.explorer-next .mood-chips i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
 /* The links map. */
 .explorer-next .links-view {
   position: absolute;
@@ -872,8 +1037,10 @@
 
 /* Step 5, before there is a playlist: two rows of moods. */
 .explorer-next .choosing {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.8vh, 20px);
+  overflow-y: auto;
 }
 .explorer-next .choosing .hero {
   font-size: clamp(44px, 8.4vw, 132px);
@@ -882,9 +1049,7 @@
 }
 .explorer-next .mood-rows {
   display: grid;
-  align-content: center;
-  gap: clamp(12px, 2.4vh, 26px);
-  min-height: 0;
+  gap: clamp(10px, 1.8vh, 22px);
 }
 .explorer-next .mood-row {
   min-width: 0;
@@ -922,7 +1087,9 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .explorer-next .mood-tile {
-    min-height: clamp(62px, 8.5vh, 110px);
+    min-height: clamp(50px, 6.4vh, 110px);
+    gap: 6px;
+    padding: 10px 12px;
   }
 }
 .explorer-next .mood-tile[aria-pressed='true'] {
@@ -935,11 +1102,20 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: 16px;
-  padding-right: 0;
+  margin-top: auto;
   padding-bottom: 26px;
 }
-.explorer-next .choose-foot .play {
+.explorer-next .choose-foot > .choices {
   margin-left: auto;
+}
+.explorer-next .choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.explorer-next .choices .by {
+  margin-left: 6px;
 }
 
 /* Step 5, a playlist that is playing. */
@@ -949,7 +1125,7 @@
 }
 .explorer-next .playlist .hero {
   grid-column: 1;
-  font-size: clamp(46px, 9.6vw, 150px);
+  font-size: clamp(46px, min(9.6vw, 15vh), 150px);
   font-weight: 600;
 }
 .explorer-next .playlist .blurb {
@@ -1017,6 +1193,43 @@
   background: var(--dot);
   box-shadow: 0 0 0 2.5px #f3f1eb;
 }
+.explorer-next .log-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 104px;
+}
+.explorer-next .mini:disabled {
+  opacity: 0.35;
+}
+.explorer-next .rename {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.explorer-next .rename input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(30px, 5vw, 72px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.explorer-next .keep-links {
+  display: flex;
+  gap: 14px;
+}
+.explorer-next .text:disabled {
+  opacity: 0.4;
+  text-decoration: none;
+}
 .explorer-next .mini {
   padding: 3px 7px;
   border: 1.5px solid currentColor;
@@ -1036,14 +1249,9 @@
 }
 .explorer-next .at-now .name {
   margin-top: 4px;
-  font-size: clamp(36px, 5.6vw, 96px);
+  font-size: clamp(36px, min(5.6vw, 9vh), 96px);
   text-wrap: balance;
   overflow-wrap: anywhere;
-}
-.explorer-next .transport {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
 }
 .explorer-next .keep {
   grid-column: 2;
@@ -1118,6 +1326,11 @@
   font-size: 34px;
   letter-spacing: -0.04em;
 }
+.explorer-next .about h3 {
+  margin: 18px 0 6px;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
 .explorer-next .about p {
   margin-bottom: 10px;
 }
@@ -1137,9 +1350,6 @@
 
 /* A narrow screen: the same parts, in one column. */
 @media (max-width: 760px) {
-  .explorer-next .where {
-    display: none;
-  }
   .explorer-next .one-song,
   .explorer-next .lesson {
     grid-template-columns: 1fr;
@@ -1181,12 +1391,20 @@
   .explorer-next .lesson {
     grid-template-rows: auto auto auto 1fr auto auto;
   }
-  .explorer-next .stop .name {
-    display: none;
+  /* Only the two pressed stones show their names, but every stone keeps its name for a screen reader. */
+  .explorer-next .stop:not(.first, .now) .name {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .explorer-next .stop.first .name,
-  .explorer-next .stop.now .name {
+  .explorer-next .where {
     display: block;
+    position: absolute;
+    left: 0;
+    top: 30px;
+    font-size: 12px;
+    white-space: nowrap;
   }
   .explorer-next .playing {
     align-items: stretch;
@@ -1236,8 +1454,30 @@
     height: 52vh;
     margin-bottom: 12px;
   }
-  .explorer-next .library.view-shelf .view {
-    height: 62vh;
+  .explorer-next .library.view-shelf .view,
+  .explorer-next .library.view-poster .view {
+    height: auto;
+  }
+  .explorer-next .shelf-view,
+  .explorer-next .poster-stage {
+    position: static;
+  }
+  .explorer-next .shelf-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .explorer-next .shelf-tools {
+    flex-wrap: wrap;
+  }
+  .explorer-next .poster {
+    width: 100%;
+    height: auto;
+  }
+  .explorer-next .stage-tools {
+    font-size: 13px;
+  }
+  .explorer-next .stage .scene {
+    top: 76px;
   }
   .explorer-next .library .hero {
     font-size: 44px;
@@ -1248,9 +1488,6 @@
   .explorer-next .beside {
     padding: 22px 0 30px;
     overflow: visible;
-  }
-  .explorer-next .shelf {
-    grid-template-columns: repeat(8, 112px);
   }
   .explorer-next .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1287,8 +1524,258 @@
     font-size: 46px;
     white-space: normal;
   }
-  .explorer-next .transport .play {
-    flex: 1;
-    padding: 0 10px;
+}
+
+/* The player. It keeps to the foot of the screen from step to step, in the colours turned round. */
+.explorer-next.with-bar {
+  --bar: 68px;
+}
+.explorer-next .playbar {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--bar);
+  padding: 0 var(--pad);
+  background: var(--type);
+  color: var(--ground);
+  font-size: 13px;
+  transition:
+    background-color 0.6s ease,
+    color 0.6s ease;
+}
+.explorer-next .playbar :focus-visible {
+  outline-color: var(--ground);
+}
+.explorer-next .playbar-stone {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 3px;
+  border-radius: 8px;
+}
+.explorer-next .playbar-what {
+  flex: 0 1 230px;
+  min-width: 0;
+  line-height: 1.15;
+}
+.explorer-next .playbar-what p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.explorer-next .playbar-name {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.explorer-next .playbar-kind,
+.explorer-next .playbar-by {
+  font-size: 12px;
+}
+.explorer-next .playbar-keys {
+  display: flex;
+  gap: 6px;
+}
+.explorer-next .playbar .chip.main {
+  min-width: 68px;
+  background: var(--ground);
+  color: var(--type);
+}
+.explorer-next .playbar .chip:disabled {
+  opacity: 0.4;
+}
+.explorer-next .playbar-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+/* The line is the song's own loudness, from its first second to its last. */
+.explorer-next .playbar-line {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 60px;
+  height: 40px;
+  cursor: pointer;
+  touch-action: none;
+}
+.explorer-next .playbar-line i {
+  flex: 1;
+  min-width: 1px;
+  border-radius: 1px;
+  background: color-mix(in oklab, var(--ground) 38%, transparent);
+}
+.explorer-next .playbar-line i.played {
+  background: var(--ground);
+}
+.explorer-next .playbar-volume {
+  width: 76px;
+  accent-color: var(--ground);
+}
+
+/* How a recording becomes a stone: a walk in six stages, drawn like a working diagram. */
+.explorer-next .making {
+  width: min(920px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  margin: auto;
+  padding: 22px 26px 20px;
+  border: 1.5px solid #141619;
+  background: #f3f1eb;
+  color: #141619;
+  white-space: normal;
+}
+.explorer-next .making::backdrop {
+  background: rgb(20 22 25 / 0.55);
+}
+.explorer-next .making header,
+.explorer-next .making footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.explorer-next .making h2 {
+  margin: 14px 0 18px;
+  font-size: clamp(30px, 4.6vw, 60px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+.explorer-next .making-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  min-height: 300px;
+  margin-bottom: 18px;
+}
+.explorer-next .making-drawing svg {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+}
+.explorer-next .making-words {
+  font-size: 17px;
+  line-height: 1.45;
+}
+.explorer-next .making .heard {
+  font-size: 17px;
+  gap: 10px 22px;
+}
+.explorer-next .outline {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 180px;
+  border-left: 1px solid rgb(20 22 25 / 0.4);
+  border-right: 1px solid rgb(20 22 25 / 0.4);
+}
+.explorer-next .outline i {
+  flex: 1;
+  min-width: 1px;
+  background: #141619;
+}
+.explorer-next .scales {
+  display: grid;
+  gap: 22px;
+}
+.explorer-next .scales dt {
+  font-size: 20px;
+  font-weight: 700;
+}
+.explorer-next .scales dd {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 16px;
+}
+.explorer-next .scales strong {
+  font-size: 34px;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.explorer-next .scales small {
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+.explorer-next .scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1.5px solid #141619;
+  font-size: 12px;
+}
+.explorer-next .scale i {
+  font-style: normal;
+}
+.explorer-next .scale b {
+  position: absolute;
+  top: -8px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: #e2471b;
+  box-shadow: 0 0 0 3px #f3f1eb;
+}
+
+/* Below a wide screen the player takes two rows: what is playing and its keys, then the line. */
+@media (max-width: 1000px) {
+  .explorer-next.with-bar {
+    --bar: 108px;
+  }
+  .explorer-next .playbar {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 6px 10px;
+  }
+  .explorer-next .playbar-what {
+    flex: 1 1 140px;
+  }
+  .explorer-next .playbar-line {
+    order: 5;
+    flex: 1 1 60%;
+    height: 28px;
+  }
+  .explorer-next .playbar-time {
+    order: 5;
+  }
+  .explorer-next .playbar-volume {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .explorer-next .playbar-time,
+  .explorer-next .playbar-by {
+    display: none;
+  }
+  .explorer-next .playbar-stone {
+    width: 38px;
+    height: 38px;
+  }
+  .explorer-next .powered {
+    bottom: var(--bar);
+  }
+  .explorer-next .library,
+  .explorer-next .playlist,
+  .explorer-next .choosing {
+    padding-bottom: calc(56px + var(--bar));
+  }
+  .explorer-next .making-body {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .explorer-next .outline {
+    height: 110px;
+  }
+  .explorer-next .log-tools {
+    max-width: none;
   }
 }

@@ -13,14 +13,14 @@ import {
 } from '../library';
 import { INK, stoneColour } from '../palette';
 import { Glyph } from '../scene/Glyph';
-import { Scene, StoneMesh, useWorld } from '../scene/Stone';
+import { Scene, StoneMesh, onScreen, useWorld } from '../scene/Stone';
 import { useExplorer } from '../store';
 
 /** The edge takes the middle four fifths of the row, so the end stones have room. */
 const INSET = 0.1;
 const acrossRow = (place: number) => INSET + place * (1 - 2 * INSET);
 
-/** The five stones, standing along the edge at the places their scores give them. */
+/** The five stones, each standing just above the edge, over its own mark. */
 function Row({
   library,
   five,
@@ -43,12 +43,11 @@ function Row({
           colour={stoneColour(library.songs[index].mood.id, groundMood)}
           edge={INK}
           rotation={[0.42, 0.6, 0.12]}
-          position={[
+          // The edge is drawn six tenths of the way down the row.
+          position={onScreen(
             (acrossRow(along(library.songs[index], quality)) - 0.5) * world.width,
-            // The edge is drawn six tenths of the way down the row. Each stone stands just above it.
             -0.1 * world.height + size * 1.3,
-            0,
-          ]}
+          )}
           scale={size}
         />
       ))}
@@ -56,13 +55,17 @@ function Row({
   );
 }
 
-/** Step 3. A lesson by ear: five stones along one quality, pressed two at a time. */
+/** Step 3. A lesson by ear: five stones along one quality. The first one pressed is the reference the others are heard against. */
 export function Lesson({ library }: { library: Library }) {
   const quality = useExplorer((state) => state.quality);
   const first = useExplorer((state) => state.first);
   const second = useExplorer((state) => state.second);
   const sound = useExplorer((state) => state.sound);
+  const audible = useExplorer((state) =>
+    state.sound && state.listening.playing ? state.listening.song : null,
+  );
   const press = useExplorer((state) => state.press);
+  const hear = useExplorer((state) => state.hear);
   const setQuality = useExplorer((state) => state.setQuality);
   const goTo = useExplorer((state) => state.goTo);
   const five = useMemo(() => lessonSongs(library.songs, quality), [library, quality]);
@@ -87,8 +90,8 @@ export function Lesson({ library }: { library: Library }) {
       <h1 className="hero ask">{lesson.ask}</h1>
       <p className="blurb">
         {lesson.note} Five stones stand along one edge of the block, from{' '}
-        {lesson.ends[0].toLowerCase()} to {lesson.ends[1].toLowerCase()}. Press two, one after the
-        other, and hear them apart.
+        {lesson.ends[0].toLowerCase()} to {lesson.ends[1].toLowerCase()}. Press one to set a
+        reference, then press others to hear them against it.
       </p>
       <div className="edge-row">
         <Scene
@@ -132,6 +135,7 @@ export function Lesson({ library }: { library: Library }) {
               className={`stop ${mark}`}
               style={{ left: `${acrossRow(along(song, quality)) * 100}%` }}
               aria-pressed={mark !== ''}
+              aria-label={`${nameOf(song)}, ${lesson.name} ${scoreOf(song, quality).toFixed(1)}${mark === 'first' ? ', the reference' : ''}`}
               onClick={() => press(index)}
             >
               <span className="mark" />
@@ -151,7 +155,7 @@ export function Lesson({ library }: { library: Library }) {
           <>
             <p>
               <span className="num">{scoreOf(heard, quality).toFixed(1)}</span>
-              <span className="unit">{lesson.name}</span>
+              <span className="unit">{lesson.name}, out of 5</span>
             </p>
             <p className="says">{saysOf(quality, scoreOf(heard, quality))}</p>
           </>
@@ -162,14 +166,33 @@ export function Lesson({ library }: { library: Library }) {
       <div className="playing">
         {heard && (
           <>
-            <p className="by">
-              {sound ? 'Playing' : 'Chosen, with sound off'}
-              {second !== null && first !== null ? `, after ${nameOf(library.songs[first])}` : ''}
-            </p>
+            <p className="by">{sound ? 'Playing' : 'Chosen, with sound off'}</p>
             <p className="name" style={voiceOf(heard)}>
               {nameOf(heard)}
             </p>
           </>
+        )}
+        {first !== null && second === null && (
+          <p className="by">Now press another to hear it against this one.</p>
+        )}
+        {first !== null && second !== null && (
+          <div className="ab" role="group" aria-label="Switch between the two">
+            {(
+              [
+                ['Reference', first],
+                ['Comparing', second],
+              ] as const
+            ).map(([role, index]) => (
+              <button
+                key={role}
+                className="chip"
+                aria-pressed={audible === index}
+                onClick={() => hear(index)}
+              >
+                {role}: {nameOf(library.songs[index])}
+              </button>
+            ))}
+          </div>
         )}
         {next ? (
           <button className="play quiet" onClick={() => setQuality(next.key)}>

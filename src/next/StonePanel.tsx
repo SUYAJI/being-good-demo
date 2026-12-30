@@ -1,14 +1,24 @@
-import { QUALITIES, artistOf, nameOf, sharing, touching, voiceOf, type Library } from './library';
+import { timeLabel } from '../types';
+import {
+  QUALITIES,
+  artistOf,
+  depthOf,
+  depthSays,
+  nameOf,
+  sharing,
+  touching,
+  voiceOf,
+  type Library,
+} from './library';
 import { Credit, Heard } from './parts';
-import { position } from './sound';
 import { useExplorer } from './store';
 import { SHARES } from './views/LinksView';
 
 const isPlain = (name: string) => /^[A-Za-z' ]{1,18}$/.test(name);
 
 /**
- * The song in focus: what it is, what the engine heard in it, the songs that share a quality
- * with it, and the credit it is owed. Each bar opens the map of the songs that share that quality.
+ * The song in focus: what it is, how deep it sits in its mood, the songs that share a quality
+ * with it, the stones touching it, what the engine heard, and the credit it is owed.
  */
 export function StonePanel({ library }: { library: Library }) {
   const index = useExplorer((state) => state.song);
@@ -20,10 +30,12 @@ export function StonePanel({ library }: { library: Library }) {
   const pick = useExplorer((state) => state.pick);
   const setView = useExplorer((state) => state.setView);
   const song = library.songs[index];
+  const depth = depthOf(song);
+  const beside = touching(library, index);
   return (
     <aside className="panel" aria-label="The song in focus">
       <p className="by">
-        {artistOf(song)} · touches {touching(library, index).length} stones
+        {artistOf(song)} · {timeLabel(song.duration_seconds)}
       </p>
       <h2 className="name" style={voiceOf(song)}>
         {nameOf(song)}
@@ -32,18 +44,28 @@ export function StonePanel({ library }: { library: Library }) {
         <i className="dot" />
         {song.mood.label}
       </p>
+      {depth !== null && (
+        <p className="depth">
+          {depthSays(depth)} {song.mood.label}
+          <span className="meter" aria-hidden>
+            <i style={{ width: `${depth * 10}%` }} />
+          </span>
+          <span className="sr-only">, {depth.toFixed(1)} of 10</span>
+        </p>
+      )}
       <button className="play" onClick={togglePlay}>
         <i className="dot" />
-        {playing ? 'Stop' : 'Play this song'}
+        {playing ? 'Pause' : 'Play this song'}
       </button>
       <ul className="bars">
         {QUALITIES.map((quality) => {
           const same = sharing(library, index, quality.key);
+          const share = SHARES[quality.key];
           return (
             <li key={quality.key}>
               <button className="bar" onClick={() => setView('links', quality.key)}>
                 <span>
-                  {SHARES[quality.key].bar} · {same.length} {same.length === 1 ? 'song' : 'songs'}
+                  <b>{quality.name}</b> · {same.length} {same.length === 1 ? share.one : share.many}
                 </span>
                 <span aria-hidden>→</span>
               </button>
@@ -53,7 +75,7 @@ export function StonePanel({ library }: { library: Library }) {
                     .filter((other) => isPlain(nameOf(library.songs[other])))
                     .slice(0, 3)
                     .map((other) => (
-                      <button key={other} onClick={() => pick(other, position())}>
+                      <button key={other} onClick={() => pick(other)}>
                         {nameOf(library.songs[other])}
                       </button>
                     ))}
@@ -63,6 +85,18 @@ export function StonePanel({ library }: { library: Library }) {
           );
         })}
       </ul>
+      <details className="engine">
+        <summary>
+          Touches {beside.length} {beside.length === 1 ? 'stone' : 'stones'}
+        </summary>
+        <p className="like">
+          {beside.map((other) => (
+            <button key={other} onClick={() => pick(other)}>
+              {nameOf(library.songs[other])}
+            </button>
+          ))}
+        </p>
+      </details>
       <details className="engine">
         <summary>What the engine heard</summary>
         <Heard song={song} />
@@ -74,6 +108,9 @@ export function StonePanel({ library }: { library: Library }) {
           ))}
         </p>
       </details>
+      <button className="text" onClick={() => useExplorer.setState({ making: true })}>
+        How this stone was made
+      </button>
       <Credit song={song} />
     </aside>
   );

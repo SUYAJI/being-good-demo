@@ -2,10 +2,11 @@ import { create } from 'zustand';
 import type { Quality } from './library';
 import * as player from './player';
 import type { Draft } from './playlist';
+import { position } from './sound';
 
 export type Step = 1 | 2 | 3 | 4 | 5 | 6;
-/** The four ways of looking at the library. */
-export type View = 'block' | 'land' | 'shelf' | 'links';
+/** The ways of looking at the library, and the poster a playlist becomes. */
+export type View = 'block' | 'land' | 'shelf' | 'links' | 'poster';
 
 const ENTERED = 'being-good-explorer.entered';
 /** Whether this browser has been through the entrance before. */
@@ -16,6 +17,9 @@ export function cameBefore() {
     return false;
   }
 }
+
+/** How many earlier versions of a playlist can be gone back to. */
+const REMEMBERED = 50;
 
 type State = {
   step: Step;
@@ -30,24 +34,33 @@ type State = {
   /** Said to the visitor when a song could not play. */
   trouble: string | null;
   quality: Quality;
-  /** In a lesson: the stone pressed first, and the one pressed after it. */
+  /** In a lesson: the stone pressed first, which the others are heard against, and the one pressed after it. */
   first: number | null;
   second: number | null;
   view: View;
   /** In the links view, the quality the joined songs share with the song in focus. */
   linkedBy: Quality;
-  /** The playlist being made or played. */
+  /** Whether the walk through how a recording becomes a stone is open. */
+  making: boolean;
+  /** The playlist being made or played, and the versions of it that undo and redo move between. */
   draft: Draft | null;
+  past: Draft[];
+  future: Draft[];
   enter: (sound: boolean) => void;
   goTo: (step: Step) => void;
   setSound: (sound: boolean) => void;
   choose: (song: number) => void;
-  pick: (song: number, time?: number) => void;
+  pick: (song: number) => void;
+  hear: (song: number) => void;
   togglePlay: () => void;
+  setPlaying: (playing: boolean) => void;
   setQuality: (quality: Quality) => void;
   press: (song: number) => void;
   setView: (view: View, linkedBy?: Quality) => void;
-  setDraft: (draft: Draft | null) => void;
+  startDraft: (draft: Draft | null) => void;
+  editDraft: (draft: Draft) => void;
+  undo: () => void;
+  redo: () => void;
   playDraft: (at?: number) => void;
   skip: (by: number) => void;
   backToPlaylist: () => void;
@@ -67,7 +80,10 @@ export const useExplorer = create<State>((set, get) => ({
   second: null,
   view: 'block',
   linkedBy: 'R',
+  making: false,
   draft: null,
+  past: [],
+  future: [],
   enter: (sound) => {
     try {
       localStorage.setItem(ENTERED, 'yes');
@@ -82,15 +98,15 @@ export const useExplorer = create<State>((set, get) => ({
     });
   },
   // A playlist that is playing carries on through the steps that hold the whole library.
-  // Anything else falls quiet when the step changes.
+  // Anything else falls quiet when the step changes. Step 6 opens on the poster when there is one.
   goTo: (step) => {
-    const { listening } = get();
+    const { listening, draft } = get();
     set({
       step,
       first: null,
       second: null,
       trouble: null,
-      view: step === 6 ? 'shelf' : 'block',
+      view: step === 6 ? (draft ? 'poster' : 'shelf') : 'block',
       listening: listening.queue && step >= 4 ? listening : player.pause(listening),
     });
   },
@@ -104,16 +120,22 @@ export const useExplorer = create<State>((set, get) => ({
       listening: listening.playing ? player.tryOne(listening, song) : listening,
     });
   },
-  // Picking a stone in the library plays it when sound is on. A playlist that was playing is set aside.
-  pick: (song, time = 0) => {
+  // Picking a stone in the library plays it when sound is on, so the library can be browsed by
+  // ear. While a playlist is playing, picking only looks: the playlist carries on, and pressing
+  // Play on the stone is what sets it aside.
+  pick: (song) => {
     const { listening, sound } = get();
+    const busy = listening.queue !== null && listening.playing;
     set({
       song,
       from: 0,
       trouble: null,
-      listening: sound ? player.tryOne(listening, song, time) : listening,
+      listening: sound && !busy ? player.tryOne(listening, song) : listening,
     });
   },
+  // Hearing a song again without changing which one is in focus, as when switching between two in a lesson.
+  hear: (song) =>
+    set({ sound: true, from: 0, trouble: null, listening: player.tryOne(get().listening, song) }),
   togglePlay: () => {
     const { listening, song, sound } = get();
     if (sound && listening.playing && listening.song === song)
@@ -123,7 +145,18 @@ export const useExplorer = create<State>((set, get) => ({
       trouble: null,
       from: 0,
       listening:
-        listening.song === song ? player.resume(listening) : player.tryOne(listening, song),
+        listening.song === song
+          ? player.resume(listening)
+          : player.tryOne(listening, song, position()),
+    });
+  },
+  // The playbar's own button: it pauses or carries on whatever is loaded, and playing means sound.
+  setPlaying: (playing) => {
+    const { listening, sound } = get();
+    set({
+      sound: playing ? true : sound,
+      trouble: null,
+      listening: playing ? player.resume(listening) : player.pause(listening),
     });
   },
   setQuality: (quality) =>
@@ -137,9 +170,44 @@ export const useExplorer = create<State>((set, get) => ({
     else set({ second: song, from: 0, trouble: null, listening: heard });
   },
   setView: (view, linkedBy) => set({ view, linkedBy: linkedBy ?? get().linkedBy }),
-  // An edited playlist that is playing follows its song to the new order, or stops if the song has gone.
-  setDraft: (draft) =>
-    set({ draft, listening: draft ? player.follow(get().listening, draft.songs) : player.silent }),
+  // A new playlist, or none. What could be undone belongs to the playlist before it and is let go.
+  startDraft: (draft) => set({ draft, past: [], future: [], listening: player.silent }),
+  // A change to the playlist. It can be undone, and a playlist that is playing follows its song to
+  // the new order, or stops if the song has gone.
+  editDraft: (draft) => {
+    const { draft: before, past, listening } = get();
+    set({
+      draft,
+      past: before ? [...past, before].slice(-REMEMBERED) : past,
+      future: [],
+      listening: player.follow(listening, draft.songs),
+    });
+  },
+  undo: () => {
+    const { draft, past, future, listening } = get();
+    const back = past.at(-1);
+    if (!draft || !back) return;
+    // What was saved stays saved: going back changes the songs, never which kept playlist this is.
+    const restored = { ...back, saved: draft.saved };
+    set({
+      draft: restored,
+      past: past.slice(0, -1),
+      future: [draft, ...future],
+      listening: player.follow(listening, restored.songs),
+    });
+  },
+  redo: () => {
+    const { draft, past, future, listening } = get();
+    const [next, ...rest] = future;
+    if (!draft || !next) return;
+    const restored = { ...next, saved: draft.saved };
+    set({
+      draft: restored,
+      past: [...past, draft],
+      future: rest,
+      listening: player.follow(listening, restored.songs),
+    });
+  },
   // Stepping to a place in the playlist does not turn sound on by itself. With sound off, the
   // playlist still moves from song to song when asked, in silence.
   playDraft: (at = 0) => {

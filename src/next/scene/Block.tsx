@@ -9,7 +9,7 @@ import {
   LineBasicMaterial,
   Matrix4,
   MeshStandardMaterial,
-  Raycaster,
+  Ray,
   RedFormat,
   Vector3,
   Vector4,
@@ -29,8 +29,6 @@ const SHOWN = { hidden: 0, behind: 1, cut: 2, always: 3 };
 type Parts = {
   faces: BufferGeometry;
   edges: BufferGeometry;
-  /** For each triangle, the stone it belongs to. */
-  owner: Uint16Array;
   /** Where each stone's corners begin in the faces and in the edges. One longer than the stones. */
   faceSpan: Uint32Array;
   edgeSpan: Uint32Array;
@@ -47,7 +45,6 @@ function partsOf(library: Library): Parts {
   if (known) return known;
   const face = { position: [] as number[], middle: [] as number[], order: [] as number[] };
   const edge = { position: [] as number[], middle: [] as number[], order: [] as number[] };
-  const owner: number[] = [];
   const faceSpan = [0];
   const edgeSpan = [0];
   const corner = (into: typeof face, stone: number, at: number) => {
@@ -65,7 +62,6 @@ function partsOf(library: Library): Parts {
     for (const side of stone.faces) {
       for (let i = 1; i < side.length - 1; i += 1) {
         for (const at of [side[0], side[i], side[i + 1]]) corner(face, index, at);
-        owner.push(index);
       }
       side.forEach((from, i) => {
         const to = side[(i + 1) % side.length];
@@ -95,7 +91,6 @@ function partsOf(library: Library): Parts {
   const parts: Parts = {
     faces: geometry(face, true),
     edges: geometry(edge, false),
-    owner: Uint16Array.from(owner),
     faceSpan: Uint32Array.from(faceSpan),
     edgeSpan: Uint32Array.from(edgeSpan),
   };
@@ -178,8 +173,8 @@ type BlockProps = {
   edge: string;
   /** The count of stones that have arrived. Without it, all are there. */
   found?: RefObject<number>;
-  /** How far apart the stones stand. 1 is the closed block. */
-  spread?: number;
+  /** How far apart the stones stand. 1 is the closed block. A changing amount is given as a ref. */
+  spread?: number | RefObject<number>;
   /** The stone the block is cut open to: everything nearer to the viewer than it is lifted away. */
   openTo?: number | null;
   onPick?: (stone: number) => void;
@@ -233,11 +228,16 @@ export function Block({
   // The cut faces the viewer, so it is worked out again whenever the view turns: where the cut
   // is, and for every stone how near the viewer its nearest corner comes.
   const toward = useMemo(() => new Vector3(), []);
+  const [aim, shifted, one, two, three, where] = useMemo(
+    () =>
+      [new Ray(), new Ray(), new Vector3(), new Vector3(), new Vector3(), new Vector3()] as const,
+    [],
+  );
   const facing = useMemo(() => new Vector3(), []);
   const inward = useMemo(() => new Matrix4(), []);
   useFrame(({ camera }) => {
     drawn.uniforms.uFound.value = found ? found.current : NO_CUT;
-    drawn.uniforms.uSpread.value = spread;
+    drawn.uniforms.uSpread.value = typeof spread === 'number' ? spread : spread.current;
     if (openTo === null || !mesh.current)
       return void drawn.uniforms.uCut.value.set(0, 0, 1, NO_CUT);
     toward
@@ -268,24 +268,47 @@ export function Block({
     nearest.needsUpdate = true;
   });
 
-  // A press goes to the nearest stone that is actually showing, which may be behind ones cut away.
+  // A press goes to the nearest stone that is actually showing, which may be behind ones cut
+  // away. Each stone is tried where it is drawn, so this still holds when they are pulled apart.
   const pick = (event: ThreeEvent<MouseEvent>) => {
     if (!onPick || !mesh.current || event.delta > 6) return;
     const cut = drawn.uniforms.uCut.value;
-    const hits = new Raycaster(event.ray.origin, event.ray.direction).intersectObject(mesh.current);
-    for (const hit of hits) {
-      if (hit.faceIndex == null) continue;
-      const stone = parts.owner[hit.faceIndex];
+    const nearestCorner = drawn.uniforms.uNearest.value.image.data as Float32Array;
+    const apart = drawn.uniforms.uSpread.value - 1;
+    const ray = aim.copy(event.ray).applyMatrix4(inward.copy(mesh.current.matrixWorld).invert());
+    const corners = parts.faces.getAttribute('position') as BufferAttribute;
+    let chosen = -1;
+    let least = Infinity;
+    looks.forEach(({ shown }, stone) => {
       const [x, y, z] = library.middles[stone];
-      const { shown } = looks[stone];
       const nearness =
-        shown === 'behind'
-          ? (drawn.uniforms.uNearest.value.image.data as Float32Array)[stone]
-          : cut.x * x + cut.y * y + cut.z * z;
-      if (shown === 'hidden' || (shown !== 'always' && nearness > cut.w)) continue;
-      event.stopPropagation();
-      return onPick(stone);
-    }
+        shown === 'behind' ? nearestCorner[stone] : cut.x * x + cut.y * y + cut.z * z;
+      if (shown === 'hidden' || (shown !== 'always' && nearness > cut.w)) return;
+      shifted.copy(ray);
+      shifted.origin.set(
+        ray.origin.x - x * apart,
+        ray.origin.y - y * apart,
+        ray.origin.z - z * apart,
+      );
+      for (let i = parts.faceSpan[stone]; i < parts.faceSpan[stone + 1]; i += 3) {
+        const hit = shifted.intersectTriangle(
+          one.fromBufferAttribute(corners, i),
+          two.fromBufferAttribute(corners, i + 1),
+          three.fromBufferAttribute(corners, i + 2),
+          true,
+          where,
+        );
+        if (!hit) continue;
+        const distance = where.distanceToSquared(shifted.origin);
+        if (distance < least) {
+          least = distance;
+          chosen = stone;
+        }
+      }
+    });
+    if (chosen < 0) return;
+    event.stopPropagation();
+    onPick(chosen);
   };
 
   return (

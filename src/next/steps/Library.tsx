@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Playlist as Saved } from '../../playlists';
-import type { Library } from '../library';
-import { keptPlaylists, open } from '../playlist';
+import { nameOf, voiceOf, type Library } from '../library';
+import { open, save, savedPlaylists, type Draft } from '../playlist';
 import { Poster, keepPoster } from '../Poster';
 import { StonePanel } from '../StonePanel';
 import { useExplorer, type View } from '../store';
@@ -11,6 +11,12 @@ import { LinksView } from '../views/LinksView';
 import { ShelfView } from '../views/ShelfView';
 
 const VIEWS: { key: View; name: string; hero: (count: number) => string[]; hint: string }[] = [
+  {
+    key: 'poster',
+    name: 'Poster',
+    hero: () => ['Yours', 'to keep.'],
+    hint: 'Your playlist as a poster: its stones where they sit in the block, and each song set in its own voice.',
+  },
   {
     key: 'block',
     name: 'Block',
@@ -27,7 +33,7 @@ const VIEWS: { key: View; name: string; hero: (count: number) => string[]; hint:
     key: 'shelf',
     name: 'Shelf',
     hero: () => ['Every stone,', 'on a shelf.'],
-    hint: 'A column to a mood. Pick any stone to hear it.',
+    hint: 'Pick any stone to hear it.',
   },
   {
     key: 'links',
@@ -37,50 +43,85 @@ const VIEWS: { key: View; name: string; hero: (count: number) => string[]; hint:
   },
 ];
 
-/** The poster of the playlist that was made, and the playlists kept in this browser. */
-function Keepsake({ library }: { library: Library }) {
-  const draft = useExplorer((state) => state.draft);
-  const setDraft = useExplorer((state) => state.setDraft);
+/** Beside the poster: the playlist it was made from, and what can be done with it. */
+function PosterSide({
+  library,
+  draft,
+  poster,
+}: {
+  library: Library;
+  draft: Draft;
+  poster: RefObject<SVGSVGElement | null>;
+}) {
+  const startDraft = useExplorer((state) => state.startDraft);
   const goTo = useExplorer((state) => state.goTo);
-  const poster = useRef<SVGSVGElement>(null);
-  const [kept, setKept] = useState<Saved[]>([]);
+  const setView = useExplorer((state) => state.setView);
+  const pick = useExplorer((state) => state.pick);
+  const [others, setOthers] = useState<Saved[]>([]);
   const [said, setSaid] = useState('');
   useEffect(() => {
-    keptPlaylists().then(setKept, () => setKept([]));
-  }, [draft?.saved?.revision]);
-  const others = kept.filter((item) => item.id !== draft?.saved?.id);
+    savedPlaylists().then(
+      (all) => setOthers(all.filter((item) => item.id !== draft.saved?.id)),
+      () => setOthers([]),
+    );
+  }, [draft.saved?.id, draft.saved?.revision]);
+  const first = library.songs[draft.songs[0]];
+  const last = library.songs[draft.songs[draft.songs.length - 1]];
   return (
-    <div className="keepsake">
-      {draft ? (
-        <>
-          <Poster ref={poster} library={library} draft={draft} />
-          <button
-            className="play"
-            onClick={() =>
-              poster.current &&
-              keepPoster(poster.current, draft.name).then(
-                () => setSaid('The poster was saved as a picture.'),
-                () => setSaid('The poster could not be saved.'),
-              )
-            }
-          >
-            Keep the poster
-          </button>
-        </>
-      ) : (
-        <>
-          <p className="by">A playlist you make becomes a poster here.</p>
-          <button className="play quiet" onClick={() => goTo(5)}>
-            Make a playlist
-          </button>
-        </>
+    <aside className="panel poster-side" aria-label="Your playlist">
+      <p className="by">
+        {first.mood.label} → {last.mood.label} · {draft.songs.length} songs
+      </p>
+      <h2 className="name">{draft.name}</h2>
+      <ol className="poster-songs">
+        {draft.songs.map((song, i) => (
+          <li key={draft.entries[i]}>
+            <button style={voiceOf(library.songs[song])} onClick={() => pick(song)}>
+              {nameOf(library.songs[song])}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <button
+        className="play"
+        onClick={() =>
+          poster.current &&
+          keepPoster(poster.current, draft.name).then(
+            () => setSaid('The poster was downloaded as a picture.'),
+            () => setSaid('The poster could not be made into a picture.'),
+          )
+        }
+      >
+        Download poster
+      </button>
+      {!draft.saved && (
+        <button
+          className="play quiet"
+          onClick={() =>
+            save(library, draft).then(
+              (kept) => {
+                useExplorer.setState({ draft: kept });
+                setSaid('Saved in this browser.');
+              },
+              (error: Error) => setSaid(error.message),
+            )
+          }
+        >
+          Save playlist
+        </button>
       )}
-      <p className="by" aria-live="polite">
+      <p className="by" role="status">
         {said}
       </p>
+      <button className="play quiet" onClick={() => goTo(5)}>
+        Back to the playlist
+      </button>
+      <button className="play quiet" onClick={() => setView('shelf')}>
+        Keep exploring
+      </button>
       {others.length > 0 && (
         <div className="kept">
-          <h3>Kept in this browser</h3>
+          <h3>Saved in this browser</h3>
           <ul>
             {others.slice(0, 6).map((item) => (
               <li key={item.id}>
@@ -91,8 +132,7 @@ function Keepsake({ library }: { library: Library }) {
                       return setSaid(
                         'That playlist has too few songs left in this library to open.',
                       );
-                    setDraft(opened);
-                    goTo(5);
+                    startDraft(opened);
                   }}
                 >
                   {item.name}
@@ -103,26 +143,28 @@ function Keepsake({ library }: { library: Library }) {
           </ul>
         </div>
       )}
-    </div>
+    </aside>
   );
 }
 
-/** Steps 4 and 6. The whole library, looked at four ways. Step 6 adds what you keep. */
+/** Steps 4 and 6. The whole library, looked at four ways. Step 6 adds the poster of a playlist that was made. */
 export function LibraryStep({ library, keeping }: { library: Library; keeping: boolean }) {
   const view = useExplorer((state) => state.view);
+  const draft = useExplorer((state) => state.draft);
   const setView = useExplorer((state) => state.setView);
   const goTo = useExplorer((state) => state.goTo);
-  const aside = useExplorer((state) => state.listening.aside !== null);
-  const backToPlaylist = useExplorer((state) => state.backToPlaylist);
-  const showing = VIEWS.find((item) => item.key === view) ?? VIEWS[0];
+  const poster = useRef<SVGSVGElement>(null);
+  const hasPoster = keeping && draft !== null;
+  const views = VIEWS.filter((item) => item.key !== 'poster' || hasPoster);
+  const showing = views.find((item) => item.key === view) ?? views[0];
   return (
-    <section className={`step library view-${view}${keeping ? ' keeping' : ''}`}>
+    <section className={`step library view-${showing.key}`}>
       <div className="tabs" role="tablist" aria-label="Ways to look at the library">
-        {VIEWS.map((item) => (
+        {views.map((item) => (
           <button
             key={item.key}
             role="tab"
-            aria-selected={item.key === view}
+            aria-selected={item.key === showing.key}
             onClick={() => setView(item.key)}
           >
             {item.name}
@@ -130,14 +172,18 @@ export function LibraryStep({ library, keeping }: { library: Library; keeping: b
         ))}
       </div>
       <div className="view" role="tabpanel" aria-label={showing.name}>
-        {view === 'block' ? (
-          <BlockView library={library} />
-        ) : view === 'land' ? (
+        {showing.key === 'poster' && draft ? (
+          <div className="poster-stage">
+            <Poster ref={poster} library={library} draft={draft} />
+          </div>
+        ) : showing.key === 'land' ? (
           <LandView library={library} />
-        ) : view === 'shelf' ? (
+        ) : showing.key === 'shelf' ? (
           <ShelfView library={library} />
-        ) : (
+        ) : showing.key === 'links' ? (
           <LinksView library={library} />
+        ) : (
+          <BlockView library={library} />
         )}
       </div>
       <div className="words">
@@ -149,17 +195,20 @@ export function LibraryStep({ library, keeping }: { library: Library; keeping: b
         <p className="hint">{showing.hint}</p>
       </div>
       <div className="beside">
-        {keeping && <Keepsake library={library} />}
-        <StonePanel library={library} />
+        {showing.key === 'poster' && draft ? (
+          <PosterSide library={library} draft={draft} poster={poster} />
+        ) : (
+          <StonePanel library={library} />
+        )}
         <div className="onward">
-          {aside && (
-            <button className="play quiet" onClick={backToPlaylist}>
-              Back to the playlist
-            </button>
-          )}
           {!keeping && (
             <button className="play quiet" onClick={() => goTo(5)}>
               Next: a playlist
+            </button>
+          )}
+          {keeping && !draft && (
+            <button className="play quiet" onClick={() => goTo(5)}>
+              Make a playlist to keep
             </button>
           )}
         </div>

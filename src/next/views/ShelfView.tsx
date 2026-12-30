@@ -1,36 +1,73 @@
 import { useMemo, useState } from 'react';
+import type { Recording } from '../../types';
 import { artistOf, nameOf, voiceOf, type Library } from '../library';
 import { INK, MOOD_ORDER, stoneColour } from '../palette';
 import { Glyph } from '../scene/Glyph';
-import { position } from '../sound';
+import { useNarrow } from '../screen';
 import { useExplorer } from '../store';
 
-/** Every stone on a shelf, a column to a mood. "Full" adds each stone's three scores. */
+type Shelved = { item: Recording; index: number };
+
+/**
+ * Every stone on a shelf. On a wide screen each mood has a column. On a narrow one a mood is
+ * shown at a time. A search always answers with one list of the songs that match, whatever their mood.
+ */
 export function ShelfView({ library }: { library: Library }) {
   const song = useExplorer((state) => state.song);
   const pick = useExplorer((state) => state.pick);
+  const narrow = useNarrow();
   const [query, setQuery] = useState('');
   const [full, setFull] = useState(false);
-  const columns = useMemo(() => {
-    const asked = query.trim().toLocaleLowerCase();
-    return MOOD_ORDER.map((mood) => {
-      const all = library.songs
-        .map((item, index) => ({ item, index }))
-        .filter(({ item }) => item.mood.id === mood);
-      return {
-        mood,
-        label: all[0]?.item.mood.label ?? mood,
-        songs: all
-          .filter(({ item }) =>
-            `${nameOf(item)} ${artistOf(item)} ${item.mood.label}`
-              .toLocaleLowerCase()
-              .includes(asked),
-          )
-          .sort((a, b) => nameOf(a.item).localeCompare(nameOf(b.item))),
-      };
-    });
-  }, [library, query]);
-  const shown = columns.reduce((sum, column) => sum + column.songs.length, 0);
+  const [mood, setMood] = useState(library.songs[song].mood.id);
+  const asked = query.trim().toLocaleLowerCase();
+  const moods = useMemo(
+    () =>
+      MOOD_ORDER.map((id) => {
+        const songs = library.songs
+          .map((item, index) => ({ item, index }))
+          .filter(({ item }) => item.mood.id === id)
+          .sort((a, b) => nameOf(a.item).localeCompare(nameOf(b.item)));
+        return { id, label: songs[0]?.item.mood.label ?? id, songs };
+      }),
+    [library],
+  );
+  const found = useMemo(
+    () =>
+      asked
+        ? moods
+            .flatMap((column) => column.songs)
+            .filter(({ item }) =>
+              `${nameOf(item)} ${artistOf(item)} ${item.mood.label}`
+                .toLocaleLowerCase()
+                .includes(asked),
+            )
+            .sort((a, b) => nameOf(a.item).localeCompare(nameOf(b.item)))
+        : null,
+    [moods, asked],
+  );
+  const stone = ({ item, index }: Shelved) => (
+    <li key={index}>
+      <button
+        className="shelf-stone"
+        aria-pressed={index === song}
+        title={nameOf(item)}
+        onClick={() => pick(index)}
+      >
+        <Glyph stone={library.stones[index]} colour={stoneColour(item.mood.id, null)} edge={INK} />
+        <span className="name" style={voiceOf(item)}>
+          {nameOf(item)}
+        </span>
+        {full && (
+          <span className="scores">
+            <span>Rhythm {item.raw_rtp.R.toFixed(1)}</span>
+            <span>Texture {item.raw_rtp.T.toFixed(1)}</span>
+            <span>Pitch {item.raw_rtp.P.toFixed(1)}</span>
+          </span>
+        )}
+      </button>
+    </li>
+  );
+  const shown = moods.find((column) => column.id === mood) ?? moods[0];
   return (
     <div className="shelf-view">
       <div className="shelf-tools">
@@ -42,50 +79,51 @@ export function ShelfView({ library }: { library: Library }) {
           aria-label="Search the songs by name, artist or mood"
         />
         <button className="chip" aria-pressed={full} onClick={() => setFull(!full)}>
-          {full ? 'Names and scores' : 'Names only'}
+          Scores
         </button>
-        <p className="sr-only" aria-live="polite">
-          {shown} songs shown
-        </p>
+        {found && (
+          <p className="by" role="status">
+            {found.length === 0
+              ? 'No song matches that.'
+              : `${found.length} ${found.length === 1 ? 'song matches' : 'songs match'}.`}
+          </p>
+        )}
       </div>
-      <div className="shelf">
-        {columns.map((column) => (
-          <section key={column.mood} aria-label={`${column.label}, ${column.songs.length} songs`}>
-            <h3>
-              <i style={{ background: stoneColour(column.mood, null) }} />
-              {column.label}
-            </h3>
-            <ul>
-              {column.songs.map(({ item, index }) => (
-                <li key={index}>
-                  <button
-                    className="shelf-stone"
-                    aria-pressed={index === song}
-                    title={nameOf(item)}
-                    onClick={() => pick(index, position())}
-                  >
-                    <Glyph
-                      stone={library.stones[index]}
-                      colour={stoneColour(item.mood.id, null)}
-                      edge={INK}
-                    />
-                    <span className="name" style={voiceOf(item)}>
-                      {nameOf(item)}
-                    </span>
-                    {full && (
-                      <span className="scores">
-                        <span>Rhythm {item.raw_rtp.R.toFixed(1)}</span>
-                        <span>Texture {item.raw_rtp.T.toFixed(1)}</span>
-                        <span>Pitch {item.raw_rtp.P.toFixed(1)}</span>
-                      </span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      {found ? (
+        <ul className="shelf-grid">{found.map(stone)}</ul>
+      ) : narrow ? (
+        <>
+          <div className="mood-chips" role="tablist" aria-label="Which mood's shelf to show">
+            {moods.map((column) => (
+              <button
+                key={column.id}
+                role="tab"
+                className="chip"
+                aria-selected={column.id === shown.id}
+                onClick={() => setMood(column.id)}
+              >
+                <i style={{ background: stoneColour(column.id, null) }} />
+                {column.label}
+              </button>
+            ))}
+          </div>
+          <ul className="shelf-grid" aria-label={`${shown.label}, ${shown.songs.length} songs`}>
+            {shown.songs.map(stone)}
+          </ul>
+        </>
+      ) : (
+        <div className="shelf">
+          {moods.map((column) => (
+            <section key={column.id} aria-label={`${column.label}, ${column.songs.length} songs`}>
+              <h3>
+                <i style={{ background: stoneColour(column.id, null) }} />
+                {column.label}
+              </h3>
+              <ul>{column.songs.map(stone)}</ul>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,8 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { audioURL } from '../api';
 import { loadOutline } from '../waveform';
 import { Credits } from './Credits';
+import { Making } from './Making';
+import { Playbar } from './Playbar';
+import { typicalStart } from './starts';
 import { loadLibrary, nameOf, type Library } from './library';
 import { calm } from './motion';
 import { INK, NIGHT, PAPER, mineralOf } from './palette';
@@ -55,7 +58,6 @@ export function ExplorerNext() {
   const sound = useExplorer((state) => state.sound);
   const loaded = useExplorer((state) => state.listening.song);
   const playing = useExplorer((state) => state.listening.playing);
-  const trying = useExplorer((state) => state.listening.queue === null);
   const from = useExplorer((state) => state.from);
   const trouble = useExplorer((state) => state.trouble);
   const goTo = useExplorer((state) => state.goTo);
@@ -80,27 +82,44 @@ export function ExplorerNext() {
     return () => listenFor(null);
   }, []);
 
-  // Whatever the steps decide should be heard, this plays it. A song that is being tried, not
-  // played as part of a playlist, starts at its measured starting point, past a quiet opening.
-  // The first song a visitor meets is the exception: it is heard from its beginning.
-  const measured = trying && step !== 2;
+  // Whatever the steps decide should be heard, this plays it. A score is for a whole song and an
+  // opening is often its least typical part, so every song starts at the first stretch that is
+  // typical of it. Coming back to a playlist is the exception: that carries on where it left off.
   useEffect(() => {
     if (!library || loaded === null || !playing || !sound) return pause();
     const record = library.songs[loaded];
     const url = audioURL(record);
     play(url, from);
-    if (!measured) return;
+    if (from > 0) return;
     const asking = new AbortController();
     loadOutline(record.recording_id, asking.signal).then(
-      (outline) => outline.suggestion !== null && startFrom(url, outline.suggestion),
+      (outline) => startFrom(url, typicalStart(outline, record.duration_seconds)),
       () => undefined,
     );
     return () => asking.abort();
-  }, [library, loaded, playing, sound, from, measured]);
+  }, [library, loaded, playing, sound, from]);
 
+  // A new step puts the keyboard and a screen reader at its heading, once it has faded in.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (!library) return;
+    if (!arrived.current) return void (arrived.current = true);
+    const timer = setTimeout(
+      () => {
+        const heading = document.querySelector<HTMLElement>('.explorer-next main h1');
+        if (!heading) return;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      },
+      calm() ? 0 : 380,
+    );
+    return () => clearTimeout(timer);
+  }, [library, step]);
+
+  const barred = library !== null && loaded !== null && step > 1;
   return (
     <div
-      className="explorer-next"
+      className={barred ? 'explorer-next with-bar' : 'explorer-next'}
       style={{ '--ground': colours.ground, '--type': colours.type } as CSSProperties}
     >
       <header className="chrome">
@@ -159,6 +178,8 @@ export function ExplorerNext() {
           )}
         </motion.main>
       </AnimatePresence>
+      {library && barred && <Playbar library={library} />}
+      {library && <Making library={library} />}
       <footer className="powered">
         {library && <Credits library={library} />}
         <span>

@@ -1,44 +1,59 @@
 import { useMemo, useRef, useState } from 'react';
-import { nameOf, touching, type Library } from '../library';
+import { nameOf, touching, type Library, type Place } from '../library';
 import { INK, PAPER, paleOf, stoneColour } from '../palette';
 import { Block, type Look } from '../scene/Block';
 import { StonesInPlace } from '../scene/Glyph';
 import { Marker, Turn } from '../scene/Marker';
 import { Scene } from '../scene/Stone';
-import { position } from '../sound';
 import { useExplorer } from '../store';
 
+/** What of the block is showing: opened to the stone in focus, the whole of it, or only that stone and the ones touching it. */
+type Showing = 'open' | 'whole' | 'neighbours';
+const SHOWINGS: { key: Showing; name: string }[] = [
+  { key: 'open', name: 'Opened to it' },
+  { key: 'neighbours', name: 'Only its neighbours' },
+  { key: 'whole', name: 'Whole block' },
+];
+
 /**
- * The library as the solid block. It opens to the stone in focus, which always shows. The stones
- * touching it keep their colours, and the rest go pale. Everything nearer to you than the stone
- * in focus is lifted away, so nothing pale can ever stand in front of it.
+ * The library as the solid block. Opened to the stone in focus, that stone always shows, the
+ * stones touching it keep their colours, the rest go pale, and everything nearer to you than the
+ * stone in focus is lifted away so nothing pale can stand in front of it. The stones can also be
+ * pulled apart to see how they fit.
  */
 export function BlockView({ library }: { library: Library }) {
   const song = useExplorer((state) => state.song);
   const pick = useExplorer((state) => state.pick);
-  const [open, setOpen] = useState(true);
+  const [showing, setShowing] = useState<Showing>('open');
+  const [spread, setSpread] = useState(1);
   const dot = useRef<HTMLElement>(null);
   const tag = useRef<HTMLParagraphElement>(null);
   const looks = useMemo(() => {
     const beside = new Set(touching(library, song));
     return library.songs.map((item, index): Look => {
       const colour = stoneColour(item.mood.id, null);
-      if (!open || index === song) return { colour, shown: 'always' };
-      if (beside.has(index)) return { colour, shown: 'cut' };
-      return { colour: paleOf(colour, PAPER), shown: 'behind' };
+      if (showing === 'whole' || index === song) return { colour, shown: 'always' };
+      if (beside.has(index)) return { colour, shown: showing === 'open' ? 'cut' : 'always' };
+      return showing === 'open'
+        ? { colour: paleOf(colour, PAPER), shown: 'behind' }
+        : { colour, shown: 'hidden' };
     });
-  }, [library, song, open]);
+  }, [library, song, showing]);
+  const at = library.middles[song].map((value) => value * spread) as Place;
+  const near = showing === 'neighbours';
   return (
     <div className="stage">
       <Scene
-        units={7.4}
+        units={near ? 3.6 * spread : 7.4 * (1 + (spread - 1) * 0.8)}
         still
         touch
         flat={
           <svg viewBox="0 0 600 600" aria-hidden>
             <StonesInPlace
               library={library}
-              stones={library.songs.map((_, index) => index)}
+              stones={library.songs
+                .map((_, index) => index)
+                .filter((index) => looks[index].shown !== 'hidden')}
               colourOf={(stone) => looks[stone].colour}
               edge={INK}
               width={600}
@@ -49,22 +64,47 @@ export function BlockView({ library }: { library: Library }) {
         }
       >
         <Turn />
-        <Block
-          library={library}
-          looks={looks}
-          edge={INK}
-          openTo={open ? song : null}
-          onPick={(stone) => pick(stone, position())}
-        />
-        <Marker at={library.middles[song]} marks={[dot, tag]} />
+        {/* With only its neighbours showing, the view closes in on the stone in focus. */}
+        <group position={near ? [-at[0], -at[1], -at[2]] : [0, 0, 0]}>
+          <Block
+            library={library}
+            looks={looks}
+            edge={INK}
+            spread={spread}
+            openTo={showing === 'open' ? song : null}
+            onPick={pick}
+          />
+          <Marker at={at} dot={dot} tag={tag} />
+        </group>
       </Scene>
       <i className="dot here" ref={dot} aria-hidden />
       <p className="tag" ref={tag} aria-hidden>
         {nameOf(library.songs[song])}
       </p>
-      <button className="chip stage-tool" aria-pressed={open} onClick={() => setOpen(!open)}>
-        {open ? 'Close the block' : 'Open to this stone'}
-      </button>
+      <div className="stage-tools">
+        <div className="tabs inline" role="group" aria-label="How much of the block shows">
+          {SHOWINGS.map((item) => (
+            <button
+              key={item.key}
+              aria-pressed={item.key === showing}
+              onClick={() => setShowing(item.key)}
+            >
+              {item.name}
+            </button>
+          ))}
+        </div>
+        <label className="pull">
+          Pull apart
+          <input
+            type="range"
+            min={1}
+            max={1.8}
+            step={0.02}
+            value={spread}
+            onChange={(event) => setSpread(Number(event.target.value))}
+          />
+        </label>
+      </div>
     </div>
   );
 }

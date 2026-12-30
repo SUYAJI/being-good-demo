@@ -17,7 +17,7 @@ import { calm } from '../motion';
 import { mineralOf } from '../palette';
 import { Credit, Heard } from '../parts';
 import { Glyph } from '../scene/Glyph';
-import { Scene, StoneMesh, useWorld } from '../scene/Stone';
+import { Scene, StoneMesh, onScreen, useWorld } from '../scene/Stone';
 import { useExplorer } from '../store';
 
 /** The block runs a little past the lowest and highest scores, as the stones do. */
@@ -40,7 +40,7 @@ function Turning({ stone, colour, edge }: { stone: Stone; colour: string; edge: 
       colour={colour}
       edge={edge}
       rotation={[0.42, 0.6, 0.12]}
-      position={[world.width * (wide ? 0.2 : 0.14), wide ? 0.05 : 0.12, 0]}
+      position={onScreen(world.width * (wide ? 0.2 : 0.14), wide ? 0.05 : 0.12)}
       scale={wide ? 1.12 : 0.8}
     />
   );
@@ -129,8 +129,10 @@ export function OneSong({ library }: { library: Library }) {
   const song = library.songs[index];
   const mineral = mineralOf(song.mood.id);
   const facts = stoneFacts(library, index);
-  // On a wide screen there is room to show what the engine heard without being asked.
-  const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 761px)').matches;
+  // On a screen with room, what the engine heard is shown without being asked.
+  const wide =
+    typeof matchMedia === 'function' &&
+    matchMedia('(min-width: 761px) and (min-height: 820px)').matches;
   return (
     <section className="step one-song">
       <Scene
@@ -145,7 +147,11 @@ export function OneSong({ library }: { library: Library }) {
           <div key={quality.key}>
             <dt>{quality.name}</dt>
             <dd>
-              <b>{scoreOf(song, quality.key).toFixed(1)}</b>{' '}
+              <b>{scoreOf(song, quality.key).toFixed(1)}</b>
+              <span className="scale-line" title="On a scale from 1 to 5" aria-hidden>
+                <i style={{ left: `${((scoreOf(song, quality.key) - 1) / 4) * 100}%` }} />
+              </span>
+              <span className="sr-only">out of 5.</span>{' '}
               {saysOf(quality.key, scoreOf(song, quality.key))}
             </dd>
           </div>
@@ -159,6 +165,14 @@ export function OneSong({ library }: { library: Library }) {
             : `in ${facts.otherMoods} other ${facts.otherMoods === 1 ? 'mood' : 'moods'}`}
           .
         </p>
+        <p className="fact-links">
+          <button className="text" onClick={() => goTo(4)}>
+            See it among them
+          </button>
+          <button className="text" onClick={() => useExplorer.setState({ making: true })}>
+            How this stone was made
+          </button>
+        </p>
         <details open={wide}>
           <summary>What the engine heard</summary>
           <Heard song={song} />
@@ -171,14 +185,23 @@ export function OneSong({ library }: { library: Library }) {
         </p>
       </div>
       <div className="controls">
-        <Pad library={library} song={song} />
+        <figure className="pad-frame">
+          <Pad library={library} song={song} />
+          <figcaption className="pad-up" aria-hidden>
+            Sparse → Dense
+          </figcaption>
+          <figcaption className="pad-across" aria-hidden>
+            Still → Driving
+          </figcaption>
+        </figure>
         <div className="side">
           <p className="hint" id="pad-hint">
-            Move the dot across the block. The song, the colour and the mood change with it.
+            Move the dot across the block. The song, the colour and the mood change with it. The pad
+            is one level of the block, at this song's Pitch.
           </p>
           <button className="play" onClick={togglePlay}>
             <i className="dot" />
-            {playing ? 'Stop' : 'Play this song'}
+            {playing ? 'Pause' : 'Play this song'}
           </button>
           <button className="play quiet" onClick={() => goTo(3)}>
             Next: three lessons
