@@ -41,12 +41,7 @@ export const MINERALS: Record<string, Mineral> = {
     'oklch(0.2 0.05 130)',
     'oklch(0.56 0.14 130)',
   ),
-  excited: mineral(
-    'Sulphur',
-    'oklch(0.91 0.18 102)',
-    'oklch(0.24 0.05 95)',
-    'oklch(0.8 0.17 92)',
-  ),
+  excited: mineral('Sulphur', 'oklch(0.91 0.18 102)', 'oklch(0.24 0.05 95)', 'oklch(0.8 0.17 92)'),
   happy: mineral(
     'Turquoise',
     'oklch(0.84 0.11 185)',

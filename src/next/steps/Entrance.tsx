@@ -55,7 +55,9 @@ function OpeningBlock({
       const x = ((spot.x + 1) / 2) * size.width;
       const y = ((1 - spot.y) / 2) * size.height;
       // A name gives way when it would sit on one already shown.
-      const clear = placed.every(([px, py]) => Math.abs(px - x) > NAME_ROOM[0] || Math.abs(py - y) > NAME_ROOM[1]);
+      const clear = placed.every(
+        ([px, py]) => Math.abs(px - x) > NAME_ROOM[0] || Math.abs(py - y) > NAME_ROOM[1],
+      );
       const shown = found.current > index && clear;
       if (shown) placed.push([x, y]);
       label.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
@@ -78,7 +80,8 @@ export function Entrance({ library }: { library: Library }) {
   const settled = calm() || cameBefore();
   const found = useRef(settled ? total + 14 : 0);
   const looks = useMemo<Look[]>(
-    () => library.songs.map((song) => ({ colour: stoneColour(song.mood.id, null), shown: 'always' })),
+    () =>
+      library.songs.map((song) => ({ colour: stoneColour(song.mood.id, null), shown: 'always' })),
     [library],
   );
   const count = useRef<HTMLElement>(null);
@@ -106,7 +109,8 @@ export function Entrance({ library }: { library: Library }) {
       const done = Math.min(1, (now - started) / (ARRIVAL_SECONDS * 1000));
       // The count runs a little past the last stone, so that stone has time to finish growing.
       found.current = (1 - (1 - done) ** 2) * (total + 14);
-      if (count.current) count.current.textContent = String(Math.min(total, Math.round(found.current)));
+      if (count.current)
+        count.current.textContent = String(Math.min(total, Math.round(found.current)));
       if (done < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -149,7 +153,8 @@ export function Entrance({ library }: { library: Library }) {
       <p className="count">
         <b ref={count}>{settled ? total : 0}</b>
         <span>
-          of {total} songs found. The library is one solid block, and every song is a stone inside it.
+          of {total} songs found. The library is one solid block, and every song is a stone inside
+          it.
         </span>
       </p>
       <div className="enter">

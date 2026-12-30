@@ -87,7 +87,10 @@ function Keepsake({ library }: { library: Library }) {
                 <button
                   onClick={() => {
                     const opened = open(library, item);
-                    if (!opened) return setSaid('That playlist has too few songs left in this library to open.');
+                    if (!opened)
+                      return setSaid(
+                        'That playlist has too few songs left in this library to open.',
+                      );
                     setDraft(opened);
                     goTo(5);
                   }}
@@ -116,7 +119,12 @@ export function LibraryStep({ library, keeping }: { library: Library; keeping: b
     <section className={`step library view-${view}${keeping ? ' keeping' : ''}`}>
       <div className="tabs" role="tablist" aria-label="Ways to look at the library">
         {VIEWS.map((item) => (
-          <button key={item.key} role="tab" aria-selected={item.key === view} onClick={() => setView(item.key)}>
+          <button
+            key={item.key}
+            role="tab"
+            aria-selected={item.key === view}
+            onClick={() => setView(item.key)}
+          >
             {item.name}
           </button>
         ))}

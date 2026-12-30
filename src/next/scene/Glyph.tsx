@@ -22,7 +22,15 @@ function Faces({ facets, colour, edge }: { facets: Facet[]; colour: string; edge
 }
 
 /** One stone as a flat drawing. It is decoration: the name beside it says what it is. */
-export const Glyph = memo(function Glyph({ stone, colour, edge }: { stone: Stone; colour: string; edge: string }) {
+export const Glyph = memo(function Glyph({
+  stone,
+  colour,
+  edge,
+}: {
+  stone: Stone;
+  colour: string;
+  edge: string;
+}) {
   return (
     <svg className="glyph" viewBox="-1.06 -1.06 2.12 2.12" aria-hidden>
       <Faces facets={glyphOf(stone)} colour={colour} edge={edge} />
@@ -57,7 +65,14 @@ export function StonesInPlace({
         <Faces key={item.stone} facets={item.facets} colour={colourOf(item.stone)} edge={edge} />
       ))}
       {marked && (
-        <circle cx={marked.at[0]} cy={marked.at[1]} r={Math.min(width, height) * 0.028} fill="#e2471b" stroke="#f3f1eb" strokeWidth={Math.min(width, height) * 0.009} />
+        <circle
+          cx={marked.at[0]}
+          cy={marked.at[1]}
+          r={Math.min(width, height) * 0.028}
+          fill="#e2471b"
+          stroke="#f3f1eb"
+          strokeWidth={Math.min(width, height) * 0.009}
+        />
       )}
     </g>
   );

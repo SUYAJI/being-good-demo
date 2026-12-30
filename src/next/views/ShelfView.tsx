@@ -22,7 +22,9 @@ export function ShelfView({ library }: { library: Library }) {
         label: all[0]?.item.mood.label ?? mood,
         songs: all
           .filter(({ item }) =>
-            `${nameOf(item)} ${artistOf(item)} ${item.mood.label}`.toLocaleLowerCase().includes(asked),
+            `${nameOf(item)} ${artistOf(item)} ${item.mood.label}`
+              .toLocaleLowerCase()
+              .includes(asked),
           )
           .sort((a, b) => nameOf(a.item).localeCompare(nameOf(b.item))),
       };
@@ -62,7 +64,11 @@ export function ShelfView({ library }: { library: Library }) {
                     title={nameOf(item)}
                     onClick={() => pick(index, position())}
                   >
-                    <Glyph stone={library.stones[index]} colour={stoneColour(item.mood.id, null)} edge={INK} />
+                    <Glyph
+                      stone={library.stones[index]}
+                      colour={stoneColour(item.mood.id, null)}
+                      edge={INK}
+                    />
                     <span className="name" style={voiceOf(item)}>
                       {nameOf(item)}
                     </span>

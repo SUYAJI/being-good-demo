@@ -1,8 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Playlist as Saved } from '../../playlists';
-import { BLOCK_CENTRE, artistOf, between, changed, nameOf, voiceOf, type Library, type Place } from '../library';
+import {
+  BLOCK_CENTRE,
+  artistOf,
+  between,
+  changed,
+  nameOf,
+  voiceOf,
+  type Library,
+  type Place,
+} from '../library';
 import { MOOD_ORDER, mineralOf, paleOf, stoneColour } from '../palette';
-import { keep, keptPlaylists, makePlaylist, open, startsOf, swapOne, tryDifferent, type Draft } from '../playlist';
+import {
+  keep,
+  keptPlaylists,
+  makePlaylist,
+  open,
+  startsOf,
+  swapOne,
+  tryDifferent,
+  type Draft,
+} from '../playlist';
 import { Block, type Look } from '../scene/Block';
 import { seen } from '../scene/flatStones';
 import { Glyph, StonesInPlace } from '../scene/Glyph';
@@ -27,7 +45,8 @@ function Choosing({ library }: { library: Library }) {
     keptPlaylists().then(setKept, () => setKept([]));
   }, []);
   const begin = (draft: Draft | null) => {
-    if (!draft) return setSaid('The library could not fill that playlist. Try another pair of moods.');
+    if (!draft)
+      return setSaid('The library could not fill that playlist. Try another pair of moods.');
     setDraft(draft);
     playDraft(0);
   };
@@ -54,8 +73,8 @@ function Choosing({ library }: { library: Library }) {
     <section className="step choosing">
       <h1 className="hero ask">From where, to where?</h1>
       <p className="blurb">
-        Choose the mood a playlist starts in and the mood it ends in. Seven songs are picked to carry
-        you from one to the other through the block.
+        Choose the mood a playlist starts in and the mood it ends in. Seven songs are picked to
+        carry you from one to the other through the block.
       </p>
       <div className="mood-rows">
         {row('It starts', start, setStart)}
@@ -99,7 +118,8 @@ function Vein({ library, draft, at }: { library: Library; draft: Draft; at: numb
     const chosen = new Set(draft.songs);
     const stones = new Set<number>();
     draft.songs.slice(1).forEach((next, i) => {
-      for (const stone of between(library, draft.songs[i], next)) if (!chosen.has(stone)) stones.add(stone);
+      for (const stone of between(library, draft.songs[i], next))
+        if (!chosen.has(stone)) stones.add(stone);
     });
     return stones;
   }, [library, draft.songs]);
@@ -109,7 +129,8 @@ function Vein({ library, draft, at }: { library: Library; draft: Draft; at: numb
       library.songs.map((item, index): Look => {
         const place = draft.songs.indexOf(index);
         const colour = stoneColour(item.mood.id, mood);
-        if (place >= 0) return { colour: place > at ? paleOf(colour, ground, 0.55) : colour, shown: 'always' };
+        if (place >= 0)
+          return { colour: place > at ? paleOf(colour, ground, 0.55) : colour, shown: 'always' };
         if (passed.has(index)) return { colour: paleOf(colour, ground, 0.86), shown: 'always' };
         return { colour, shown: 'hidden' };
       }),
@@ -124,7 +145,11 @@ function Vein({ library, draft, at }: { library: Library; draft: Draft; at: numb
     for (const stone of [...draft.songs, ...passed]) {
       const all = library.stones[stone].corners;
       for (let i = 0; i < all.length; i += 3) {
-        const corner = [all[i] - BLOCK_CENTRE, all[i + 1] - BLOCK_CENTRE, all[i + 2] - BLOCK_CENTRE];
+        const corner = [
+          all[i] - BLOCK_CENTRE,
+          all[i + 1] - BLOCK_CENTRE,
+          all[i + 2] - BLOCK_CENTRE,
+        ];
         corners.push(corner);
         corner.forEach((value, axis) => {
           low[axis] = Math.min(low[axis], value);
@@ -214,9 +239,13 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
   const song = library.songs[draft.songs[at]];
   const audible = playing && sound;
   const toggle = () => {
-    if (audible) return useExplorer.setState((state) => ({ listening: { ...state.listening, playing: false } }));
+    if (audible)
+      return useExplorer.setState((state) => ({
+        listening: { ...state.listening, playing: false },
+      }));
     if (!sound) setSound(true);
-    if (inQueue) useExplorer.setState((state) => ({ listening: { ...state.listening, playing: true } }));
+    if (inQueue)
+      useExplorer.setState((state) => ({ listening: { ...state.listening, playing: true } }));
     else playDraft(at);
   };
   // A playlist that was stopped by an edit can still be stepped through.
@@ -244,25 +273,40 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
         It runs through the block from song to song. The stones it passes between them show faintly.
       </p>
       <div className="view">
-        {row ? <Row library={library} draft={draft} at={at} /> : <Vein library={library} draft={draft} at={at} />}
+        {row ? (
+          <Row library={library} draft={draft} at={at} />
+        ) : (
+          <Vein library={library} draft={draft} at={at} />
+        )}
       </div>
       <ol className="log">
         {draft.songs.map((index, i) => {
           const item = library.songs[index];
           return (
             <li key={draft.entries[i]} className={i > at ? 'ahead' : undefined}>
-              <button className="log-song" aria-current={i === at ? 'true' : undefined} onClick={() => playDraft(i)}>
+              <button
+                className="log-song"
+                aria-current={i === at ? 'true' : undefined}
+                onClick={() => playDraft(i)}
+              >
                 <span className="place">{String(i + 1).padStart(2, '0')}</span>
                 <span>
                   <b style={voiceOf(item)}>{nameOf(item)}</b>
-                  {i > 0 && i <= at && <small>{changed(library.songs[draft.songs[i - 1]], item)}</small>}
+                  {i > 0 && i <= at && (
+                    <small>{changed(library.songs[draft.songs[i - 1]], item)}</small>
+                  )}
                 </span>
               </button>
               <button
                 className="mini"
                 aria-pressed={draft.kept[i]}
                 aria-label={`Keep ${nameOf(item)} when trying different songs`}
-                onClick={() => setDraft({ ...draft, kept: draft.kept.map((kept, k) => (k === i ? !kept : kept)) })}
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    kept: draft.kept.map((kept, k) => (k === i ? !kept : kept)),
+                  })
+                }
               >
                 Keep
               </button>
@@ -279,7 +323,8 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
       </ol>
       <div className="at-now">
         <p className="by">
-          {audible ? 'Playing' : 'At'} {at + 1} of {draft.songs.length} · {artistOf(song)} · {song.mood.label}
+          {audible ? 'Playing' : 'At'} {at + 1} of {draft.songs.length} · {artistOf(song)} ·{' '}
+          {song.mood.label}
         </p>
         <p className="name" style={voiceOf(song)}>
           {nameOf(song)}
@@ -292,7 +337,11 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
             <i className="dot" />
             {audible ? 'Pause' : sound ? 'Play' : 'Play with sound'}
           </button>
-          <button className="play quiet" onClick={() => step(1)} disabled={at === draft.songs.length - 1}>
+          <button
+            className="play quiet"
+            onClick={() => step(1)}
+            disabled={at === draft.songs.length - 1}
+          >
             Next
           </button>
         </div>

@@ -38,7 +38,15 @@ export const Poster = forwardRef<SVGSVGElement, { library: Library; draft: Draft
       aria-label={`Poster of the playlist ${draft.name}`}
       fontFamily={FAMILY}
     >
-      <rect x="1.5" y="1.5" width={WIDTH - 3} height={HEIGHT - 3} fill="#ffffff" stroke={INK} strokeWidth="3" />
+      <rect
+        x="1.5"
+        y="1.5"
+        width={WIDTH - 3}
+        height={HEIGHT - 3}
+        fill="#ffffff"
+        stroke={INK}
+        strokeWidth="3"
+      />
       {lines.map((line, i) => (
         <text
           key={line}

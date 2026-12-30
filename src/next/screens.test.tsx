@@ -9,7 +9,10 @@ import { servePublishedLibrary } from './testing';
 // turned down, so a step is on screen as soon as it is asked for.
 beforeAll(() => {
   servePublishedLibrary();
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), media: query }));
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('reduce'),
+    media: query,
+  }));
 });
 beforeEach(() => {
   localStorage.clear();
@@ -22,7 +25,8 @@ async function enter() {
   fireEvent.click(await screen.findByRole('button', { name: 'Enter quietly' }));
   return screen.findByRole('heading', { name: 'Peaceful' });
 }
-const goToStep = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Step \\d: ${name}$`) }));
+const goToStep = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Step \\d: ${name}$`) }));
 
 describe('the new explorer', () => {
   it('opens on the entrance with the whole library counted', async () => {
@@ -37,10 +41,12 @@ describe('the new explorer', () => {
     expect(document.querySelector('.name-block .name')?.textContent).toBe('Surprise Me');
     expect(screen.getByText('107 beats a minute')).toBeTruthy();
     expect(screen.getByText('sad and tender')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'ccMixter' }).getAttribute('href')).toContain('ccmixter.org');
-    expect(screen.getByRole('link', { name: 'Attribution Noncommercial (3.0)' }).getAttribute('href')).toContain(
-      'creativecommons.org',
+    expect(screen.getByRole('link', { name: 'ccMixter' }).getAttribute('href')).toContain(
+      'ccmixter.org',
     );
+    expect(
+      screen.getByRole('link', { name: 'Attribution Noncommercial (3.0)' }).getAttribute('href'),
+    ).toContain('creativecommons.org');
   });
 
   it('teaches a quality by pressing two stones, then leads on to the whole block', async () => {
@@ -65,7 +71,11 @@ describe('the new explorer', () => {
     expect(panel.getByText(/touches 17 stones/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Shelf' }));
-    expect(screen.getAllByRole('button', { pressed: true }).some((item) => item.textContent === 'Surprise Me')).toBe(true);
+    expect(
+      screen
+        .getAllByRole('button', { pressed: true })
+        .some((item) => item.textContent === 'Surprise Me'),
+    ).toBe(true);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'orc march' } });
     expect(screen.getByText('1 songs shown')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Orc March' }));
@@ -86,7 +96,9 @@ describe('the new explorer', () => {
     fireEvent.click(ends.getByRole('button', { name: /^Manic/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Make the playlist' }));
     expect(await screen.findByRole('heading', { name: 'Calm to wild' })).toBeTruthy();
-    expect(screen.getAllByRole('listitem').filter((row) => row.querySelector('.log-song'))).toHaveLength(7);
+    expect(
+      screen.getAllByRole('listitem').filter((row) => row.querySelector('.log-song')),
+    ).toHaveLength(7);
     expect(screen.getByText(/^At 1 of 7/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -94,11 +106,17 @@ describe('the new explorer', () => {
     expect(screen.getByText(/^It moves (more|less|about the same), /)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Keep this playlist' }));
-    await waitFor(() => expect(screen.getByText('"Calm to wild" is kept in this browser.')).toBeTruthy());
-    expect(JSON.parse(localStorage.getItem('being-good-demo.playlists.v1') ?? '[]')[0].name).toBe('Calm to wild');
+    await waitFor(() =>
+      expect(screen.getByText('"Calm to wild" is kept in this browser.')).toBeTruthy(),
+    );
+    expect(JSON.parse(localStorage.getItem('being-good-demo.playlists.v1') ?? '[]')[0].name).toBe(
+      'Calm to wild',
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Make a poster' }));
-    expect(await screen.findByRole('img', { name: 'Poster of the playlist Calm to wild' })).toBeTruthy();
+    expect(
+      await screen.findByRole('img', { name: 'Poster of the playlist Calm to wild' }),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Keep the poster' })).toBeTruthy();
   });
 

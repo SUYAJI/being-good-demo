@@ -25,7 +25,12 @@ describe('listening', () => {
     expect(again.aside).toMatchObject({ at: 1, time: 42 });
     const back = goBack(again);
     expect(back.time).toBe(42);
-    expect(back.listening).toMatchObject({ song: 20, playing: true, queue: { at: 1 }, aside: null });
+    expect(back.listening).toMatchObject({
+      song: 20,
+      playing: true,
+      queue: { at: 1 },
+      aside: null,
+    });
   });
 
   it('rests after a song that was only being tried', () => {
@@ -35,7 +40,11 @@ describe('listening', () => {
   it('follows the playing song through an edit, and stops if that song was taken out', () => {
     const playing = move(playAll([10, 20, 30]), 1);
     const reordered = follow(playing, [20, 10, 30]);
-    expect(reordered).toMatchObject({ song: 20, playing: true, queue: { songs: [20, 10, 30], at: 0 } });
+    expect(reordered).toMatchObject({
+      song: 20,
+      playing: true,
+      queue: { songs: [20, 10, 30], at: 0 },
+    });
     const replaced = follow(playing, [10, 55, 30]);
     expect(replaced).toMatchObject({ song: 20, playing: false, queue: null });
   });

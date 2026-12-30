@@ -74,7 +74,12 @@ export const useExplorer = create<State>((set, get) => ({
     } catch {
       // A browser that will not remember simply shows the entrance in full next time.
     }
-    set({ sound, step: 2, from: 0, listening: sound ? player.tryOne(player.silent, get().song) : player.silent });
+    set({
+      sound,
+      step: 2,
+      from: 0,
+      listening: sound ? player.tryOne(player.silent, get().song) : player.silent,
+    });
   },
   // A playlist that is playing carries on through the steps that hold the whole library.
   // Anything else falls quiet when the step changes.
@@ -93,7 +98,11 @@ export const useExplorer = create<State>((set, get) => ({
   // Moving to another song keeps the music going if it was going.
   choose: (song) => {
     const { listening } = get();
-    set({ song, from: 0, listening: listening.playing ? player.tryOne(listening, song) : listening });
+    set({
+      song,
+      from: 0,
+      listening: listening.playing ? player.tryOne(listening, song) : listening,
+    });
   },
   // Picking a stone in the library plays it when sound is on. A playlist that was playing is set aside.
   pick: (song, time = 0) => {
@@ -113,7 +122,8 @@ export const useExplorer = create<State>((set, get) => ({
       sound: true,
       trouble: null,
       from: 0,
-      listening: listening.song === song ? player.resume(listening) : player.tryOne(listening, song),
+      listening:
+        listening.song === song ? player.resume(listening) : player.tryOne(listening, song),
     });
   },
   setQuality: (quality) =>
@@ -122,7 +132,8 @@ export const useExplorer = create<State>((set, get) => ({
   press: (song) => {
     const { first, sound, listening } = get();
     const heard = sound ? player.tryOne(listening, song) : listening;
-    if (first === null || first === song) set({ first: song, second: null, from: 0, trouble: null, listening: heard });
+    if (first === null || first === song)
+      set({ first: song, second: null, from: 0, trouble: null, listening: heard });
     else set({ second: song, from: 0, trouble: null, listening: heard });
   },
   setView: (view, linkedBy) => set({ view, linkedBy: linkedBy ?? get().linkedBy }),
@@ -142,5 +153,8 @@ export const useExplorer = create<State>((set, get) => ({
   },
   songEnded: () => set({ from: 0, listening: player.ended(get().listening) }),
   songFailed: () =>
-    set({ trouble: 'That song could not play. Try another.', listening: player.pause(get().listening) }),
+    set({
+      trouble: 'That song could not play. Try another.',
+      listening: player.pause(get().listening),
+    }),
 }));

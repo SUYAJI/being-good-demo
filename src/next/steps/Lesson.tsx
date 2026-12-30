@@ -97,7 +97,10 @@ export function Lesson({ library }: { library: Library }) {
           flat={
             <div className="flat-row">
               {five.map((index) => (
-                <span key={index} style={{ left: `${acrossRow(along(library.songs[index], quality)) * 100}%` }}>
+                <span
+                  key={index}
+                  style={{ left: `${acrossRow(along(library.songs[index], quality)) * 100}%` }}
+                >
                   <Glyph
                     stone={library.stones[index]}
                     colour={stoneColour(library.songs[index].mood.id, heard?.mood.id ?? null)}
@@ -108,7 +111,12 @@ export function Lesson({ library }: { library: Library }) {
             </div>
           }
         >
-          <Row library={library} five={five} quality={quality} groundMood={heard?.mood.id ?? null} />
+          <Row
+            library={library}
+            five={five}
+            quality={quality}
+            groundMood={heard?.mood.id ?? null}
+          />
         </Scene>
         <div className="edge" aria-hidden>
           {[0, 1, 2, 3, 4].map((tick) => (

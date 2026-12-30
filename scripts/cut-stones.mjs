@@ -32,12 +32,42 @@ function block() {
   const corner = (i, j, k) => [i ? HI : LO, j ? HI : LO, k ? HI : LO];
   const side = (ring) => ({ points: ring.map((c) => corner(...c)), beyond: null });
   return [
-    side([[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]),
-    side([[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]),
-    side([[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]),
-    side([[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]]),
-    side([[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]),
-    side([[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]),
+    side([
+      [0, 0, 0],
+      [0, 0, 1],
+      [0, 1, 1],
+      [0, 1, 0],
+    ]),
+    side([
+      [1, 0, 0],
+      [1, 1, 0],
+      [1, 1, 1],
+      [1, 0, 1],
+    ]),
+    side([
+      [0, 0, 0],
+      [1, 0, 0],
+      [1, 0, 1],
+      [0, 0, 1],
+    ]),
+    side([
+      [0, 1, 0],
+      [0, 1, 1],
+      [1, 1, 1],
+      [1, 1, 0],
+    ]),
+    side([
+      [0, 0, 0],
+      [0, 1, 0],
+      [1, 1, 0],
+      [1, 0, 0],
+    ]),
+    side([
+      [0, 0, 1],
+      [1, 0, 1],
+      [1, 1, 1],
+      [0, 1, 1],
+    ]),
   ];
 }
 
@@ -80,7 +110,12 @@ function cut(record, records) {
   let faces = block();
   for (const other of others) {
     const normal = sub(place(other), here);
-    faces = slice(faces, normal, dot(normal, scale(add(here, place(other)), 0.5)), records.indexOf(other));
+    faces = slice(
+      faces,
+      normal,
+      dot(normal, scale(add(here, place(other)), 0.5)),
+      records.indexOf(other),
+    );
   }
   return faces;
 }
@@ -137,7 +172,9 @@ for (const record of scene.records) {
 
 const whole = (HI - LO) ** 3;
 if (Math.abs(filled - whole) > 0.05)
-  throw new Error(`The stones fill ${filled.toFixed(3)} of a block of ${whole.toFixed(3)}. They should fill it.`);
+  throw new Error(
+    `The stones fill ${filled.toFixed(3)} of a block of ${whole.toFixed(3)}. They should fill it.`,
+  );
 
 const out = {
   schema_id: 'bg.explorer-stones.v1',

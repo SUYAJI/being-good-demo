@@ -14,7 +14,14 @@ import { LibraryStep } from './steps/Library';
 import { OneSong } from './steps/OneSong';
 import { PlaylistStep } from './steps/Playlist';
 
-const STEPS = ['Entrance', 'One song', 'Three lessons', 'The whole block', 'A playlist', 'Explore and keep'];
+const STEPS = [
+  'Entrance',
+  'One song',
+  'Three lessons',
+  'The whole block',
+  'A playlist',
+  'Explore and keep',
+];
 /** The song the visitor meets first. */
 const FIRST_SONG = 'Surprise Me';
 
@@ -32,7 +39,9 @@ function useGround(library: Library | null) {
     if (state.step === 3) return of(state.second ?? state.first);
     if (state.step === 5) {
       const queue = state.listening.queue ?? state.listening.aside;
-      return state.draft ? of(state.draft.songs[Math.min(queue?.at ?? 0, state.draft.songs.length - 1)]) : paper;
+      return state.draft
+        ? of(state.draft.songs[Math.min(queue?.at ?? 0, state.draft.songs.length - 1)])
+        : paper;
     }
     if (state.view === 'land') return AT_NIGHT;
     return state.view === 'links' ? of(state.song) : paper;
@@ -57,7 +66,10 @@ export function ExplorerNext() {
     loadLibrary().then(
       (opened) => {
         useExplorer.setState({
-          song: Math.max(0, opened.songs.findIndex((item) => nameOf(item) === FIRST_SONG)),
+          song: Math.max(
+            0,
+            opened.songs.findIndex((item) => nameOf(item) === FIRST_SONG),
+          ),
         });
         setLibrary(opened);
       },
@@ -129,7 +141,9 @@ export function ExplorerNext() {
           transition={{ duration: 0.3 }}
         >
           {failed ? (
-            <p className="notice">The library could not be loaded. Check your connection and reload.</p>
+            <p className="notice">
+              The library could not be loaded. Check your connection and reload.
+            </p>
           ) : !library ? (
             <p className="notice">Opening the library.</p>
           ) : step === 1 ? (

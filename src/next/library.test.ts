@@ -18,7 +18,11 @@ import {
 } from './library';
 
 const scene = JSON.parse(sceneText) as SceneData;
-const cut = JSON.parse(stonesText) as { scene_revision: string; block: [number, number]; stones: Stone[] };
+const cut = JSON.parse(stonesText) as {
+  scene_revision: string;
+  block: [number, number];
+  stones: Stone[];
+};
 
 /** The volume of a stone, from its faces and a point inside it. */
 function volume(stone: Stone) {
@@ -56,7 +60,8 @@ describe('the stones', () => {
 
   it('agree about who touches whom', () => {
     cut.stones.forEach((stone, index) => {
-      for (const other of stone.beyond) if (other >= 0) expect(cut.stones[other].beyond).toContain(index);
+      for (const other of stone.beyond)
+        if (other >= 0) expect(cut.stones[other].beyond).toContain(index);
     });
   });
 });
@@ -84,7 +89,7 @@ describe('the pad', () => {
 describe('the library', () => {
   const library = assemble(scene, cut.stones, JSON.parse(atlasText).slices);
 
-  it('reads every song\'s mood from its place, the same as the published mood', () => {
+  it("reads every song's mood from its place, the same as the published mood", () => {
     for (const song of library.songs)
       expect(library.moodAt(song.raw_rtp.R, song.raw_rtp.T, song.raw_rtp.P)).toBe(song.mood.id);
   });
@@ -92,14 +97,18 @@ describe('the library', () => {
   it('finds the songs that share one quality, nearest first, without the song itself', () => {
     const same = sharing(library, 0, 'R');
     expect(same).not.toContain(0);
-    const gaps = same.map((other) => Math.abs(scoreOf(library.songs[other], 'R') - scoreOf(library.songs[0], 'R')));
+    const gaps = same.map((other) =>
+      Math.abs(scoreOf(library.songs[other], 'R') - scoreOf(library.songs[0], 'R')),
+    );
     expect(Math.max(...gaps)).toBeLessThanOrEqual(0.12);
     expect([...gaps].sort((a, b) => a - b)).toEqual(gaps);
   });
 
   it('says what changes from one song to the next', () => {
     const [a, b] = library.songs;
-    expect(changed(a, a)).toBe('It moves about the same, is about as full and sits where the last one did.');
+    expect(changed(a, a)).toBe(
+      'It moves about the same, is about as full and sits where the last one did.',
+    );
     expect(changed(a, b)).toMatch(/^It moves (more|less|about the same), /);
   });
 

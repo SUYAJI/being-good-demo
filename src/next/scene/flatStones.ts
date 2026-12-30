@@ -9,7 +9,9 @@ import { BLOCK_CENTRE, type Library, type Stone } from '../library';
 export type Facet = { points: string; shade: number };
 
 /** The same view the 3D scenes take, and the same turn a stone shown alone is given. */
-const VIEW = new Matrix4().lookAt(new Vector3(26, 22, 48), new Vector3(), new Vector3(0, 1, 0)).invert();
+const VIEW = new Matrix4()
+  .lookAt(new Vector3(26, 22, 48), new Vector3(), new Vector3(0, 1, 0))
+  .invert();
 const TURN = new Matrix4().makeRotationFromEuler(new Euler(0.42, 0.6, 0.12));
 const LIGHT = new Vector3(-6, 14, 8).normalize();
 
@@ -18,7 +20,12 @@ const b = new Vector3();
 const normal = new Vector3();
 
 /** The faces of one solid that face the viewer, in view space, y down. */
-function facets(corners: Vector3[], faces: number[][], scale: number, shift: [number, number]): Facet[] {
+function facets(
+  corners: Vector3[],
+  faces: number[][],
+  scale: number,
+  shift: [number, number],
+): Facet[] {
   const seen = corners.map((corner) => corner.clone().applyMatrix4(VIEW));
   const out: Facet[] = [];
   for (const face of faces) {
@@ -29,7 +36,10 @@ function facets(corners: Vector3[], faces: number[][], scale: number, shift: [nu
     if (normal.clone().transformDirection(VIEW).z <= 0) continue;
     out.push({
       points: face
-        .map((at) => `${(seen[at].x * scale + shift[0]).toFixed(2)},${(-seen[at].y * scale + shift[1]).toFixed(2)}`)
+        .map(
+          (at) =>
+            `${(seen[at].x * scale + shift[0]).toFixed(2)},${(-seen[at].y * scale + shift[1]).toFixed(2)}`,
+        )
         .join(' '),
       shade: 0.74 + 0.3 * lit + 0.06 * normal.y,
     });
@@ -44,7 +54,10 @@ export function glyphOf(stone: Stone): Facet[] {
   if (known) return known;
   const count = stone.corners.length / 3;
   const middle = new Vector3();
-  const corners = Array.from({ length: count }, (_, i) => new Vector3(...stone.corners.slice(i * 3, i * 3 + 3)));
+  const corners = Array.from(
+    { length: count },
+    (_, i) => new Vector3(...stone.corners.slice(i * 3, i * 3 + 3)),
+  );
   for (const corner of corners) middle.addScaledVector(corner, 1 / count);
   let reach = 0;
   for (const corner of corners) reach = Math.max(reach, corner.sub(middle).length());
@@ -60,14 +73,24 @@ export type Placed = { stone: number; facets: Facet[]; at: [number, number] };
  * farthest first. Each stone is the part of the block nearest its own song, so sorting by where
  * the songs are along the line of sight is always the right drawing order.
  */
-export function inPlace(library: Library, stones: number[], width: number, height: number): Placed[] {
+export function inPlace(
+  library: Library,
+  stones: number[],
+  width: number,
+  height: number,
+): Placed[] {
   const solids = stones.map((stone) => {
     const { corners } = library.stones[stone];
     return {
       stone,
       corners: Array.from(
         { length: corners.length / 3 },
-        (_, i) => new Vector3(corners[i * 3] - BLOCK_CENTRE, corners[i * 3 + 1] - BLOCK_CENTRE, corners[i * 3 + 2] - BLOCK_CENTRE),
+        (_, i) =>
+          new Vector3(
+            corners[i * 3] - BLOCK_CENTRE,
+            corners[i * 3 + 1] - BLOCK_CENTRE,
+            corners[i * 3 + 2] - BLOCK_CENTRE,
+          ),
       ),
     };
   });

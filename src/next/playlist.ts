@@ -67,8 +67,17 @@ export function makePlaylist(library: Library, start: string, end: string): Draf
   const from = moods.find((mood) => mood.id === start)?.center;
   const to = moods.find((mood) => mood.id === end)?.center;
   if (!from || !to) return null;
-  const waypoints = presetWaypoints(start === end ? 'drift' : 'between', from, start === end ? null : to);
-  const made = planJourney(library.songs, { waypoints, length: LENGTH, firstId: null, lastId: null });
+  const waypoints = presetWaypoints(
+    start === end ? 'drift' : 'between',
+    from,
+    start === end ? null : to,
+  );
+  const made = planJourney(library.songs, {
+    waypoints,
+    length: LENGTH,
+    firstId: null,
+    lastId: null,
+  });
   const place = placeOf(library);
   const songs = made.recordings.map((record) => place.get(record.recording_id) ?? -1);
   if (songs.length < 3 || songs.includes(-1)) return null;
@@ -90,11 +99,15 @@ export function tryDifferent(library: Library, draft: Draft): Draft {
   const { recordings } = regenerateUnlocked(library.songs, draft.waypoints, current, draft.kept);
   if (!recordings) return draft;
   const place = placeOf(library);
-  const songs = recordings.map((record, at) => (record ? (place.get(record.recording_id) ?? draft.songs[at]) : draft.songs[at]));
+  const songs = recordings.map((record, at) =>
+    record ? (place.get(record.recording_id) ?? draft.songs[at]) : draft.songs[at],
+  );
   return {
     ...draft,
     songs,
-    entries: draft.entries.map((entry, at) => (songs[at] === draft.songs[at] ? entry : crypto.randomUUID())),
+    entries: draft.entries.map((entry, at) =>
+      songs[at] === draft.songs[at] ? entry : crypto.randomUUID(),
+    ),
   };
 }
 
@@ -127,7 +140,8 @@ export async function keep(library: Library, draft: Draft): Promise<Draft> {
   return { ...draft, saved: { id: saved.id!, revision: saved.revision } };
 }
 
-export const keptPlaylists = async () => (await readJSON<{ playlists: Saved[] }>('playlists')).playlists;
+export const keptPlaylists = async () =>
+  (await readJSON<{ playlists: Saved[] }>('playlists')).playlists;
 
 /** Opens a kept playlist, whichever explorer it was made in. Songs no longer in the library are left out. */
 export function open(library: Library, saved: Saved): Draft | null {

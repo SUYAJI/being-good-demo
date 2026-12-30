@@ -43,7 +43,11 @@ function middleOf(stone: Stone): Place {
 }
 
 /** Puts a library together from its published parts. */
-export function assemble(scene: SceneData, stones: Stone[], slices: Record<string, MoodCells>): Library {
+export function assemble(
+  scene: SceneData,
+  stones: Stone[],
+  slices: Record<string, MoodCells>,
+): Library {
   const moods = new Map<string, string>();
   for (const cells of Object.values(slices))
     for (const cell of cells) moods.set(cell.ticks.join(), cell.mood_id);
@@ -152,7 +156,8 @@ export function lessonSongs(songs: Recording[], quality: Quality): number[] {
         .filter((item) => !picks.includes(item))
         .sort(
           (a, b) =>
-            Math.abs(scoreOf(a.song, quality) - target) - Math.abs(scoreOf(b.song, quality) - target),
+            Math.abs(scoreOf(a.song, quality) - target) -
+            Math.abs(scoreOf(b.song, quality) - target),
         )[0];
       if (candidate) picks.push(candidate);
     }
@@ -248,4 +253,3 @@ export function between(library: Library, from: number, to: number): number[] {
   }
   return passed;
 }
-

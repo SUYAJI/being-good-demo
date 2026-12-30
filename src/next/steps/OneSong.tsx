@@ -145,7 +145,8 @@ export function OneSong({ library }: { library: Library }) {
           <div key={quality.key}>
             <dt>{quality.name}</dt>
             <dd>
-              <b>{scoreOf(song, quality.key).toFixed(1)}</b> {saysOf(quality.key, scoreOf(song, quality.key))}
+              <b>{scoreOf(song, quality.key).toFixed(1)}</b>{' '}
+              {saysOf(quality.key, scoreOf(song, quality.key))}
             </dd>
           </div>
         ))}

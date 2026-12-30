@@ -24,7 +24,9 @@ export function LinksView({ library }: { library: Library }) {
   const setView = useExplorer((state) => state.setView);
   const places = useMemo(() => {
     const here = library.songs[song].raw_rtp;
-    const flat = library.songs.map(({ raw_rtp }) => seen(raw_rtp.R - here.R, raw_rtp.P - here.P, raw_rtp.T - here.T));
+    const flat = library.songs.map(({ raw_rtp }) =>
+      seen(raw_rtp.R - here.R, raw_rtp.P - here.P, raw_rtp.T - here.T),
+    );
     const reach = Math.max(...flat.map(([x, y]) => Math.hypot(x, y)), 0.01);
     return flat.map(([x, y]): [number, number] => [50 + (x / reach) * 46, 50 + (y / reach) * 46]);
   }, [library, song]);
@@ -36,7 +38,9 @@ export function LinksView({ library }: { library: Library }) {
       const [x, y] = places[other];
       const clear =
         Math.hypot(x - 50, y - 50) > 9 &&
-        chosen.every((taken) => Math.abs(places[taken][0] - x) > 17 || Math.abs(places[taken][1] - y) > 5);
+        chosen.every(
+          (taken) => Math.abs(places[taken][0] - x) > 17 || Math.abs(places[taken][1] - y) > 5,
+        );
       if (clear) chosen.push(other);
       if (chosen.length === NAMED) break;
     }
@@ -59,8 +63,21 @@ export function LinksView({ library }: { library: Library }) {
       </div>
       <div className="links-map">
         <svg viewBox="0 0 100 100" aria-hidden>
-          <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="0.2" />
-          <path d="M4 50H96M50 4V96" stroke="currentColor" strokeOpacity="0.18" strokeWidth="0.15" />
+          <circle
+            cx="50"
+            cy="50"
+            r="46"
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.25"
+            strokeWidth="0.2"
+          />
+          <path
+            d="M4 50H96M50 4V96"
+            stroke="currentColor"
+            strokeOpacity="0.18"
+            strokeWidth="0.15"
+          />
           {places.map(([x, y], index) => (
             <circle key={index} cx={x} cy={y} r="0.55" fill="currentColor" fillOpacity="0.26" />
           ))}
@@ -78,7 +95,13 @@ export function LinksView({ library }: { library: Library }) {
             />
           ))}
           {linked.map((other) => (
-            <circle key={other} cx={places[other][0]} cy={places[other][1]} r="0.9" fill="currentColor" />
+            <circle
+              key={other}
+              cx={places[other][0]}
+              cy={places[other][1]}
+              r="0.9"
+              fill="currentColor"
+            />
           ))}
           <circle cx="50" cy="50" r="1.9" fill="#e2471b" stroke="#f3f1eb" strokeWidth="0.6" />
         </svg>
@@ -86,7 +109,11 @@ export function LinksView({ library }: { library: Library }) {
           <button
             key={other}
             className={places[other][0] < 50 ? 'linked left' : 'linked'}
-            style={{ left: `${places[other][0]}%`, top: `${places[other][1]}%`, ...voiceOf(library.songs[other]) }}
+            style={{
+              left: `${places[other][0]}%`,
+              top: `${places[other][1]}%`,
+              ...voiceOf(library.songs[other]),
+            }}
             onClick={() => pick(other, position())}
           >
             {nameOf(library.songs[other])}

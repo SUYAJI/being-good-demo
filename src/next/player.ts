@@ -29,7 +29,12 @@ export function tryOne(now: Listening, song: number, time = 0): Listening {
 export function playAll(songs: number[], at = 0): Listening {
   if (!songs.length) return silent;
   const place = Math.max(0, Math.min(songs.length - 1, at));
-  return { song: songs[place], playing: true, queue: { songs: [...songs], at: place }, aside: null };
+  return {
+    song: songs[place],
+    playing: true,
+    queue: { songs: [...songs], at: place },
+    aside: null,
+  };
 }
 
 /** Move along the playlist. Past either end, nothing changes. */

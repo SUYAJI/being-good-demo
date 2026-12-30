@@ -84,7 +84,10 @@ function partsOf(library: Library): Parts {
     made.setAttribute('position', new BufferAttribute(new Float32Array(from.position), 3));
     made.setAttribute('aMiddle', new BufferAttribute(new Float32Array(from.middle), 3));
     made.setAttribute('aOrder', new BufferAttribute(new Float32Array(from.order), 1));
-    made.setAttribute('aShown', new BufferAttribute(new Float32Array(from.order.length).fill(SHOWN.always), 1));
+    made.setAttribute(
+      'aShown',
+      new BufferAttribute(new Float32Array(from.order.length).fill(SHOWN.always), 1),
+    );
     if (coloured)
       made.setAttribute('color', new BufferAttribute(new Float32Array(from.position.length), 3));
     return made;
@@ -183,7 +186,15 @@ type BlockProps = {
 };
 
 /** The whole library as one block. */
-export function Block({ library, looks, edge, found, spread = 1, openTo = null, onPick }: BlockProps) {
+export function Block({
+  library,
+  looks,
+  edge,
+  found,
+  spread = 1,
+  openTo = null,
+  onPick,
+}: BlockProps) {
   const parts = useMemo(() => partsOf(library), [library]);
   const mesh = useRef<Mesh>(null);
   const invalidate = useThree((state) => state.invalidate);
@@ -197,7 +208,10 @@ export function Block({ library, looks, edge, found, spread = 1, openTo = null, 
     };
     return {
       uniforms,
-      faces: forStones(new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.75 }), uniforms),
+      faces: forStones(
+        new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.75 }),
+        uniforms,
+      ),
       edges: forStones(new LineBasicMaterial({ transparent: true, opacity: 0.45 }), uniforms),
     };
   }, [library]);
@@ -224,13 +238,19 @@ export function Block({ library, looks, edge, found, spread = 1, openTo = null, 
   useFrame(({ camera }) => {
     drawn.uniforms.uFound.value = found ? found.current : NO_CUT;
     drawn.uniforms.uSpread.value = spread;
-    if (openTo === null || !mesh.current) return void drawn.uniforms.uCut.value.set(0, 0, 1, NO_CUT);
+    if (openTo === null || !mesh.current)
+      return void drawn.uniforms.uCut.value.set(0, 0, 1, NO_CUT);
     toward
       .set(0, 0, 1)
       .transformDirection(camera.matrixWorld)
       .transformDirection(inward.copy(mesh.current.matrixWorld).invert());
     const [x, y, z] = library.middles[openTo];
-    drawn.uniforms.uCut.value.set(toward.x, toward.y, toward.z, toward.x * x + toward.y * y + toward.z * z + 0.02);
+    drawn.uniforms.uCut.value.set(
+      toward.x,
+      toward.y,
+      toward.z,
+      toward.x * x + toward.y * y + toward.z * z + 0.02,
+    );
     if (facing.distanceToSquared(toward) < 1e-9) return;
     facing.copy(toward);
     const nearest = drawn.uniforms.uNearest.value;
@@ -239,7 +259,10 @@ export function Block({ library, looks, edge, found, spread = 1, openTo = null, 
     library.stones.forEach(({ corners }, stone) => {
       let most = -Infinity;
       for (let i = 0; i < corners.length; i += 3)
-        most = Math.max(most, corners[i] * toward.x + corners[i + 1] * toward.y + corners[i + 2] * toward.z);
+        most = Math.max(
+          most,
+          corners[i] * toward.x + corners[i + 1] * toward.y + corners[i + 2] * toward.z,
+        );
       values[stone] = most - centre;
     });
     nearest.needsUpdate = true;
@@ -267,7 +290,13 @@ export function Block({ library, looks, edge, found, spread = 1, openTo = null, 
 
   return (
     <>
-      <mesh ref={mesh} geometry={parts.faces} material={drawn.faces} dispose={null} onClick={pick} />
+      <mesh
+        ref={mesh}
+        geometry={parts.faces}
+        material={drawn.faces}
+        dispose={null}
+        onClick={pick}
+      />
       <lineSegments geometry={parts.edges} material={drawn.edges} dispose={null} />
     </>
   );

@@ -4,8 +4,8 @@ import '@fontsource-variable/archivo/wdth.css';
 
 const root = createRoot(document.getElementById('root')!);
 
-// On this branch the new explorer opens by default. The one that is live today
-// is still here, unchanged, at ?classic.
+// The Explorer opens by default. The first Explorer built on these recordings is kept whole,
+// unchanged, at ?classic.
 if (new URLSearchParams(location.search).has('classic')) {
   await Promise.all([
     import('@fontsource/ibm-plex-mono/400.css'),

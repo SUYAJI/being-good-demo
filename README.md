@@ -1,16 +1,22 @@
 # Being Good Explorer
 
-[Open the Explorer](https://suyaji.github.io/being-good-demo/) and start with **Rise and settle**. Play the playlist, keep a recording you like, then try different recordings along the same path.
+[Open the Explorer](https://suyaji.github.io/being-good-demo/) and choose **Enter with sound**. It takes you through six steps, from one recording to a playlist you can keep.
 
 Being Good describes music by how it sounds. Every recording gets three scores from 1 to 5, for Rhythm, Texture, and Pitch (RTP), which place it in a shared space. Recordings that sit near each other share those qualities, so a playlist that moves through the space changes gradually from one track to the next.
 
+In the Explorer that space is a solid block, and every recording is a stone cut from it: the part of the block that is nearer to that recording than to any other. A recording's mood is read from where its stone sits.
+
 ## What you can do
 
-- **Playlist Designer** : choose where a playlist begins (a mood, a recording, or anywhere) and how it moves (a preset shape, a path between two recordings, or a shape you draw). The Explorer picks recordings along that path. You can listen, keep or swap recordings, change the order, and save the playlist in your browser.
-- **Explore** : browse the collection in 2D views or a 3D field. One click on a recording plays it. Find nearby music, filter by mood and score, and look at the mood atlas. A recording's card shows its title, artist, source, three scores and mood, and can be opened up to show what the engine heard in it.
-- **How it works** : the three scores explained with examples from the collection, plus full credits for every recording.
+- **One song** : meet a single recording. Its mood fills the screen, with its three scores, what the engine heard in it, and its credit. Move across the block and the song, the colour and the mood change together.
+- **Three lessons** : learn Rhythm, Texture and Pitch by ear. Five recordings differ in one quality while the other two stay nearly the same. Press two and hear them apart.
+- **The whole block** : turn the block of 431 stones and pick any one. It opens to that stone and shows the recordings that share a quality with it. The same library can also be seen as land, on a shelf, or as a map of links.
+- **A playlist** : choose the mood a playlist starts in and the mood it ends in, and the Explorer picks seven recordings between them. Keep the ones you like, swap one, or try different ones for the rest, and save the playlist in your browser.
+- **Explore and keep** : search every recording on the shelf, and save a playlist as a poster.
 
-The welcome screen and the Playlist Designer share a 3D view of the collection built with Three.js (`src/stage/`). Each recording sits at its Rhythm, Texture, and Pitch, with a shadow and stem so you can read its height. Your shape is drawn as a dashed line and the playlist as an orange line through the recordings it picked. During playback, the line fills in. If WebGL isn't available, the 2D view takes its place.
+The block is drawn with Three.js through React Three Fiber (`src/next/`). All 431 stones are drawn together, and only when something moves. If WebGL isn't available, flat drawings of the same stones take their place.
+
+Playlists are chosen by the same rules as the first Explorer built on these recordings (`src/trajectoryDesign.ts` and `src/journeyDesign.ts`), which this one uses unchanged. That first Explorer still opens at [`?classic`](https://suyaji.github.io/being-good-demo/?classic), and both save playlists to the same place in your browser.
 
 ## The data
 
@@ -18,7 +24,9 @@ The 431 recordings come from [ccMixter](https://ccmixter.org) and the [Internet 
 
 Recordings from the Internet Archive play from the Archive's own address. Recordings from ccMixter play from 96 kbps MP3 copies of the analyzed files, stored in `public/audio`. The waveform in the player is drawn from a loudness outline saved for each recording in `public/data/outlines`, so nothing is decoded in the browser.
 
-The earlier version of this Explorer, with 141 recordings scored by the original pipeline, is kept at the tag [`v1`](https://github.com/SUYAJI/being-good-demo/tree/v1).
+The stones are cut ahead of time by `pnpm stones` (`scripts/cut-stones.mjs`) and published in `public/data/stones.json`. The script checks its own work: together the stones must fill the block.
+
+Earlier versions are kept as tags. [`v2`](https://github.com/SUYAJI/being-good-demo/tree/v2) is the first Explorer on these 431 recordings, before it was rebuilt around the block. [`v1`](https://github.com/SUYAJI/being-good-demo/tree/v1) is the one before that, with 141 recordings scored by the original pipeline.
 
 ## Running it
 

@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadLibrary, type Library } from './library';
-import { keep, keptPlaylists, makePlaylist, open, swapOne, titleOf, tryDifferent } from './playlist';
+import {
+  keep,
+  keptPlaylists,
+  makePlaylist,
+  open,
+  swapOne,
+  titleOf,
+  tryDifferent,
+} from './playlist';
 import { servePublishedLibrary } from './testing';
 
 let library: Library;
@@ -56,6 +64,10 @@ describe('a playlist', () => {
     const again = await keep(library, swapOne(library, saved, 1));
     expect(again.saved).toEqual({ id: saved.saved?.id, revision: 2 });
     const [listed] = await keptPlaylists();
-    expect(open(library, listed)).toMatchObject({ name: 'Bright to wild', songs: again.songs, saved: again.saved });
+    expect(open(library, listed)).toMatchObject({
+      name: 'Bright to wild',
+      songs: again.songs,
+      saved: again.saved,
+    });
   });
 });

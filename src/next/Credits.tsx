@@ -31,8 +31,8 @@ export function Credits({ library }: { library: Library }) {
           out ahead of time by the Being Good engine from each song's own audio.
         </p>
         <p>
-          The {library.songs.length} songs come from {sourcesOf(library.songs).join(' and ')}. Each is
-          used noncommercially under its own licence, with credit to the artist and the source.
+          The {library.songs.length} songs come from {sourcesOf(library.songs).join(' and ')}. Each
+          is used noncommercially under its own licence, with credit to the artist and the source.
           Playlists you keep stay in this browser.
         </p>
         <ol className="credits">

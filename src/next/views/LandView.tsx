@@ -47,8 +47,14 @@ function landOf(library: Library): Land {
   // The height anywhere is read off the same grid the ground is drawn from, so a song's bead
   // and a playlist's path sit on the ground as drawn and never under it.
   const heightAt = (r: number, t: number) => {
-    const across = Math.min(GRID - 1e-6, Math.max(0, ((r - BLOCK_CENTRE + HALF) / (2 * HALF)) * GRID));
-    const along = Math.min(GRID - 1e-6, Math.max(0, ((t - BLOCK_CENTRE + HALF) / (2 * HALF)) * GRID));
+    const across = Math.min(
+      GRID - 1e-6,
+      Math.max(0, ((r - BLOCK_CENTRE + HALF) / (2 * HALF)) * GRID),
+    );
+    const along = Math.min(
+      GRID - 1e-6,
+      Math.max(0, ((t - BLOCK_CENTRE + HALF) / (2 * HALF)) * GRID),
+    );
     const column = Math.floor(across);
     const row = Math.floor(along);
     const x = across - column;
@@ -183,7 +189,14 @@ export function LandView({ library }: { library: Library }) {
       const from = library.songs[draft.songs[i]].raw_rtp;
       const to = library.songs[next].raw_rtp;
       for (let step = i === 0 ? 0 : 1; step <= 12; step += 1)
-        points.push(onLand(land, from.R + ((to.R - from.R) * step) / 12, from.T + ((to.T - from.T) * step) / 12, 0.07));
+        points.push(
+          onLand(
+            land,
+            from.R + ((to.R - from.R) * step) / 12,
+            from.T + ((to.T - from.T) * step) / 12,
+            0.07,
+          ),
+        );
     });
     return points;
   }, [draft, library, land]);
@@ -193,7 +206,11 @@ export function LandView({ library }: { library: Library }) {
         units={5.3}
         still
         touch
-        flat={<p className="no-3d">This view needs 3D, which this device does not have. The shelf shows the same songs.</p>}
+        flat={
+          <p className="no-3d">
+            This view needs 3D, which this device does not have. The shelf shows the same songs.
+          </p>
+        }
       >
         <Turn aboveGround />
         {/* Turned a quarter, so a playlist that climbs in both Rhythm and Texture runs across the screen, not toward it. */}
