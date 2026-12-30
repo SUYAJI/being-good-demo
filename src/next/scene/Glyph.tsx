@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import type { Library, Stone } from '../library';
 import { glyphOf, inPlace, tint, type Facet } from './flatStones';
 
@@ -57,7 +57,11 @@ export function StonesInPlace({
   /** A stone to mark with the dot that means "where you are". */
   here?: number | null;
 }) {
-  const placed = inPlace(library, stones, width, height);
+  // Working out where every face falls is the costly part, so it is done again only when the stones change.
+  const placed = useMemo(
+    () => inPlace(library, stones, width, height),
+    [library, stones, width, height],
+  );
   const marked = placed.find((item) => item.stone === here);
   return (
     <g>

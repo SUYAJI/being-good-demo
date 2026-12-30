@@ -108,6 +108,7 @@ export function Entrance({ library }: { library: Library }) {
       library.songs.map((song) => ({ colour: stoneColour(song.mood.id, null), shown: 'always' })),
     [library],
   );
+  const everyStone = useMemo(() => library.songs.map((_, index) => index), [library]);
   // A handful of short, plain names, on the stones furthest from the middle of the block,
   // where a name has room to be read.
   const named = useMemo(() => {
@@ -154,7 +155,7 @@ export function Entrance({ library }: { library: Library }) {
           <svg viewBox="0 0 600 600" aria-hidden>
             <StonesInPlace
               library={library}
-              stones={library.songs.map((_, index) => index)}
+              stones={everyStone}
               colourOf={(stone) => looks[stone].colour}
               edge={INK}
               width={600}

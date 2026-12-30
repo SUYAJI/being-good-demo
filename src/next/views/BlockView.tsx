@@ -53,6 +53,10 @@ export function BlockView({ library }: { library: Library }) {
         : { colour, shown: 'hidden' };
     });
   }, [library, song, showing, sliceBy, level]);
+  const showingStones = useMemo(
+    () => library.songs.map((_, index) => index).filter((index) => looks[index].shown !== 'hidden'),
+    [library, looks],
+  );
   const at = library.middles[song].map((value) => value * spread) as Place;
   const near = showing === 'neighbours';
   return (
@@ -65,9 +69,7 @@ export function BlockView({ library }: { library: Library }) {
           <svg viewBox="0 0 600 600" aria-hidden>
             <StonesInPlace
               library={library}
-              stones={library.songs
-                .map((_, index) => index)
-                .filter((index) => looks[index].shown !== 'hidden')}
+              stones={showingStones}
               colourOf={(stone) => looks[stone].colour}
               edge={INK}
               width={600}

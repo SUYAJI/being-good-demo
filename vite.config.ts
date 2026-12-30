@@ -6,5 +6,6 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   base: './',
-  test: { setupFiles: ['src/test-setup.ts'] },
+  // Two explorers' screen tests run side by side, so a test gets longer than the default 5 seconds.
+  test: { setupFiles: ['src/test-setup.ts'], testTimeout: 20000 },
 });
