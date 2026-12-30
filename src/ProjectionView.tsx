@@ -22,6 +22,7 @@ export function ProjectionView({
   selected,
   axes,
   onSelect,
+  onPlay,
   playing = null,
   paused = false,
   showExcluded = false,
@@ -38,6 +39,8 @@ export function ProjectionView({
   selected: string | null;
   axes: Projection;
   onSelect: (id: string) => void;
+  /** A click, Enter or Space on a point. Without it they select, as moving with the arrow keys always does. */
+  onPlay?: (id: string) => void;
   playing?: string | null;
   paused?: boolean;
   showExcluded?: boolean;
@@ -139,7 +142,7 @@ export function ProjectionView({
         ...pickerPosition(p.x, p.y, size.width, size.height),
       });
     else {
-      onSelect(record.recording_id);
+      (onPlay ?? onSelect)(record.recording_id);
       setOverlap(null);
     }
   };
@@ -358,7 +361,7 @@ export function ProjectionView({
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault();
-                  onSelect(record.recording_id);
+                  (onPlay ?? onSelect)(record.recording_id);
                 }
                 if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
                   event.preventDefault();
@@ -481,7 +484,7 @@ export function ProjectionView({
           at={overlap}
           onClose={() => closeChooser()}
           onChoose={(id) => {
-            onSelect(id);
+            (onPlay ?? onSelect)(id);
             closeChooser(id);
           }}
         />

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Panel } from './FilterPanel';
 import { dataURL } from './staticBackend';
-import { colorOf, type Recording } from './types';
+import { colorOf, sourcesOf, type Recording } from './types';
 import { axisExamples } from './journeyDesign';
 
 const Linked = ({ href, children }: { href: string; children: string }) =>
@@ -64,8 +64,8 @@ export function AboutPanel({
           changes gradually from one to the next.
         </p>
         <p>
-          The recordings here were analyzed by the original Being Good engine. You can listen to
-          them, see where they sit, and shape playlists that travel through the space.
+          The recordings here were analyzed by the Being Good engine. You can listen to them, see
+          where they sit, and shape playlists that travel through the space.
         </p>
       </section>
       <section className="about-section">
@@ -140,25 +140,26 @@ export function AboutPanel({
             for new recordings from many acoustic measurements taken together.
           </p>
           <p>
-            Every position here was computed ahead of time by the original pipeline, using the
-            original acoustic extractor and fitted predictors on each original audio file. The field
-            shows each recording’s continuous (raw) position. Its mood comes from the original mood
-            map, which assigns a mood to each half-point cell of the space. The mood atlas shows
-            that map directly.
+            Every position here was computed ahead of time by the Being Good engine from each
+            recording’s own audio. The field shows each recording’s continuous (raw) position. Its
+            mood comes from the original mood map, which assigns a mood to each half-point cell of
+            the space. The mood atlas shows that map directly.
           </p>
           <p>
             Playlist generation spaces points evenly along your shape and picks a different playable
             recording for each one, keeping the total distance in raw RTP as small as possible.
             “Intensity” in the filters measures how deep a recording sits in its mood region.
-            Playback uses 96 kbps MP3 copies of the analyzed files.
+            Recordings from the Internet Archive play from the Archive’s own address. Recordings
+            from ccMixter play from 96 kbps MP3 copies of the analyzed files. The waveform in the
+            player is a loudness outline saved when each recording was analyzed.
           </p>
           <p>Playlists you save stay in this browser.</p>
         </details>
       </section>
       <section className="about-section about-credits-link">
         <p>
-          Every recording comes from ccMixter and is used noncommercially under its Creative Commons
-          license, credited to the artist and source.
+          Every recording comes from {sourcesOf(records).join(' or ') || 'its own source'} and is
+          used noncommercially under its own license, credited to the artist and source.
         </p>
         <button
           className="key"
@@ -198,9 +199,9 @@ export function CreditsPanel({
     >
       <section className="about-section">
         <p className="fine-print">
-          Each recording is used noncommercially with credit to the artist and source. Playback
-          copies are re-encoded at a lower bit rate, and the analysis used each original file. Each
-          recording’s own card in the Explorer links to its source as well.
+          Each recording is used noncommercially with credit to the artist and source. Stored
+          playback copies are re-encoded at a lower bit rate, and the analysis used each original
+          file. Each recording’s own card in the Explorer links to its source as well.
         </p>
         <ol className="credits">
           {credited.map((record) => (

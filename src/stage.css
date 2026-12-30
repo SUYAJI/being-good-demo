@@ -189,3 +189,5 @@
 .welcome-saved li { font-size:14px }
 .welcome-saved .welcome-link { font-size:14px; color:var(--ink) }
 .right-column[hidden] { display:none!important }
+.stage-card-credit { font-size:12px; color:var(--muted); overflow-wrap:anywhere }
+.stage-card-credit a { color:inherit }

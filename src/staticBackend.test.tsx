@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { readJSON, postJSON, setTransport, APIError } from './api';
-import { audioURL, handle, nearest, query, type AtlasFile } from './staticBackend';
+import { audioURL, handle, nearest, query, type AtlasFile, outlineURL } from './staticBackend';
 import type { Recording, SceneData } from './types';
 
 const record = (
@@ -42,7 +42,7 @@ const records = [
 ];
 const scope = { comparison_space: '0'.repeat(64), mood_bundle_sha256: '1'.repeat(64) };
 const scene: SceneData = {
-  schema_id: 'bg.explorer-scene.v1',
+  schema_id: 'bg.explorer-scene.v2',
   complete: true,
   revision: 'f'.repeat(64),
   count: records.length,
@@ -170,7 +170,15 @@ test('atlas slices and the scene come from published files; imports are unavaila
   });
   await expect(readJSON('jobs')).rejects.toBeInstanceOf(APIError);
   expect((await readJSON<SceneData>('scene')).count).toBe(4);
-  expect(audioURL('a'.repeat(64))).toMatch(/\/audio\/a{64}\.mp3$/);
+  // A recording plays from its source's own address when it has one, and from the stored copy otherwise.
+  expect(audioURL({ recording_id: 'a'.repeat(64) })).toMatch(/\/audio\/a{64}\.mp3$/);
+  expect(audioURL({ recording_id: 'a'.repeat(64), audio_url: null })).toMatch(
+    /\/audio\/a{64}\.mp3$/,
+  );
+  expect(
+    audioURL({ recording_id: 'a'.repeat(64), audio_url: 'https://music.example/one.mp3' }),
+  ).toBe('https://music.example/one.mp3');
+  expect(outlineURL('a'.repeat(64))).toMatch(/\/data\/outlines\/a{64}\.json$/);
 });
 
 test('browser-local playlists keep revisions, refuse stale saves and unknown recordings, and never touch the scene', async () => {
@@ -262,8 +270,8 @@ test('the read-only Explorer loads published data, offers About with credits and
   );
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'How it works' })));
   const about = screen.getByRole('dialog', { name: 'How it works' });
-  expect(about.textContent).toContain('analyzed by the original Being Good engine');
-  expect(about.textContent).toContain('computed ahead of time by the original pipeline');
+  expect(about.textContent).toContain('analyzed by the Being Good engine');
+  expect(about.textContent).toContain('computed ahead of time by the Being Good engine');
   await act(async () =>
     fireEvent.click(within(about).getByRole('button', { name: 'Recordings and credits' })),
   );

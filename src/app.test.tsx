@@ -21,7 +21,7 @@ const record = (id: string, R: number, mood: 'peaceful' | 'happy'): Recording =>
 });
 const records = [record('a', 3, 'peaceful'), record('b', 1, 'happy'), record('c', 2, 'peaceful')];
 const scene: SceneData = {
-  schema_id: 'bg.explorer-scene.v1',
+  schema_id: 'bg.explorer-scene.v2',
   complete: true,
   revision: 'r1',
   count: 3,

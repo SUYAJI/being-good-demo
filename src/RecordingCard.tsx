@@ -195,8 +195,8 @@ export function RecordingCard({
         <div>
           <span className="panel-title">PICK A RECORDING</span>
           <p>
-            Click a dot in the field or a title in the collection. Listen plays it, and nearby music
-            is one step away.
+            Click a dot in the field to hear it, or a title in the collection to see it. Nearby
+            music is one step away.
           </p>
         </div>
         {inView.length > 0 && <Distribution records={inView} total={total} />}
@@ -214,7 +214,6 @@ export function RecordingCard({
   const raw = record.raw_rtp,
     byId = new Map(records.map((r) => [r.recording_id, r]));
   const title = (id: string) => byId.get(id)?.title ?? 'Unavailable recording';
-  const outsideFrame = Object.values(raw).some((value) => value < 1 || value > 5);
   const anchored = neighborhood?.anchor === record.recording_id;
   const action = listenAction(record, playback),
     loaded = playback?.recording_id === record.recording_id;
@@ -233,7 +232,7 @@ export function RecordingCard({
           SELECTED · {String(index + 1).padStart(2, '0')}/{total}{' '}
           {status && <span className="now-status">{status}</span>}
         </span>
-        <h2>{record.title}</h2>
+        <h2>{record.song ?? record.title}</h2>
         <div className="card-mood">
           <i style={{ background: colorOf(record) }} />
           <span>{record.mood.label}</span>
@@ -252,7 +251,6 @@ export function RecordingCard({
             ) : (
               record.credit.source
             )}
-            {record.credit.genre && <span className="mono muted"> · {record.credit.genre}</span>}
           </p>
         )}
       </div>
@@ -295,12 +293,6 @@ export function RecordingCard({
         <p className="fine-print">The original recording is currently unavailable.</p>
       )}
       <RawMeter raw={raw} historical={record.historical_rtp} />
-      {outsideFrame && (
-        <p className="fine-print">
-          This recording sits outside the 1–5 frame; the meter stops at its edge and the exact value
-          is shown.
-        </p>
-      )}
       <section className="mood-intensity" aria-label="Historical mood and intensity">
         <span className="label-caps">MOOD</span>
         <span className="label-caps intensity-label">INTENSITY</span>
@@ -391,20 +383,32 @@ export function RecordingCard({
           </section>
         )}
       </section>
-      <details>
-        <summary>About this position</summary>
-        <p>
-          The measured position comes from the original fitted Rhythm, Texture and Pitch model. The
-          mood is read from the historical half-point lookup cell. Intensity describes where the
-          recording sits inside that mood region.
-        </p>
-        <p>
-          Exact R / T / P:
-          <br />
-          {raw.R} / {raw.T} / {raw.P}
-        </p>
-        <p>Proximity and intensity describe where recordings sit in the space.</p>
-      </details>
+      {record.heard && record.heard.length > 0 && (
+        <details className="heard">
+          <summary>What the engine heard</summary>
+          <dl>
+            {record.heard.map((row) => (
+              <div key={row.name}>
+                <dt>{row.name}</dt>
+                <dd>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="heard-result mono">
+            {axes.map(([axis, name]) => (
+              <span key={axis} className={`axis-${axis}`}>
+                {name} {raw[axis].toFixed(2)}
+              </span>
+            ))}
+          </p>
+          <p className="heard-result">
+            <span className="historical-mood">
+              <i style={{ background: colorOf(record) }} />
+              {record.mood.label}
+            </span>
+          </p>
+        </details>
+      )}
     </aside>
   );
 }

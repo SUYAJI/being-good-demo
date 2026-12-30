@@ -58,8 +58,6 @@ function mediaMocks() {
 }
 const waveform = (suggestion: number | null): WaveformData => ({
   peaks: [0.1, 0.9, 0.4, 0.2],
-  duration: 120,
-  sampleRate: 22050,
   suggestion,
 });
 

@@ -1,10 +1,10 @@
 /** Read-only static stand-in for the local Explorer server.
  *
- * Recordings, predictions and mood interpretations are published JSON prepared offline by the original
- * pipeline; nothing here infers RTP. Filters and neighbors repeat the server's arithmetic over those published
+ * Recordings, positions and moods are published JSON prepared offline by the Being Good engine;
+ * nothing here infers RTP. Filters and neighbors repeat the server's arithmetic over those published
  * values. Playlists and journey targets live only in this browser's storage and never change the dataset.
  */
-import type { AtlasData, RTP, SceneData } from './types';
+import type { AtlasData, Recording, RTP, SceneData } from './types';
 
 export class BackendError extends Error {
   constructor(
@@ -15,15 +15,6 @@ export class BackendError extends Error {
   }
 }
 
-export type Credit = {
-  artist: string;
-  source: string;
-  source_url: string;
-  license_name: string;
-  license_url: string;
-  genre: string;
-  tags: string[];
-};
 export type AtlasFile = {
   scope: SceneData['scope'];
   method: string;
@@ -37,7 +28,10 @@ const base = () =>
     ? new URL(import.meta.env.VITE_DATA_BASE)
     : new URL(import.meta.env.BASE_URL ?? './', document.baseURI);
 export const dataURL = (name: string) => new URL(`data/${name}`, base()).href;
-export const audioURL = (recordingId: string) => new URL(`audio/${recordingId}.mp3`, base()).href;
+/** A recording plays from its source's own address when it has one, and from the copy stored with the site otherwise. */
+export const audioURL = (record: Pick<Recording, 'recording_id' | 'audio_url'>) =>
+  record.audio_url || new URL(`audio/${record.recording_id}.mp3`, base()).href;
+export const outlineURL = (recordingId: string) => dataURL(`outlines/${recordingId}.json`);
 
 let files: Promise<DataFiles> | undefined;
 async function readFile<T>(name: string): Promise<T> {

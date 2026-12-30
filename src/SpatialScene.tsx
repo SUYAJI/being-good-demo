@@ -29,6 +29,8 @@ type Props = {
   visibleIds?: string[];
   selected: string | null;
   onSelect: (id: string) => void;
+  /** A click on a point. Without it a click selects. */
+  onPlay?: (id: string) => void;
   onUnavailable?: () => void;
   camera?: MutableRefObject<CameraState | null>;
   playing?: string | null;
@@ -67,6 +69,7 @@ export const SpatialScene = forwardRef<SceneHandle, Props>(function SpatialScene
     visibleIds,
     selected,
     onSelect,
+    onPlay,
     onUnavailable,
     camera: cameraState,
     playing = null,
@@ -85,8 +88,8 @@ export const SpatialScene = forwardRef<SceneHandle, Props>(function SpatialScene
     context: (show: boolean) => void;
     path: (ids: string[]) => void;
   } | null>(null);
-  const choose = useRef(onSelect);
-  choose.current = onSelect;
+  const choose = useRef(onPlay ?? onSelect);
+  choose.current = onPlay ?? onSelect;
   const fallback = useRef(onUnavailable);
   fallback.current = onUnavailable;
   const ownView = useRef<CameraState | null>(null),
@@ -745,7 +748,7 @@ export const SpatialScene = forwardRef<SceneHandle, Props>(function SpatialScene
           at={overlap}
           onClose={closeChooser}
           onChoose={(id) => {
-            onSelect(id);
+            (onPlay ?? onSelect)(id);
             closeChooser();
           }}
         />

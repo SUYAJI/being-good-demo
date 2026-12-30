@@ -41,7 +41,7 @@ const categories = [
   { id: 'manic', label: 'Manic' },
 ];
 const scene: SceneData = {
-  schema_id: 'bg.explorer-scene.v1',
+  schema_id: 'bg.explorer-scene.v2',
   complete: true,
   revision: 'r1',
   count: records.length,
@@ -138,7 +138,7 @@ test('a fresh visit shows the start-up mark, then the welcome; Skip, the feature
   expect(
     await screen.findByRole('heading', { name: 'Playlists that follow a shape.' }),
   ).toBeTruthy();
-  await screen.findByText(/8 recordings from ccMixter/);
+  await screen.findByText(/8 recordings, placed by the Being Good engine/);
   // Rise and settle leads; the other suggestions follow it.
   const featured = screen.getByRole('button', { name: /^Start with “Rise and settle”/ });
   expect(screen.getAllByRole('button').indexOf(featured)).toBeLessThan(

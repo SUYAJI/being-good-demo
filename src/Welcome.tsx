@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { colorOf, type Recording } from './types';
+import { colorOf, sourcesOf, type Recording } from './types';
 import { suggestedJourneys } from './journeyDesign';
 import type { Suggestion } from './PlaylistDesigner';
 
@@ -80,6 +80,7 @@ export function Welcome({
   onOpenSaved?: (id: string) => void;
 }) {
   const suggestions = useMemo(() => suggestedJourneys(records, categories), [records, categories]);
+  const sources = useMemo(() => sourcesOf(records), [records]);
   const moods = useMemo(
     () =>
       categories
@@ -196,8 +197,9 @@ export function Welcome({
           </div>
         )}
         <p className="fine-print">
-          {records.length || '…'} recordings from ccMixter, analyzed by the original Being Good
-          engine. Playlists you make are saved in this browser.
+          {records.length || '…'} recordings
+          {sources.length > 0 && ` from ${sources.join(' and ')}`}, placed by the Being Good engine.
+          Playlists you make are saved in this browser.
         </p>
         {moods.length > 0 && (
           <p className="welcome-moods" aria-label="Mood colors">

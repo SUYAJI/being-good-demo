@@ -1,43 +1,35 @@
-import { expect, test } from 'vitest';
-import { peakEnvelope, suggestedStart } from './waveform';
+// @vitest-environment jsdom
+import { expect, test, vi } from 'vitest';
+import { loadOutline } from './waveform';
 import { generateSequence, regenerateUnlocked } from './trajectoryDesign';
 import type { Recording } from './types';
 
-const rate = 1000;
-const signal = (seconds: number, amplitude: number) =>
-  Float32Array.from({ length: seconds * rate }, (_, i) => amplitude * Math.sin(i / 3));
-const join = (...parts: Float32Array[]) => {
-  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  parts.forEach((p) => {
-    out.set(p, at);
-    at += p.length;
-  });
-  return out;
-};
-
-test('waveform peaks are the largest absolute sample across all channels in each bin', () => {
-  const left = new Float32Array([0, 0.2, -0.9, 0.1]),
-    right = new Float32Array([0.5, -0.1, 0.3, 0]);
-  const peaks = peakEnvelope([left, right], 2);
-  expect(peaks).toHaveLength(2);
-  expect(peaks[0]).toBeCloseTo(0.5);
-  expect(peaks[1]).toBeCloseTo(0.9);
-  expect(peakEnvelope([new Float32Array([0.3, -0.4])], 600)).toHaveLength(2);
-  expect(peakEnvelope([], 10)).toEqual([]);
-});
-
-test('suggested start skips a quiet introduction and is withheld when there is none', () => {
-  const start = suggestedStart([join(signal(8, 0.02), signal(40, 0.8))], rate);
-  expect(start).not.toBeNull();
-  expect(start!).toBeGreaterThanOrEqual(7.5);
-  expect(start!).toBeLessThanOrEqual(9);
-  expect(suggestedStart([signal(30, 0.8)], rate)).toBeNull();
-  // Reaching typical loudness with under 10 s left is not a useful audition start.
-  expect(
-    suggestedStart([join(signal(40, 0.02), signal(6, 0.8), signal(30, 0.02))], rate),
-  ).toBeNull();
-  expect(suggestedStart([signal(2, 0.5)], rate)).toBeNull();
+test('the playbar outline is read from the saved file, scaled to 0 to 1, and fetched once', async () => {
+  const fetched = vi.fn(
+    async (_url: string) => new Response(JSON.stringify({ peaks: [0, 51, 255], suggestion: 12.5 })),
+  );
+  vi.stubGlobal('fetch', fetched);
+  const first = await loadOutline('a'.repeat(64), new AbortController().signal);
+  expect(first.peaks).toEqual([0, 0.2, 1]);
+  expect(first.suggestion).toBe(12.5);
+  expect(fetched.mock.calls[0][0]).toMatch(/\/data\/outlines\/a{64}\.json$/);
+  expect(await loadOutline('a'.repeat(64), new AbortController().signal)).toBe(first);
+  expect(fetched).toHaveBeenCalledTimes(1);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify({ peaks: [] }))),
+  );
+  await expect(loadOutline('b'.repeat(64), new AbortController().signal)).rejects.toThrow(
+    'Waveform unavailable',
+  );
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('', { status: 404 })),
+  );
+  await expect(loadOutline('c'.repeat(64), new AbortController().signal)).rejects.toThrow(
+    'Waveform unavailable',
+  );
+  vi.unstubAllGlobals();
 });
 
 const record = (id: string, R: number, playable = true) =>

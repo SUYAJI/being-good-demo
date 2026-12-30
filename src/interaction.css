@@ -109,3 +109,9 @@
 .credits li span { display:block; color:var(--muted) }
 .card-credit { font-size:var(--support); color:var(--muted); margin-top:4px; line-height:1.4 }
 @media(max-width:600px) { .about-axes div { grid-template-columns:1fr; gap:0 } }
+/* A recording opened up: what the engine heard in plain words, then the three scores, then the mood. */
+.heard dl { display:grid; gap:4px; margin-top:8px }
+.heard dl div { display:grid; grid-template-columns:104px 1fr; gap:8px }
+.heard dt { color:var(--muted) }
+.heard dd { margin:0; color:var(--ink) }
+.heard-result { display:flex; flex-wrap:wrap; gap:4px 12px; color:var(--ink) }

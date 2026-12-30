@@ -3,12 +3,17 @@ export type Recording = {
   recording_id: string;
   prediction_id: string;
   title: string;
+  /** The song's own title. `title` names the artist too, so every row reads as a different recording. */
+  song?: string;
   duration_seconds: number;
   raw_rtp: RTP;
   historical_rtp: RTP;
   mood: { id: string; label: string; intensity: number | null; method: string };
-  quality: { outside_saved_range_counts: RTP };
+  /** Input-range counts from the earlier predictors. Results from the current engine carry none. */
+  quality?: { outside_saved_range_counts: RTP };
   playback_status: 'available' | 'unavailable';
+  /** The source's own address when the recording plays from there. Without one, the copy stored with the site plays. */
+  audio_url?: string | null;
   /** Source and credit, for display only. */
   credit?: {
     artist: string;
@@ -17,8 +22,10 @@ export type Recording = {
     license_name: string;
     license_url: string;
     genre: string;
-    tags: string[];
+    tags?: string[];
   };
+  /** What the engine heard in the recording, in plain words. Shown only when a recording is opened up. */
+  heard?: { name: string; value: string }[];
 };
 export type SceneData = {
   schema_id: string;
@@ -76,6 +83,16 @@ export const moodColors: Record<string, string> = {
   'cautious-sad': '#678e32',
 };
 export const colorOf = (record: Recording) => moodColors[record.mood.id] ?? '#c5c5c5';
+/** The sources the recordings come from, the one with most recordings first. */
+export function sourcesOf(records: Recording[]): string[] {
+  const counts = new Map<string, number>();
+  for (const record of records)
+    if (record.credit?.source)
+      counts.set(record.credit.source, (counts.get(record.credit.source) ?? 0) + 1);
+  return [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([source]) => source);
+}
 export const timeLabel = (seconds: number) => {
   const value = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;

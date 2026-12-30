@@ -442,6 +442,13 @@ export default function App() {
       if (next?.playback_status === 'available') player.current?.listen(next);
     }
   };
+  /** A click on a point of the map plays it: one click from seeing a recording to hearing it. */
+  const pick = (id: string) => {
+    setSelected(id);
+    const next = data?.records.find((r) => r.recording_id === id);
+    if (next?.playback_status === 'available' && id !== playback?.recording_id)
+      player.current?.listen(next);
+  };
   const openDesigner = (next: Step = 'start') => {
     setMode('design');
     setStep(next);
@@ -578,6 +585,7 @@ export default function App() {
     visibleIds,
     selected,
     onSelect: select,
+    onPlay: pick,
     playing,
     paused,
     showExcluded,
@@ -701,7 +709,9 @@ export default function App() {
       playlist.current?.selectRecording(id)
     )
       return;
-    select(id);
+    // While a playlist is being designed a click chooses; anywhere else on the map it plays.
+    if (stage === 'app' && mode === 'design') select(id);
+    else pick(id);
   };
   /** The chosen recording on the stage: listen to it, and in the playlist step use it at the selected position or add it. */
   const stageCard = (item: Recording) => {
@@ -804,7 +814,7 @@ export default function App() {
         <div className="header-actions">
           <span
             className="local-status"
-            title="Every position was computed by the original Being Good engine."
+            title="Every position was computed by the Being Good engine."
           >
             <i className="led ok" aria-hidden="true" />
             {data ? `${data.count} RECORDINGS` : ''}

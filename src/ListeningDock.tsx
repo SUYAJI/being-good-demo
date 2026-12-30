@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import { colorOf, timeLabel, type Recording } from './types';
 import type { PlaybackPosition, QueueEntry } from './playlists';
-import { analyzeRecording, type WaveformData } from './waveform';
+import { loadOutline, type WaveformData } from './waveform';
 import { audioURL } from './staticBackend';
 
 /** listen switches the source; pause and resume act on the loaded recording only. */
@@ -12,8 +12,8 @@ export type PlayerHandle = {
   resume: () => void;
   /** Bring a playing (or set-aside) playlist in line with its edited order; other queues are left alone. */
   syncPlaylist: (entries: QueueEntry[]) => void;
-  /** Playback position and decoded peak envelope of the loaded recording, read by the stage. */
-  clock: () => { time: number; duration: number; peaks: number[] | null } | null;
+  /** Playback position of the loaded recording, read by the stage while it draws a playlist's progress. */
+  clock: () => { time: number; duration: number } | null;
 };
 type Sequence = { name: string; entries: QueueEntry[]; index: number };
 const preference = 'bg.audition-start';
@@ -96,7 +96,7 @@ function Waveform({
             <rect x={0} y={0} width={fraction * count} height={100} />
           </clipPath>
         </defs>
-        {/* Without decoded peaks only a flat progress line is drawn: no waveform is invented. */}
+        {/* Without a saved outline only a flat progress line is drawn: no waveform is invented. */}
         {data ? (
           <>
             <path className="waveform-base" d={bars} />
@@ -134,9 +134,7 @@ function Waveform({
         disabled={!duration}
         onChange={(event) => onSeek(Number(event.target.value))}
       />
-      {status === 'loading' && (
-        <span className="waveform-note">Reading waveform from the audio…</span>
-      )}
+      {status === 'loading' && <span className="waveform-note">Loading the waveform…</span>}
       {status === 'failed' && (
         <span className="waveform-note">Waveform unavailable · seeking still works</span>
       )}
@@ -164,13 +162,11 @@ export const ListeningDock = forwardRef<
     onLocate?: (recording: Recording) => void;
     analyze?: (recordingId: string, signal: AbortSignal) => Promise<WaveformData>;
   }
->(function ListeningDock(
-  { visibleIds, onPlaybackChange, onLocate, analyze = analyzeRecording },
-  ref,
-) {
+>(function ListeningDock({ visibleIds, onPlaybackChange, onLocate, analyze = loadOutline }, ref) {
   const audio = useRef<HTMLAudioElement>(null);
   const [recording, setRecording] = useState<Recording | null>(null);
-  const active = useRef<string | null>(null);
+  const active = useRef<string | null>(null),
+    source = useRef('');
   const generation = useRef(0);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -191,8 +187,6 @@ export const ListeningDock = forwardRef<
     data: WaveformData | null;
     status: 'loading' | 'ready' | 'failed';
   } | null>(null);
-  const waveformRef = useRef(waveform);
-  waveformRef.current = waveform;
   const [starts, setStarts] = useState<Record<string, number>>({});
   const [autoStart, setAutoStart] = useState(() => {
     try {
@@ -261,7 +255,8 @@ export const ListeningDock = forwardRef<
       setRecording(next);
       setPosition(0);
       setDuration(0);
-      element.src = audioURL(next.recording_id);
+      source.current = audioURL(next);
+      element.src = source.current;
       element.load();
       pendingSeek.current = at;
     } else if (restart || at != null) {
@@ -379,12 +374,9 @@ export const ListeningDock = forwardRef<
       const element = audio.current,
         id = active.current;
       if (!element || !id) return null;
-      const length = Number.isFinite(element.duration) ? element.duration : 0,
-        wave = waveformRef.current;
       return {
         time: element.currentTime,
-        duration: length,
-        peaks: wave?.id === id ? (wave.data?.peaks ?? null) : null,
+        duration: Number.isFinite(element.duration) ? element.duration : 0,
       };
     },
   }));
@@ -395,8 +387,7 @@ export const ListeningDock = forwardRef<
     updateSequence(queue);
     start(queue.entries[queue.index].recording, false, { at: time });
   };
-  const currentEvent = () =>
-    !!active.current && audio.current?.currentSrc === audioURL(active.current);
+  const currentEvent = () => !!active.current && audio.current?.currentSrc === source.current;
   const keys = useRef<(event: KeyboardEvent) => void>(() => {});
   keys.current = (event) => {
     if (!recording || !shortcutAllowed(event)) return;
@@ -665,10 +656,10 @@ export const ListeningDock = forwardRef<
                   <summary>How starts work</summary>
                   <div className="audition-help">
                     <p>
-                      The waveform shows the peak sample level of the actual decoded audio (all
-                      channels, decoded at 22.05 kHz). A suggested start is the first point from
-                      which the next 3 seconds reach the recording’s median 3-second RMS loudness,
-                      so it skips quiet introductions with a short lead-in. It does not identify
+                      The waveform shows the loudest level in each slice of the recording, saved
+                      when the recording was analyzed. A suggested start is the first point from
+                      which the next 3 seconds are as loud as the recording’s typical 3 seconds, so
+                      it skips quiet introductions with a short lead-in. It does not identify
                       sections, mood or RTP. Your own start replaces the suggestion for this session
                       only. AUTO-START applies it when you press Listen.
                     </p>

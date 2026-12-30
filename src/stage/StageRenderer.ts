@@ -6,7 +6,7 @@
  * recording that fills it. Positions are never altered: stage coordinates are the raw values on one equal scale.
  *
  * Rendering is on demand. The loop runs only while something moves (camera damping, easing, the generation
- * reveal or playback), and every GPU resource is released by dispose().
+ * reveal or a playlist's progress), and every GPU resource is released by dispose(). Nothing follows the sound.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -26,7 +26,7 @@ export type StageJourney = {
   style: 'journey' | 'preview';
 };
 export type StagePlayback = { id: string; index: number | null; playing: boolean } | null;
-export type StageClock = () => { time: number; duration: number; peaks: number[] | null } | null;
+export type StageClock = () => { time: number; duration: number } | null;
 export type StageCallbacks = {
   onSelect: (id: string) => void;
   onHover: (id: string | null) => void;
@@ -187,7 +187,6 @@ export class StageRenderer {
   private marker: THREE.Vector3 | null = null;
   private playback: StagePlayback = null;
   private clock: StageClock = () => null;
-  private level = 0;
   private intended: THREE.Vector3[] | null = null;
   private intendedLine: Line2 | null = null;
   private intendedSegments = 0;
@@ -761,12 +760,14 @@ export class StageRenderer {
     this.shift.usable = Math.max(120, w - Math.abs(this.shift.target) * 2);
     this.applyShift();
     for (const material of this.lineMaterials) material.resolution.set(w, h);
-    // Orbs keep a readable size: about 15 CSS pixels at the default framing, whatever the stage size.
+    // Orbs keep a readable size at the default framing, whatever the stage size: about 15 CSS pixels for a
+    // small collection, smaller as the collection grows so that hundreds of recordings stay apart.
     const distance = this.fitDistance,
       worldPerPixel = (2 * distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / h;
+    const crowding = Math.min(1, Math.cbrt(150 / Math.max(1, this.records.length)));
     this.uniforms.uSize.value = THREE.MathUtils.clamp(
-      worldPerPixel * (h < 480 ? 13 : 16),
-      0.045,
+      worldPerPixel * Math.max(8, (h < 480 ? 13 : 16) * crowding),
+      0.03,
       0.14,
     );
     this.uniforms.uWidth.value = worldPerPixel * 1.1;
@@ -1220,7 +1221,7 @@ export class StageRenderer {
     }
     if (this.reveal) active = true;
     if (this.step(dt, now)) active = true;
-    if (this.playback?.playing) active = true;
+    if (this.playback?.playing && this.playback.index != null && this.curve) active = true;
     this.render(now);
     if (active) this.request();
     else this.last = 0;
@@ -1274,18 +1275,9 @@ export class StageRenderer {
   private render(now: number) {
     this.placeEdges();
     const playing = this.playback ? (this.index.get(this.playback.id) ?? -1) : -1;
-    // Playback progress along the ribbon, and the loudness of the actual decoded audio at the playhead.
-    let traveled = -1,
-      level = 0;
+    // Playback progress along the ribbon.
+    let traveled = -1;
     const clock = this.playback ? this.clock() : null;
-    if (clock && clock.duration > 0 && clock.peaks?.length) {
-      const fraction = clock.time / clock.duration;
-      level =
-        clock.peaks[
-          Math.min(clock.peaks.length - 1, Math.max(0, Math.floor(fraction * clock.peaks.length)))
-        ] ?? 0;
-    }
-    this.level += ((this.playback?.playing ? level : 0) - this.level) * 0.35;
     if (this.playback?.index != null && this.curve && clock && clock.duration > 0) {
       const order = this.memberOrder[this.playback.index] ?? -1;
       if (order >= 0)
@@ -1376,16 +1368,14 @@ export class StageRenderer {
         alpha: 0.6,
         thickness: 1.2,
       });
-    if (playing >= 0) {
-      const pulse = this.reduced ? 0 : this.level;
+    if (playing >= 0)
       rings.push({
         at: this.positions[playing],
         color: signal,
-        scale: 2.5 + pulse * 1.6,
+        scale: 2.5,
         alpha: this.playback?.playing ? 0.95 : 0.6,
         thickness: 2,
       });
-    }
     if (traveled >= 0 && this.curve) {
       const point = this.curve.getPoint(
         traveled / Math.max(1, this.memberOrder.filter((v) => v >= 0).length - 1),

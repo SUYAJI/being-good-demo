@@ -87,7 +87,7 @@ export function trajectory(
 }
 
 export const predictorWarnings = (record: Recording) =>
-  Object.entries(record.quality.outside_saved_range_counts)
+  Object.entries(record.quality?.outside_saved_range_counts ?? {})
     .filter(([, count]) => count > 0)
     .map(([axis, count]) => `${axis}: ${count} input${count === 1 ? '' : 's'} outside saved range`)
     .join('; ');

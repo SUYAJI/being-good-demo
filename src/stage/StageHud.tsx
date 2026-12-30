@@ -70,7 +70,19 @@ export function StageHud({
               ×
             </button>
           </header>
-          <strong>{card.record.title}</strong>
+          <strong>{card.record.song ?? card.record.title}</strong>
+          {card.record.credit && (
+            <span className="stage-card-credit">
+              {card.record.credit.artist} ·{' '}
+              {card.record.credit.source_url ? (
+                <a href={card.record.credit.source_url} target="_blank" rel="noreferrer">
+                  {card.record.credit.source} ↗
+                </a>
+              ) : (
+                card.record.credit.source
+              )}
+            </span>
+          )}
           <span className="stage-card-mood">
             <i style={{ background: colorOf(card.record) }} />
             {card.record.mood.label} · {timeLabel(card.record.duration_seconds)}

@@ -19,7 +19,7 @@ const record = (id: string, R: number, T = 3, P = 3): Recording => ({
 });
 const records = [record('a', 3), record('b', 1.2), record('c', 2.1)];
 const scene: SceneData = {
-  schema_id: 'bg.explorer-scene.v1',
+  schema_id: 'bg.explorer-scene.v2',
   complete: true,
   revision: 'r1',
   count: 3,
@@ -255,6 +255,116 @@ test('meters show exact raw values and historical half-points; intensity fills o
   cleanup();
   render(<IntensityCircles value={null} />);
   expect(screen.getByText('Unavailable')).toBeTruthy();
+});
+
+test('the card shows the song, and opening it up shows what the engine heard, then the scores, then the mood', () => {
+  const a: Recording = {
+    ...records[0],
+    title: 'Low Tide by Invented Band',
+    song: 'Low Tide',
+    raw_rtp: { R: 1.91, T: 3.94, P: 1.62 },
+    credit: {
+      artist: 'Invented Band',
+      source: 'Invented Archive',
+      source_url: 'https://example.invalid/low-tide',
+      license_name: 'Attribution',
+      license_url: 'https://example.invalid/by',
+      genre: 'ambient',
+    },
+    heard: [
+      { name: 'Pace', value: '92 beats a minute' },
+      { name: 'Feels', value: 'tender and calm' },
+    ],
+  };
+  const view = render(
+    <RecordingCard
+      record={a}
+      playback={null}
+      index={0}
+      total={3}
+      inView={[]}
+      records={[a]}
+      onSelect={vi.fn()}
+      outside={false}
+      onAdd={vi.fn()}
+      neighborhood={null}
+      previousAnchor={null}
+      onNeighbors={vi.fn()}
+      onBack={vi.fn()}
+      onHide={vi.fn()}
+      onAtlas={vi.fn()}
+      onListen={vi.fn()}
+      onPause={vi.fn()}
+      onResume={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('heading', { name: 'Low Tide' })).toBeTruthy();
+  expect(screen.getByText(/Invented Band ·/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: /Invented Archive/ }).getAttribute('href')).toBe(
+    'https://example.invalid/low-tide',
+  );
+  // The card says nothing of genre, of how the engine works, or of when the song was scored.
+  expect(view.container.textContent).not.toMatch(/ambient|fitted|scored on|rated/i);
+  // What the engine heard stays closed until the listener opens it.
+  const opened = view.container.querySelector<HTMLDetailsElement>('details.heard')!;
+  expect(opened.open).toBe(false);
+  expect(within(opened).getByText('What the engine heard')).toBeTruthy();
+  expect([...opened.querySelectorAll('dt, dd')].map((node) => node.textContent)).toEqual([
+    'Pace',
+    '92 beats a minute',
+    'Feels',
+    'tender and calm',
+  ]);
+  const results = [...opened.querySelectorAll('.heard-result')].map((node) => node.textContent);
+  expect(results[0]).toMatch(/Rhythm 1\.91.*Texture 3\.94.*Pitch 1\.62/);
+  expect(results[1]).toBe('Peaceful');
+  // A recording with no words from the engine has nothing to open.
+  view.rerender(
+    <RecordingCard
+      record={records[1]}
+      playback={null}
+      index={1}
+      total={3}
+      inView={[]}
+      records={records}
+      onSelect={vi.fn()}
+      outside={false}
+      onAdd={vi.fn()}
+      neighborhood={null}
+      previousAnchor={null}
+      onNeighbors={vi.fn()}
+      onBack={vi.fn()}
+      onHide={vi.fn()}
+      onAtlas={vi.fn()}
+      onListen={vi.fn()}
+      onPause={vi.fn()}
+      onResume={vi.fn()}
+    />,
+  );
+  expect(view.container.querySelector('details.heard')).toBeNull();
+});
+
+test('choosing a point of the map plays it; moving with the arrow keys only selects', () => {
+  const select = vi.fn(),
+    play = vi.fn();
+  render(
+    <ProjectionView
+      records={records}
+      visibleIds={records.map((r) => r.recording_id)}
+      selected={null}
+      axes="RT"
+      onSelect={select}
+      onPlay={play}
+    />,
+  );
+  // A click and Enter take the same route; the test browser cannot place a click on the drawing.
+  const a = screen.getByRole('button', { name: 'Invented a, Peaceful' });
+  fireEvent.keyDown(a, { key: 'Enter' });
+  expect(play).toHaveBeenCalledWith(records[0].recording_id);
+  expect(select).not.toHaveBeenCalled();
+  fireEvent.keyDown(a, { key: 'ArrowRight' });
+  expect(select).toHaveBeenCalledTimes(1);
+  expect(play).toHaveBeenCalledTimes(1);
 });
 
 test('inspector and dock share one playback state: Listen, Pause, Resume, and Listen for another recording', async () => {

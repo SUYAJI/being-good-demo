@@ -64,7 +64,7 @@ export function bootstrap(): Promise<SceneData> {
     pending = (async () => {
       const scene = await readJSON<SceneData>('scene');
       if (
-        scene.schema_id !== 'bg.explorer-scene.v1' ||
+        scene.schema_id !== 'bg.explorer-scene.v2' ||
         !scene.complete ||
         scene.records.length !== scene.count
       )
