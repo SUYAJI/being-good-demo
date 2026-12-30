@@ -9,10 +9,13 @@ In the Explorer that space is a solid block, and every recording is a stone cut 
 ## What you can do
 
 - **One song** : meet a single recording. Its mood fills the screen, with its three scores, what the engine heard in it, and its credit. Move across the block and the song, the colour and the mood change together.
-- **Three lessons** : learn Rhythm, Texture and Pitch by ear. Five recordings differ in one quality while the other two stay nearly the same. Press two and hear them apart.
-- **The whole block** : turn the block of 431 stones and pick any one. It opens to that stone and shows the recordings that share a quality with it. The same library can also be seen as land, on a shelf, or as a map of links.
-- **A playlist** : choose the mood a playlist starts in and the mood it ends in, and the Explorer picks seven recordings between them. Keep the ones you like, swap one, or try different ones for the rest, and save the playlist in your browser.
-- **Explore and keep** : search every recording on the shelf, and save a playlist as a poster.
+- **Three lessons** : learn Rhythm, Texture and Pitch by ear. Five recordings differ in one quality while the other two stay nearly the same. Press one as a reference and hear the others against it.
+- **The whole block** : turn the block of 431 stones and pick any one. It opens to that stone and shows the recordings that share a quality with it. Pull the block apart, slice it by a quality, or cut it down to one stone's neighbours. The same library can also be seen as land, on a shelf with search and filters, or as a map of links.
+- **A playlist** : choose the mood a playlist starts in and how it moves: to another mood, or along a ready shape. The Explorer picks the recordings. Pin the ones you like, swap one, try different ones for the rest, reorder, rename, undo, and save the playlist in your browser.
+- **Explore and keep** : a playlist becomes a poster you can download.
+- **How a recording becomes a stone** : a six-stage walk for any recording, from its sound to its scores, its place in the block and the stone cut for it.
+
+A player stays with you from step to step. Its line is the recording's own loudness outline. A score describes a whole recording, and an opening is often its least typical part, so each recording starts at the first stretch that is typical of it, with the beginning one press away.
 
 The block is drawn with Three.js through React Three Fiber (`src/next/`). All 431 stones are drawn together, and only when something moves. If WebGL isn't available, flat drawings of the same stones take their place.
 

@@ -655,6 +655,14 @@
   background: var(--type);
   color: var(--ground);
 }
+.explorer-next .slice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
 .explorer-next .pull {
   display: flex;
   align-items: center;
@@ -981,6 +989,47 @@
   width: 12px;
   height: 12px;
   border-radius: 3px;
+}
+
+/* The shelf's filters: moods, a range for each quality, and how deep in its mood. */
+.explorer-next .filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 12px 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.explorer-next .filter-moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+.explorer-next .filter-moods .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.explorer-next .filter-moods i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.explorer-next .filter-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.explorer-next .filters select {
+  padding: 3px 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
 }
 
 /* The links map. */

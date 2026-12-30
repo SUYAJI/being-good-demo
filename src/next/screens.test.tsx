@@ -134,6 +134,42 @@ describe('the explorer', () => {
     expect(screen.getByText(/This view needs 3D/)).toBeTruthy();
   });
 
+  it('slices the block by a quality, and filters the shelf by mood and score', async () => {
+    await enter();
+    goToStep('The whole block');
+    fireEvent.click(await screen.findByRole('button', { name: 'Sliced' }));
+    const kept = () =>
+      Number(
+        screen.getByText(/^Up to \d\.\d · \d+ of 431 songs$/).textContent?.match(/· (\d+) of/)?.[1],
+      );
+    const atThree = kept();
+    expect(atThree).toBeGreaterThan(0);
+    expect(atThree).toBeLessThan(431);
+    fireEvent.change(screen.getByRole('slider', { name: 'Pitch up to' }), {
+      target: { value: '2' },
+    });
+    expect(kept()).toBeLessThan(atThree);
+    fireEvent.click(screen.getByRole('button', { name: 'Rhythm' }));
+    expect(screen.getByRole('slider', { name: 'Rhythm up to' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Shelf' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const filters = within(screen.getByRole('group', { name: 'Filters' }));
+    // Every mood starts switched on. Switching Sad off leaves the other 412 songs.
+    fireEvent.click(filters.getByRole('button', { name: 'Sad' }));
+    expect(await screen.findByText('412 songs match.')).toBeTruthy();
+    fireEvent.change(filters.getByRole('combobox', { name: 'Rhythm from' }), {
+      target: { value: '4' },
+    });
+    await waitFor(() =>
+      expect(
+        Number(screen.getByText(/songs? match(es)?\.$/).textContent?.match(/^\d+/)?.[0]),
+      ).toBeLessThan(412),
+    );
+    fireEvent.click(filters.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => expect(screen.queryByText(/match(es)?\.$/)).toBeNull());
+  });
+
   it('makes a playlist, lets it be changed and undone, saves it, and arrives at its poster', async () => {
     await enter();
     goToStep('A playlist');

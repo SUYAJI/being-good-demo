@@ -1,5 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
-import { nameOf, touching, type Library, type Place } from '../library';
+import {
+  QUALITIES,
+  nameOf,
+  scoreOf,
+  touching,
+  type Library,
+  type Place,
+  type Quality,
+} from '../library';
 import { INK, PAPER, paleOf, stoneColour } from '../palette';
 import { Block, type Look } from '../scene/Block';
 import { StonesInPlace } from '../scene/Glyph';
@@ -8,10 +16,11 @@ import { Scene } from '../scene/Stone';
 import { useExplorer } from '../store';
 
 /** What of the block is showing: opened to the stone in focus, the whole of it, or only that stone and the ones touching it. */
-type Showing = 'open' | 'whole' | 'neighbours';
+type Showing = 'open' | 'whole' | 'neighbours' | 'slice';
 const SHOWINGS: { key: Showing; name: string }[] = [
   { key: 'open', name: 'Opened to it' },
   { key: 'neighbours', name: 'Only its neighbours' },
+  { key: 'slice', name: 'Sliced' },
   { key: 'whole', name: 'Whole block' },
 ];
 
@@ -26,19 +35,24 @@ export function BlockView({ library }: { library: Library }) {
   const pick = useExplorer((state) => state.pick);
   const [showing, setShowing] = useState<Showing>('open');
   const [spread, setSpread] = useState(1);
+  // A slice keeps every song up to one level of one quality, and lifts the rest away.
+  const [sliceBy, setSliceBy] = useState<Quality>('P');
+  const [level, setLevel] = useState(3);
   const dot = useRef<HTMLElement>(null);
   const tag = useRef<HTMLParagraphElement>(null);
   const looks = useMemo(() => {
     const beside = new Set(touching(library, song));
     return library.songs.map((item, index): Look => {
       const colour = stoneColour(item.mood.id, null);
+      if (showing === 'slice')
+        return { colour, shown: scoreOf(item, sliceBy) <= level ? 'always' : 'hidden' };
       if (showing === 'whole' || index === song) return { colour, shown: 'always' };
       if (beside.has(index)) return { colour, shown: showing === 'open' ? 'cut' : 'always' };
       return showing === 'open'
         ? { colour: paleOf(colour, PAPER), shown: 'behind' }
         : { colour, shown: 'hidden' };
     });
-  }, [library, song, showing]);
+  }, [library, song, showing, sliceBy, level]);
   const at = library.middles[song].map((value) => value * spread) as Place;
   const near = showing === 'neighbours';
   return (
@@ -93,6 +107,34 @@ export function BlockView({ library }: { library: Library }) {
             </button>
           ))}
         </div>
+        {showing === 'slice' && (
+          <div className="slice" role="group" aria-label="Where the block is sliced">
+            <div className="tabs inline">
+              {QUALITIES.map((quality) => (
+                <button
+                  key={quality.key}
+                  aria-pressed={quality.key === sliceBy}
+                  onClick={() => setSliceBy(quality.key)}
+                >
+                  {quality.name}
+                </button>
+              ))}
+            </div>
+            <input
+              type="range"
+              min={1}
+              max={5}
+              step={0.1}
+              value={level}
+              aria-label={`${QUALITIES.find((quality) => quality.key === sliceBy)?.name} up to`}
+              onChange={(event) => setLevel(Number(event.target.value))}
+            />
+            <span role="status">
+              Up to {level.toFixed(1)} · {looks.filter((look) => look.shown !== 'hidden').length} of{' '}
+              {library.songs.length} songs
+            </span>
+          </div>
+        )}
         <label className="pull">
           Pull apart
           <input
