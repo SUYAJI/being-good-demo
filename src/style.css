@@ -269,7 +269,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 
 /* Inspector */
 .right-column { min-width:0; min-height:0; border-left:1px solid var(--line); display:flex; flex-direction:column; background:var(--paper); overflow:hidden }
-.recording-card { flex:1; min-height:0; overflow:auto; padding:16px 20px 14px; display:flex; flex-direction:column; gap:12px; scrollbar-width:thin }
+.recording-card { flex:1; min-height:0; overflow:hidden auto; padding:16px 20px 14px; display:flex; flex-direction:column; gap:12px; scrollbar-width:thin }
 .inspector-head .label-caps { white-space:nowrap }
 .now-status { color:var(--signal-text) }
 .recording-card h2 { margin:4px 0 0; font-size:30px; line-height:1.08; font-weight:650; letter-spacing:-.6px; overflow-wrap:anywhere }
@@ -288,16 +288,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 .readout-foot { display:flex; justify-content:space-between; padding:6px 12px; border-top:1px solid var(--line-soft); font-size:11px; color:var(--muted); white-space:nowrap }
 .raw-meter,.distribution { border:1px solid var(--line); background:var(--readout); flex:none }
 .gauges { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:10px 6px 8px 10px }
-.gauge { display:flex; gap:8px; align-items:stretch; min-width:0 }
+/* Each meter's words fit beside its bar at every panel width: nothing runs into the next meter or out of the panel. */
+.gauge { display:flex; gap:6px; align-items:stretch; min-width:0; overflow:hidden }
 .gauge svg { flex:none }
 .gauge-track { fill:#ECE8DF }
 .gauge.axis-R .gauge-fill { fill:var(--fill-R) }
 .gauge.axis-T .gauge-fill { fill:var(--fill-T) }
 .gauge.axis-P .gauge-fill { fill:var(--fill-P) }
-.gauge-copy { display:flex; flex-direction:column; justify-content:space-between; min-width:0 }
+.gauge-copy { display:flex; flex-direction:column; justify-content:space-between; min-width:0; flex:1 }
 .gauge-name { font-size:11px; font-weight:700; font-stretch:75%; letter-spacing:1.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .gauge-raw { font-family:var(--mono); font-size:24px; font-weight:500; line-height:1; color:var(--ink) }
-.gauge-hist { font-family:var(--mono); font-size:11px; color:var(--muted); white-space:nowrap }
+.gauge-hist { font-family:var(--mono); font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .mood-intensity { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; align-items:center; flex:none }
 .intensity-label { text-align:right }
 .historical { display:flex; flex-direction:column; min-width:0 }

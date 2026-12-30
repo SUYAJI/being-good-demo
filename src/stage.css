@@ -32,6 +32,8 @@
 .stage-hud>* { pointer-events:auto }
 .stage-top { position:absolute; top:18px; left:22px; right:290px; display:grid; justify-items:start; gap:10px; pointer-events:none }
 .stage-top>* { pointer-events:auto }
+/* The flat map that stands in without WebGL writes its own two notes in the top corner; the caption sits below them. */
+.journey-stage.is-fallback .stage-top { top:52px }
 .stage-caption { max-width:52ch; font-size:13px; line-height:1.45; color:var(--soft); text-wrap:pretty }
 .stage-status { display:flex; align-items:center; gap:10px; padding:6px 8px 6px 12px; max-width:calc(100% - 44px);
   background:var(--readout); border:1px solid var(--ink); border-radius:2px; font-family:var(--mono); font-size:12px; box-shadow:0 10px 30px #1416190f; animation:status-in .3s ease both }

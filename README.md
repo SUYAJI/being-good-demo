@@ -14,7 +14,7 @@ The welcome screen and the Playlist Designer share a 3D view of the collection b
 
 ## The data
 
-The 501 recordings come from [ccMixter](https://ccmixter.org) and the [Internet Archive](https://archive.org/details/netlabels), and are credited by title, artist, source, and license in [`public/data/recordings.csv`](public/data/recordings.csv) and in the app. Their RTP scores were computed ahead of time by the Being Good engine, and the Explorer works from those published values: filters, nearby music, and playlist generation all run in the browser. The engine itself is not part of this repository.
+The 479 recordings come from [ccMixter](https://ccmixter.org) and the [Internet Archive](https://archive.org/details/netlabels), and are credited by title, artist, source, and license in [`public/data/recordings.csv`](public/data/recordings.csv) and in the app. Their RTP scores were computed ahead of time by the Being Good engine, and the Explorer works from those published values: filters, nearby music, and playlist generation all run in the browser. The engine itself is not part of this repository.
 
 Recordings from the Internet Archive play from the Archive's own address. Recordings from ccMixter play from 96 kbps MP3 copies of the analyzed files, stored in `public/audio`. The waveform in the player is drawn from a loudness outline saved for each recording in `public/data/outlines`, so nothing is decoded in the browser.
 

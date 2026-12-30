@@ -50,11 +50,9 @@ function RawMeter({ raw, historical }: { raw: RTP; historical: RTP }) {
               <path d={`M17 ${gaugeY(historical[axis])} l3 -3 v6 z`} fill="#141619" />
             </svg>
             <div className="gauge-copy">
-              <span className="gauge-name">
-                {axis} · {name.toUpperCase()}
-              </span>
+              <span className="gauge-name">{name.toUpperCase()}</span>
               <strong className="gauge-raw">{raw[axis].toFixed(2)}</strong>
-              <span className="gauge-hist">mood cell {historical[axis].toFixed(1)}</span>
+              <span className="gauge-hist">cell {historical[axis].toFixed(1)}</span>
             </div>
           </div>
         ))}
