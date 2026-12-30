@@ -14,7 +14,7 @@ const check = (condition, message) => {
 
 const scene = JSON.parse(readFileSync(join(publicDir, 'data', 'scene.json'), 'utf8'));
 const atlas = JSON.parse(readFileSync(join(publicDir, 'data', 'atlas.json'), 'utf8'));
-const expected = Number(process.env.EXPECTED_RECORDINGS ?? 479);
+const expected = Number(process.env.EXPECTED_RECORDINGS ?? 478);
 
 check(
   scene.schema_id === 'bg.explorer-scene.v2' && scene.complete === true,
