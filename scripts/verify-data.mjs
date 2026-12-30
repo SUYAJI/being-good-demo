@@ -1,7 +1,8 @@
 // Checks the published dataset before every build: counts, uniqueness, internal consistency of the
-// stored predictions, one playback file per recording, and no private paths or engine assets.
+// stored positions and moods, a place to play each recording from, a saved outline for each, and
+// no private paths or engine assets.
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -13,10 +14,10 @@ const check = (condition, message) => {
 
 const scene = JSON.parse(readFileSync(join(publicDir, 'data', 'scene.json'), 'utf8'));
 const atlas = JSON.parse(readFileSync(join(publicDir, 'data', 'atlas.json'), 'utf8'));
-const expected = Number(process.env.EXPECTED_RECORDINGS ?? 141);
+const expected = Number(process.env.EXPECTED_RECORDINGS ?? 500);
 
 check(
-  scene.schema_id === 'bg.explorer-scene.v1' && scene.complete === true,
+  scene.schema_id === 'bg.explorer-scene.v2' && scene.complete === true,
   'scene schema or completeness',
 );
 check(
@@ -54,6 +55,7 @@ check(
 const audio = new Set(
   readdirSync(join(publicDir, 'audio')).filter((name) => extname(name) === '.mp3'),
 );
+let fromSource = 0;
 for (const r of scene.records) {
   const name = r.title;
   check(
@@ -77,14 +79,46 @@ for (const r of scene.records) {
     `${name}: mood disagrees with the atlas cell ${ticks}`,
   );
   check(r.credit && r.credit.artist && r.credit.source, `${name}: missing credit`);
-  check(audio.has(`${r.recording_id}.mp3`), `${name}: missing playback file`);
+  check(typeof r.song === 'string' && r.song.length > 0, `${name}: missing song title`);
+  // A recording plays from its source's own address, or from a copy stored here. Never both, never neither.
+  if (r.audio_url) {
+    check(/^https:\/\//.test(r.audio_url), `${name}: source address is not https`);
+    check(!audio.has(`${r.recording_id}.mp3`), `${name}: a stored copy beside a source address`);
+    fromSource++;
+  } else check(audio.has(`${r.recording_id}.mp3`), `${name}: missing playback file`);
   check(r.playback_status === 'available', `${name}: playback unavailable`);
+  const outlinePath = join(publicDir, 'data', 'outlines', `${r.recording_id}.json`);
+  const outline = existsSync(outlinePath) ? JSON.parse(readFileSync(outlinePath, 'utf8')) : null;
+  check(
+    outline &&
+      Array.isArray(outline.peaks) &&
+      outline.peaks.length > 0 &&
+      outline.peaks.length <= 600 &&
+      outline.peaks.every((level) => Number.isInteger(level) && level >= 0 && level <= 255) &&
+      (outline.suggestion === null || Number.isFinite(outline.suggestion)),
+    `${name}: missing or malformed outline`,
+  );
+  check(
+    Array.isArray(r.heard) &&
+      r.heard.every((row) => typeof row.name === 'string' && typeof row.value === 'string'),
+    `${name}: malformed words from the engine`,
+  );
 }
-check(audio.size === scene.count, `${audio.size} playback files for ${scene.count} recordings`);
+check(
+  audio.size === scene.count - fromSource,
+  `${audio.size} stored copies for ${scene.count - fromSource} recordings that need one`,
+);
+const outlines = readdirSync(join(publicDir, 'data', 'outlines')).filter(
+  (name) => extname(name) === '.json',
+);
+check(
+  outlines.length === scene.count && outlines.every((name) => ids.has(name.slice(0, -5))),
+  `${outlines.length} outlines for ${scene.count} recordings`,
+);
 
 // No private paths, engine assets or databases anywhere in the published tree.
 const forbidden =
-  /[A-Za-z]:\\\\|[A-Za-z]:\\|\\Users\\|\/Users\/|being-good-private|\.private\.|streaming_extractor|sqlite|model_bundle|bg\.rtp-model-bundle|bg\.mood-map\.v1/i;
+  /[A-Za-z]:\\\\|[A-Za-z]:\\|\\Users\\|\/Users\/|being-good-private|\.private\.|streaming_extractor|sqlite|model_bundle|bg\.rtp-model-bundle|bg\.rtp-engine-model|bg\.mood-map\.v1/i;
 const allowedBinary = new Set(['.mp3', '.png', '.jpg', '.jpeg', '.webp', '.woff', '.woff2']);
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
@@ -110,5 +144,5 @@ const digest = createHash('sha256')
   .digest('hex')
   .slice(0, 16);
 console.log(
-  `verified ${scene.count} recordings, ${audio.size} playback files, 729 atlas cells (scene ${digest})`,
+  `verified ${scene.count} recordings (${fromSource} play from their source, ${audio.size} from stored copies), ${outlines.length} outlines, 729 atlas cells (scene ${digest})`,
 );
