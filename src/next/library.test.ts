@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest';
 // The published data itself, read as text so the tests check what a visitor is served.
+import atlasText from '../../public/data/atlas.json?raw';
 import sceneText from '../../public/data/scene.json?raw';
 import stonesText from '../../public/data/stones.json?raw';
 import type { SceneData } from '../types';
-import { lessonSongs, nearestSong, scoreOf, type Quality, type Stone } from './library';
+import {
+  assemble,
+  between,
+  changed,
+  lessonSongs,
+  nearestSong,
+  scoreOf,
+  sharing,
+  touching,
+  type Quality,
+  type Stone,
+} from './library';
 
 const scene = JSON.parse(sceneText) as SceneData;
 const cut = JSON.parse(stonesText) as { scene_revision: string; block: [number, number]; stones: Stone[] };
@@ -66,5 +78,41 @@ describe('the pad', () => {
   it('goes to the song at the place asked for', () => {
     const song = scene.records[40];
     expect(nearestSong(scene.records, song.raw_rtp.R, song.raw_rtp.T, song.raw_rtp.P)).toBe(40);
+  });
+});
+
+describe('the library', () => {
+  const library = assemble(scene, cut.stones, JSON.parse(atlasText).slices);
+
+  it('reads every song\'s mood from its place, the same as the published mood', () => {
+    for (const song of library.songs)
+      expect(library.moodAt(song.raw_rtp.R, song.raw_rtp.T, song.raw_rtp.P)).toBe(song.mood.id);
+  });
+
+  it('finds the songs that share one quality, nearest first, without the song itself', () => {
+    const same = sharing(library, 0, 'R');
+    expect(same).not.toContain(0);
+    const gaps = same.map((other) => Math.abs(scoreOf(library.songs[other], 'R') - scoreOf(library.songs[0], 'R')));
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(0.12);
+    expect([...gaps].sort((a, b) => a - b)).toEqual(gaps);
+  });
+
+  it('says what changes from one song to the next', () => {
+    const [a, b] = library.songs;
+    expect(changed(a, a)).toBe('It moves about the same, is about as full and sits where the last one did.');
+    expect(changed(a, b)).toMatch(/^It moves (more|less|about the same), /);
+  });
+
+  it('runs a vein between any two songs through stones that touch', () => {
+    const far = library.songs.length - 1;
+    for (const [from, to] of [
+      [0, far],
+      [17, 230],
+      [300, 5],
+    ]) {
+      const chain = [from, ...between(library, from, to), to];
+      expect(new Set(chain).size).toBe(chain.length);
+      chain.slice(1).forEach((stone, i) => expect(touching(library, chain[i])).toContain(stone));
+    }
   });
 });

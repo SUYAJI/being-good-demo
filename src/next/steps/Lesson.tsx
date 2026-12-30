@@ -12,6 +12,7 @@ import {
   type Quality,
 } from '../library';
 import { INK, stoneColour } from '../palette';
+import { Glyph } from '../scene/Glyph';
 import { Scene, StoneMesh, useWorld } from '../scene/Stone';
 import { useExplorer } from '../store';
 
@@ -39,7 +40,6 @@ function Row({
         <StoneMesh
           key={index}
           stone={library.stones[index]}
-          size="unit"
           colour={stoneColour(library.songs[index].mood.id, groundMood)}
           edge={INK}
           rotation={[0.42, 0.6, 0.12]}
@@ -64,6 +64,7 @@ export function Lesson({ library }: { library: Library }) {
   const sound = useExplorer((state) => state.sound);
   const press = useExplorer((state) => state.press);
   const setQuality = useExplorer((state) => state.setQuality);
+  const goTo = useExplorer((state) => state.goTo);
   const five = useMemo(() => lessonSongs(library.songs, quality), [library, quality]);
   const lesson = qualityOf(quality);
   const heardIndex = second ?? first;
@@ -85,11 +86,28 @@ export function Lesson({ library }: { library: Library }) {
       </div>
       <h1 className="hero ask">{lesson.ask}</h1>
       <p className="blurb">
-        Five stones stand along one edge of the block, from {lesson.ends[0].toLowerCase()} to{' '}
-        {lesson.ends[1].toLowerCase()}. Press two, one after the other, and hear them apart.
+        {lesson.note} Five stones stand along one edge of the block, from{' '}
+        {lesson.ends[0].toLowerCase()} to {lesson.ends[1].toLowerCase()}. Press two, one after the
+        other, and hear them apart.
       </p>
       <div className="edge-row">
-        <Scene units={3}>
+        <Scene
+          units={3}
+          still
+          flat={
+            <div className="flat-row">
+              {five.map((index) => (
+                <span key={index} style={{ left: `${acrossRow(along(library.songs[index], quality)) * 100}%` }}>
+                  <Glyph
+                    stone={library.stones[index]}
+                    colour={stoneColour(library.songs[index].mood.id, heard?.mood.id ?? null)}
+                    edge={INK}
+                  />
+                </span>
+              ))}
+            </div>
+          }
+        >
           <Row library={library} five={five} quality={quality} groundMood={heard?.mood.id ?? null} />
         </Scene>
         <div className="edge" aria-hidden>
@@ -150,7 +168,9 @@ export function Lesson({ library }: { library: Library }) {
             Next: {next.ask.toLowerCase().replace('.', '')}
           </button>
         ) : (
-          <p className="by">The whole block comes next. It is not built yet.</p>
+          <button className="play quiet" onClick={() => goTo(4)}>
+            Next: the whole block
+          </button>
         )}
       </div>
     </section>

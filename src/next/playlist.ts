@@ -1,0 +1,151 @@
+/**
+ * Making a playlist. The choosing is done by the first explorer's rules, used as they are:
+ * the songs are picked together along a shape so the whole set sits as close to it as it can,
+ * and no song is used twice. This file only asks those rules the new explorer's questions.
+ */
+import { postJSON, readJSON } from '../api';
+import { moodStarts, planJourney, presetWaypoints } from '../journeyDesign';
+import { journeyTarget } from '../journeys';
+import type { Playlist as Saved } from '../playlists';
+import { rankReplacements } from '../stage/stageView';
+import { interpolateTargets, regenerateUnlocked } from '../trajectoryDesign';
+import type { RTP } from '../types';
+import type { Library } from './library';
+
+export type Draft = {
+  name: string;
+  /** The moods it starts and ends in. */
+  start: string;
+  end: string;
+  /** The shape it follows through the block. */
+  waypoints: RTP[];
+  /** Its songs in order, each by its place in the song list. */
+  songs: number[];
+  /** A lasting name for each place, so a kept playlist stays itself through edits. */
+  entries: string[];
+  /** The places the visitor has said to keep when asking for different songs. */
+  kept: boolean[];
+  /** Set once it has been kept in this browser. */
+  saved: { id: string; revision: number } | null;
+};
+
+export const LENGTH = 7;
+
+/** One plain word for each mood, for naming a playlist by where it goes. */
+const WORDS: Record<string, string> = {
+  sad: 'Low',
+  'cautious-sad': 'Wary',
+  peaceful: 'Calm',
+  'cautious-peaceful': 'Still',
+  'cautious-excited': 'Stirring',
+  excited: 'Bright',
+  happy: 'Glad',
+  manic: 'Wild',
+};
+export const titleOf = (start: string, end: string) =>
+  start === end
+    ? `All ${(WORDS[start] ?? start).toLowerCase()}`
+    : `${WORDS[start] ?? start} to ${(WORDS[end] ?? end).toLowerCase()}`;
+
+const places = new WeakMap<Library, Map<string, number>>();
+function placeOf(library: Library) {
+  let known = places.get(library);
+  if (!known) {
+    known = new Map(library.songs.map((song, index) => [song.recording_id, index]));
+    places.set(library, known);
+  }
+  return known;
+}
+
+/** The moods a playlist can start or end in: those with enough songs to begin from. */
+export const startsOf = (library: Library) =>
+  moodStarts(library.songs, library.scene.categories ?? []);
+
+/** A playlist from one mood to another. Null when the library cannot fill it. */
+export function makePlaylist(library: Library, start: string, end: string): Draft | null {
+  const moods = startsOf(library);
+  const from = moods.find((mood) => mood.id === start)?.center;
+  const to = moods.find((mood) => mood.id === end)?.center;
+  if (!from || !to) return null;
+  const waypoints = presetWaypoints(start === end ? 'drift' : 'between', from, start === end ? null : to);
+  const made = planJourney(library.songs, { waypoints, length: LENGTH, firstId: null, lastId: null });
+  const place = placeOf(library);
+  const songs = made.recordings.map((record) => place.get(record.recording_id) ?? -1);
+  if (songs.length < 3 || songs.includes(-1)) return null;
+  return {
+    name: titleOf(start, end),
+    start,
+    end,
+    waypoints: made.waypoints,
+    songs,
+    entries: songs.map(() => crypto.randomUUID()),
+    kept: songs.map(() => false),
+    saved: null,
+  };
+}
+
+/** Different songs near the same points, for every place the visitor did not keep. */
+export function tryDifferent(library: Library, draft: Draft): Draft {
+  const current = draft.songs.map((song) => library.songs[song]);
+  const { recordings } = regenerateUnlocked(library.songs, draft.waypoints, current, draft.kept);
+  if (!recordings) return draft;
+  const place = placeOf(library);
+  const songs = recordings.map((record, at) => (record ? (place.get(record.recording_id) ?? draft.songs[at]) : draft.songs[at]));
+  return {
+    ...draft,
+    songs,
+    entries: draft.entries.map((entry, at) => (songs[at] === draft.songs[at] ? entry : crypto.randomUUID())),
+  };
+}
+
+/** The next nearest song for one place that is not already in the playlist. */
+export function swapOne(library: Library, draft: Draft, at: number): Draft {
+  const target = interpolateTargets(draft.waypoints, draft.songs.length)[at];
+  const place = placeOf(library);
+  const next = rankReplacements(library.songs, library.songs[draft.songs[at]].recording_id, target)
+    .map((item) => place.get(item.record.recording_id) ?? -1)
+    .find((song) => song >= 0 && !draft.songs.includes(song));
+  if (next === undefined) return draft;
+  return {
+    ...draft,
+    songs: draft.songs.map((song, i) => (i === at ? next : song)),
+    entries: draft.entries.map((entry, i) => (i === at ? crypto.randomUUID() : entry)),
+  };
+}
+
+/** Keeps the playlist in this browser, in the same store the first explorer uses. */
+export async function keep(library: Library, draft: Draft): Promise<Draft> {
+  const saved = await postJSON<Saved>(draft.saved ? `playlists/${draft.saved.id}` : 'playlists', {
+    name: draft.name,
+    revision: draft.saved?.revision ?? 0,
+    entries: draft.entries.map((entry_id, at) => ({
+      entry_id,
+      recording_id: library.songs[draft.songs[at]].recording_id,
+    })),
+    target: { ...journeyTarget(draft.waypoints, draft.songs.length), recipe: null },
+  });
+  return { ...draft, saved: { id: saved.id!, revision: saved.revision } };
+}
+
+export const keptPlaylists = async () => (await readJSON<{ playlists: Saved[] }>('playlists')).playlists;
+
+/** Opens a kept playlist, whichever explorer it was made in. Songs no longer in the library are left out. */
+export function open(library: Library, saved: Saved): Draft | null {
+  const place = placeOf(library);
+  const found = saved.entries
+    .map((entry) => ({ entry: entry.entry_id, song: place.get(entry.recording_id) ?? -1 }))
+    .filter((item) => item.song >= 0);
+  if (found.length < 2 || !saved.id) return null;
+  const first = library.songs[found[0].song];
+  const last = library.songs[found[found.length - 1].song];
+  return {
+    name: saved.name,
+    start: first.mood.id,
+    end: last.mood.id,
+    waypoints: saved.target?.waypoints ?? [first.raw_rtp, last.raw_rtp],
+    songs: found.map((item) => item.song),
+    entries: found.map((item) => item.entry),
+    kept: found.map(() => false),
+    saved: { id: saved.id, revision: saved.revision },
+  };
+}

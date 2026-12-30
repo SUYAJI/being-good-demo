@@ -1,0 +1,219 @@
+import { Line } from '@react-three/drei';
+import type { ThreeEvent } from '@react-three/fiber';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  MeshStandardMaterial,
+  Object3D,
+  type InstancedMesh,
+} from 'three';
+import { BLOCK_CENTRE, nameOf, type Library, type Place } from '../library';
+import { NIGHT, mineralOf, paleOf } from '../palette';
+import { Marker, Turn } from '../scene/Marker';
+import { Scene } from '../scene/Stone';
+import { position } from '../sound';
+import { useExplorer } from '../store';
+
+const GRID = 88;
+const HALF = 2.25;
+/** How much taller than true the land is drawn, so its levels can be read. */
+const LIFT = 1.7;
+
+type Land = { geometry: BufferGeometry; heightAt: (r: number, t: number) => number };
+const lands = new WeakMap<Library, Land>();
+
+/**
+ * The block read from above as land. Rhythm runs one way and Texture the other, and the ground
+ * rises to the Pitch of the songs around each place. Every song pulls on the ground near it,
+ * more strongly the closer it is. The colour at each place is the mood the mood map gives it.
+ */
+function landOf(library: Library): Land {
+  const known = lands.get(library);
+  if (known) return known;
+  const pulled = (r: number, t: number) => {
+    let total = 0;
+    let weight = 0;
+    for (const { raw_rtp } of library.songs) {
+      const pull = ((raw_rtp.R - r) ** 2 + (raw_rtp.T - t) ** 2 + 0.1) ** -1.5;
+      total += pull * raw_rtp.P;
+      weight += pull;
+    }
+    return total / weight;
+  };
+  const side = GRID + 1;
+  const heights = new Float32Array(side * side);
+  // The height anywhere is read off the same grid the ground is drawn from, so a song's bead
+  // and a playlist's path sit on the ground as drawn and never under it.
+  const heightAt = (r: number, t: number) => {
+    const across = Math.min(GRID - 1e-6, Math.max(0, ((r - BLOCK_CENTRE + HALF) / (2 * HALF)) * GRID));
+    const along = Math.min(GRID - 1e-6, Math.max(0, ((t - BLOCK_CENTRE + HALF) / (2 * HALF)) * GRID));
+    const column = Math.floor(across);
+    const row = Math.floor(along);
+    const x = across - column;
+    const z = along - row;
+    const at = row * side + column;
+    return (
+      heights[at] * (1 - x) * (1 - z) +
+      heights[at + 1] * x * (1 - z) +
+      heights[at + side] * (1 - x) * z +
+      heights[at + side + 1] * x * z
+    );
+  };
+  const positions = new Float32Array(side * side * 3);
+  const colours = new Float32Array(side * side * 3);
+  const colour = new Color();
+  for (let row = 0; row < side; row += 1)
+    for (let column = 0; column < side; column += 1) {
+      const r = BLOCK_CENTRE - HALF + (2 * HALF * column) / GRID;
+      const t = BLOCK_CENTRE - HALF + (2 * HALF * row) / GRID;
+      const height = pulled(r, t);
+      heights[row * side + column] = height;
+      const at = (row * side + column) * 3;
+      positions.set([r - BLOCK_CENTRE, (height - BLOCK_CENTRE) * LIFT, t - BLOCK_CENTRE], at);
+      colour.set(paleOf(mineralOf(library.moodAt(r, t, height)).ground, NIGHT, 0.5));
+      colours.set([colour.r, colour.g, colour.b], at);
+    }
+  const index: number[] = [];
+  for (let row = 0; row < GRID; row += 1)
+    for (let column = 0; column < GRID; column += 1) {
+      const corner = row * side + column;
+      index.push(corner, corner + side, corner + 1, corner + 1, corner + side, corner + side + 1);
+    }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new BufferAttribute(colours, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  const land = { geometry, heightAt };
+  lands.set(library, land);
+  return land;
+}
+
+/** A material for the land that draws a line at each level of Pitch: strong at every half point, faint between. */
+function contoured() {
+  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vLevel;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>\nvLevel = position.y / ${LIFT.toFixed(2)} + ${BLOCK_CENTRE.toFixed(1)};`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vLevel;')
+      .replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>
+        float half_point = abs(fract(vLevel * 2.0 + 0.5) - 0.5) / fwidth(vLevel * 2.0);
+        float tenth = abs(fract(vLevel * 10.0 + 0.5) - 0.5) / fwidth(vLevel * 10.0);
+        float line = max(1.0 - smoothstep(0.7, 1.7, half_point), 0.42 * (1.0 - smoothstep(0.4, 1.2, tenth)));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.93, 0.92, 0.89), line * 0.72);`,
+      );
+  };
+  material.customProgramCacheKey = () => 'explorer-land';
+  return material;
+}
+
+const onLand = (land: Land, r: number, t: number, lift = 0.04): Place => [
+  r - BLOCK_CENTRE,
+  (land.heightAt(r, t) - BLOCK_CENTRE) * LIFT + lift,
+  t - BLOCK_CENTRE,
+];
+
+/** Every song as a small bead on the land, in its mood's colour. */
+function Songs({ library, land }: { library: Library; land: Land }) {
+  const beads = useRef<InstancedMesh>(null);
+  const pick = useExplorer((state) => state.pick);
+  useLayoutEffect(() => {
+    const mesh = beads.current;
+    if (!mesh) return;
+    const placer = new Object3D();
+    const colour = new Color();
+    library.songs.forEach((song, index) => {
+      placer.position.set(...onLand(land, song.raw_rtp.R, song.raw_rtp.T));
+      placer.updateMatrix();
+      mesh.setMatrixAt(index, placer.matrix);
+      mesh.setColorAt(index, colour.set(mineralOf(song.mood.id).ground));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [library, land]);
+  return (
+    <instancedMesh
+      ref={beads}
+      args={[undefined, undefined, library.songs.length]}
+      onClick={(event: ThreeEvent<MouseEvent>) => {
+        if (event.delta > 6 || event.instanceId === undefined) return;
+        event.stopPropagation();
+        pick(event.instanceId, position());
+      }}
+    >
+      <sphereGeometry args={[0.04, 10, 8]} />
+      <meshBasicMaterial />
+    </instancedMesh>
+  );
+}
+
+/**
+ * The land view: the one dark scene. A playlist that has been made is drawn across it as a path,
+ * with a pale bead at each of its songs.
+ */
+export function LandView({ library }: { library: Library }) {
+  const song = useExplorer((state) => state.song);
+  const draft = useExplorer((state) => state.draft);
+  const land = useMemo(() => landOf(library), [library]);
+  const ground = useMemo(contoured, []);
+  useEffect(() => () => ground.dispose(), [ground]);
+  const dot = useRef<HTMLElement>(null);
+  const tag = useRef<HTMLParagraphElement>(null);
+  const here = library.songs[song].raw_rtp;
+  const stops = useMemo(
+    () =>
+      (draft?.songs ?? []).map((stop) =>
+        onLand(land, library.songs[stop].raw_rtp.R, library.songs[stop].raw_rtp.T, 0.07),
+      ),
+    [draft, library, land],
+  );
+  const path = useMemo(() => {
+    if (!draft || draft.songs.length < 2) return null;
+    const points: Place[] = [];
+    draft.songs.slice(1).forEach((next, i) => {
+      const from = library.songs[draft.songs[i]].raw_rtp;
+      const to = library.songs[next].raw_rtp;
+      for (let step = i === 0 ? 0 : 1; step <= 12; step += 1)
+        points.push(onLand(land, from.R + ((to.R - from.R) * step) / 12, from.T + ((to.T - from.T) * step) / 12, 0.07));
+    });
+    return points;
+  }, [draft, library, land]);
+  return (
+    <div className="stage">
+      <Scene
+        units={5.3}
+        still
+        touch
+        flat={<p className="no-3d">This view needs 3D, which this device does not have. The shelf shows the same songs.</p>}
+      >
+        <Turn aboveGround />
+        {/* Turned a quarter, so a playlist that climbs in both Rhythm and Texture runs across the screen, not toward it. */}
+        <group rotation={[0, Math.PI / 2, 0]}>
+          <mesh geometry={land.geometry} material={ground} dispose={null} />
+          <Songs library={library} land={land} />
+          {path && <Line points={path} color="#f3f1eb" lineWidth={3.5} />}
+          {stops.map((stop, i) => (
+            <mesh key={i} position={stop}>
+              <sphereGeometry args={[0.075, 14, 10]} />
+              <meshBasicMaterial color="#f3f1eb" />
+            </mesh>
+          ))}
+          <Marker at={onLand(land, here.R, here.T, 0.08)} marks={[dot, tag]} />
+        </group>
+      </Scene>
+      <i className="dot here" ref={dot} aria-hidden />
+      <p className="tag" ref={tag} aria-hidden>
+        {nameOf(library.songs[song])}
+      </p>
+    </div>
+  );
+}

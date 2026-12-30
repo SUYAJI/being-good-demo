@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { bootstrap } from '../api';
-import type { Recording } from '../types';
+import { dataURL, loadData } from '../staticBackend';
+import type { Recording, SceneData } from '../types';
 
 /** One recording's stone: its corners as x, y, z triples, and faces that point to them. */
 export type Stone = {
@@ -10,39 +11,58 @@ export type Stone = {
   beyond: number[];
 };
 export type Quality = 'R' | 'T' | 'P';
+export type Place = [number, number, number];
 export type Library = {
+  /** The published library as the first explorer reads it. Its playlist rules take this. */
+  scene: SceneData;
   songs: Recording[];
   stones: Stone[];
+  /** The middle of each stone, measured from the centre of the block: Rhythm, Pitch, Texture. */
+  middles: Place[];
   /** The mood the published mood map gives a place in the block. */
   moodAt: (r: number, t: number, p: number) => string;
 };
 
 type StonesFile = { schema_id: string; scene_revision: string; stones: Stone[] };
-type AtlasFile = { slices: Record<string, { ticks: [number, number, number]; mood_id: string }[]> };
+type MoodCells = { ticks: [number, number, number]; mood_id: string }[];
 
-const dataFile = async <T>(name: string): Promise<T> => {
-  const response = await fetch(new URL(`data/${name}`, document.baseURI));
-  if (!response.ok) throw new Error(`${name} could not be loaded.`);
-  return response.json() as Promise<T>;
-};
+/** The centre of the block on every axis. Scores run from 1 to 5. */
+export const BLOCK_CENTRE = 3;
 
-export async function loadLibrary(): Promise<Library> {
-  const [scene, cut, atlas] = await Promise.all([
-    bootstrap(),
-    dataFile<StonesFile>('stones.json'),
-    dataFile<AtlasFile>('atlas.json'),
-  ]);
-  if (cut.scene_revision !== scene.revision || cut.stones.length !== scene.records.length)
-    throw new Error('The stones were cut from a different library. Run the stones script again.');
+async function loadStones(): Promise<StonesFile> {
+  const response = await fetch(dataURL('stones.json'));
+  if (!response.ok) throw new Error('The stones could not be loaded.');
+  return response.json() as Promise<StonesFile>;
+}
+
+function middleOf(stone: Stone): Place {
+  const count = stone.corners.length / 3;
+  const middle: Place = [0, 0, 0];
+  for (let i = 0; i < stone.corners.length; i += 1) middle[i % 3] += stone.corners[i] / count;
+  return [middle[0] - BLOCK_CENTRE, middle[1] - BLOCK_CENTRE, middle[2] - BLOCK_CENTRE];
+}
+
+/** Puts a library together from its published parts. */
+export function assemble(scene: SceneData, stones: Stone[], slices: Record<string, MoodCells>): Library {
   const moods = new Map<string, string>();
-  for (const cells of Object.values(atlas.slices))
+  for (const cells of Object.values(slices))
     for (const cell of cells) moods.set(cell.ticks.join(), cell.mood_id);
   const tick = (score: number) => Math.min(10, Math.max(2, Math.round(score * 2)));
   return {
+    scene,
     songs: scene.records,
-    stones: cut.stones,
+    stones,
+    middles: stones.map(middleOf),
     moodAt: (r, t, p) => moods.get([tick(r), tick(t), tick(p)].join()) ?? 'peaceful',
   };
+}
+
+/** The songs and the mood map come through the first explorer's own loader, so each is fetched once. */
+export async function loadLibrary(): Promise<Library> {
+  const [scene, cut, { atlas }] = await Promise.all([bootstrap(), loadStones(), loadData()]);
+  if (cut.scene_revision !== scene.revision || cut.stones.length !== scene.records.length)
+    throw new Error('The stones were cut from a different library. Run the stones script again.');
+  return assemble(scene, cut.stones, atlas.slices);
 }
 
 export const nameOf = (song: Recording) => song.song ?? song.title;
@@ -61,6 +81,8 @@ export const QUALITIES: {
   key: Quality;
   name: string;
   ask: string;
+  /** The first explorer's own words for what the quality is, and what it is not. */
+  note: string;
   ends: [string, string];
   says: [string, string, string, string];
 }[] = [
@@ -68,6 +90,7 @@ export const QUALITIES: {
     key: 'R',
     name: 'Rhythm',
     ask: 'How it moves.',
+    note: 'Driving or still, regular or loose. It is not simply tempo.',
     ends: ['Still', 'Driving'],
     says: [
       'Still. It hardly moves.',
@@ -80,6 +103,7 @@ export const QUALITIES: {
     key: 'T',
     name: 'Texture',
     ask: 'How full it sounds.',
+    note: 'Sparse and airy at one end, dense and layered at the other.',
     ends: ['Sparse', 'Dense'],
     says: [
       'Sparse. You can hear the room.',
@@ -92,6 +116,7 @@ export const QUALITIES: {
     key: 'P',
     name: 'Pitch',
     ask: 'Where it sits.',
+    note: 'Low and dark through bright and high. It is not the musical key.',
     ends: ['Low', 'High'],
     says: [
       'Low. It sits in the chest.',
@@ -171,3 +196,56 @@ export function stoneFacts(library: Library, index: number) {
   );
   return { faces: stone.faces.length, touching: touching.length, otherMoods: otherMoods.size };
 }
+
+/** The songs whose stones share a face with this one. */
+export const touching = (library: Library, index: number) =>
+  library.stones[index].beyond.filter((other) => other >= 0);
+
+/** How close two scores must be to count as the same on one quality. */
+const SAME = 0.12;
+/** Songs that match this one closely on one quality, whatever the other two do. Nearest first. */
+export function sharing(library: Library, index: number, quality: Quality): number[] {
+  const score = scoreOf(library.songs[index], quality);
+  return library.songs
+    .map((song, other) => ({ other, apart: Math.abs(scoreOf(song, quality) - score) }))
+    .filter(({ other, apart }) => other !== index && apart <= SAME)
+    .sort((a, b) => a.apart - b.apart)
+    .map(({ other }) => other);
+}
+
+/** What changes from one song to the next, in a sentence. */
+export function changed(before: Recording, song: Recording) {
+  const say = (quality: Quality, more: string, less: string, same: string) => {
+    const step = scoreOf(song, quality) - scoreOf(before, quality);
+    return Math.abs(step) < 0.2 ? same : step > 0 ? more : less;
+  };
+  return `${say('R', 'It moves more', 'It moves less', 'It moves about the same')}, ${say('T', 'sounds fuller', 'sounds sparser', 'is about as full')} and ${say('P', 'sits higher', 'sits lower', 'sits where the last one did')}.`;
+}
+
+const apart = (a: Recording, b: Recording) =>
+  Math.hypot(a.raw_rtp.R - b.raw_rtp.R, a.raw_rtp.T - b.raw_rtp.T, a.raw_rtp.P - b.raw_rtp.P);
+
+/**
+ * The stones a vein passes through on its way from one song to another: at each stone it steps
+ * to the touching stone nearest the song it is heading for. The two ends are not included.
+ */
+export function between(library: Library, from: number, to: number): number[] {
+  const passed: number[] = [];
+  let at = from;
+  while (at !== to && passed.length < library.songs.length) {
+    let next = at;
+    let least = apart(library.songs[at], library.songs[to]);
+    for (const other of touching(library, at)) {
+      const distance = apart(library.songs[other], library.songs[to]);
+      if (distance < least) {
+        least = distance;
+        next = other;
+      }
+    }
+    if (next === at || next === to) break;
+    passed.push(next);
+    at = next;
+  }
+  return passed;
+}
+

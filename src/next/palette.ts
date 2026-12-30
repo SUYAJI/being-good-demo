@@ -1,4 +1,4 @@
-import { formatHex } from 'culori';
+import { formatHex, interpolate } from 'culori';
 
 /** A mood's colours: the ground that fills the screen, the type read on it, and its stone. */
 export type Mineral = { mineral: string; ground: string; type: string; stone: string };
@@ -75,3 +75,30 @@ export const mineralOf = (moodId: string | null | undefined): Mineral =>
  */
 export const stoneColour = (moodId: string, groundMood: string | null) =>
   moodId === groundMood ? mineralOf(moodId).stone : mineralOf(moodId).ground;
+
+/** The moods in the order they sit on the shelf, from the heaviest to the wildest. */
+export const MOOD_ORDER = [
+  'sad',
+  'cautious-sad',
+  'peaceful',
+  'cautious-peaceful',
+  'cautious-excited',
+  'excited',
+  'happy',
+  'manic',
+];
+
+const pales = new Map<string, string>();
+/** A stone's colour fading into the ground it is on: for stones that are there but not the point. */
+export function paleOf(colour: string, ground: string, by = 0.78) {
+  const key = `${colour}/${ground}/${by}`;
+  let made = pales.get(key);
+  if (!made) {
+    made = formatHex(interpolate([colour, ground], 'oklab')(by)) ?? ground;
+    pales.set(key, made);
+  }
+  return made;
+}
+
+/** The land is the one dark scene. */
+export const NIGHT = '#1b1c22';

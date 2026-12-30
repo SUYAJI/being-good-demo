@@ -4,7 +4,6 @@ import type { Mesh } from 'three';
 import type { Recording } from '../../types';
 import {
   QUALITIES,
-  artistOf,
   nameOf,
   nearestSong,
   saysOf,
@@ -16,6 +15,8 @@ import {
 } from '../library';
 import { calm } from '../motion';
 import { mineralOf } from '../palette';
+import { Credit, Heard } from '../parts';
+import { Glyph } from '../scene/Glyph';
 import { Scene, StoneMesh, useWorld } from '../scene/Stone';
 import { useExplorer } from '../store';
 
@@ -36,7 +37,6 @@ function Turning({ stone, colour, edge }: { stone: Stone; colour: string; edge: 
     <StoneMesh
       ref={mesh}
       stone={stone}
-      size="unit"
       colour={colour}
       edge={edge}
       rotation={[0.42, 0.6, 0.12]}
@@ -121,15 +121,22 @@ function Pad({ library, song }: { library: Library; song: Recording }) {
 /** Step 2. One song: its stone fills the screen, and its mood is the colour of everything. */
 export function OneSong({ library }: { library: Library }) {
   const index = useExplorer((state) => state.song);
-  const playing = useExplorer((state) => state.sounding !== null);
+  const playing = useExplorer(
+    (state) => state.sound && state.listening.playing && state.listening.song === state.song,
+  );
   const togglePlay = useExplorer((state) => state.togglePlay);
   const goTo = useExplorer((state) => state.goTo);
   const song = library.songs[index];
   const mineral = mineralOf(song.mood.id);
   const facts = stoneFacts(library, index);
+  // On a wide screen there is room to show what the engine heard without being asked.
+  const wide = typeof matchMedia === 'function' && matchMedia('(min-width: 761px)').matches;
   return (
     <section className="step one-song">
-      <Scene units={2.6}>
+      <Scene
+        units={2.6}
+        flat={<Glyph stone={library.stones[index]} colour={mineral.stone} edge={mineral.type} />}
+      >
         <Turning stone={library.stones[index]} colour={mineral.stone} edge={mineral.type} />
       </Scene>
       <h1 className="hero">{song.mood.label}</h1>
@@ -137,19 +144,27 @@ export function OneSong({ library }: { library: Library }) {
         {QUALITIES.map((quality) => (
           <div key={quality.key}>
             <dt>{quality.name}</dt>
-            <dd>{saysOf(quality.key, scoreOf(song, quality.key))}</dd>
+            <dd>
+              <b>{scoreOf(song, quality.key).toFixed(1)}</b> {saysOf(quality.key, scoreOf(song, quality.key))}
+            </dd>
           </div>
         ))}
       </dl>
-      <p className="fact">
-        A stone with {facts.faces} faces. It touches {facts.touching} songs,{' '}
-        {facts.otherMoods === 0
-          ? 'all in its own mood'
-          : `in ${facts.otherMoods} other ${facts.otherMoods === 1 ? 'mood' : 'moods'}`}
-        .
-      </p>
+      <div className="fact">
+        <p>
+          A stone with {facts.faces} faces. It touches {facts.touching} songs,{' '}
+          {facts.otherMoods === 0
+            ? 'all in its own mood'
+            : `in ${facts.otherMoods} other ${facts.otherMoods === 1 ? 'mood' : 'moods'}`}
+          .
+        </p>
+        <details open={wide}>
+          <summary>What the engine heard</summary>
+          <Heard song={song} />
+        </details>
+      </div>
       <div className="name-block">
-        <p className="by">{artistOf(song)}</p>
+        <Credit song={song} />
         <p className="name" style={voiceOf(song)}>
           {nameOf(song)}
         </p>
