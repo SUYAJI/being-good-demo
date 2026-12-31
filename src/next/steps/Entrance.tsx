@@ -144,8 +144,11 @@ function OpeningBlock({
     <group
       position={onScreen(
         world.width * (wide ? 0.25 : 0.14),
-        wide ? -world.height * 0.05 : -world.height * 0.22,
+        // On a tall screen the block stands between the words above it and the way in below.
+        wide ? -world.height * 0.05 : -world.height * 0.1,
       )}
+      // And is drawn smaller there, so the words and the way in are clear of it.
+      scale={wide ? 1 : 0.8}
     >
       <group ref={turning}>
         <Block
@@ -257,7 +260,8 @@ export function Entrance({ library }: { library: Library }) {
   return (
     <section className={entering ? 'step entrance leaving' : 'step entrance'} onPointerDown={skip}>
       <Scene
-        units={9.2}
+        // A little room is kept round the block, so its names clear the foot of the screen as it turns.
+        units={10.2}
         touch
         flat={
           <svg viewBox="0 0 600 600" aria-hidden>
@@ -296,24 +300,29 @@ export function Entrance({ library }: { library: Library }) {
           </p>
         ))}
       </div>
-      <h1 className="word">explorer</h1>
+      <h1 className="word">
+        being good
+        <i className="dot" aria-hidden />
+      </h1>
       <p className="count">
         <b ref={count}>{still ? total : 0}</b>
         <span>songs, sorted by how they feel.</span>
       </p>
       <p className="lede">
-        Being Good scores every song for its rhythm, texture and pitch, and those three scores give
-        it a place. The {total} places together make this block. Drag to turn it. Going through all
-        six steps takes about three minutes.
+        Being Good scores every song for its rhythm, texture and pitch. Those three scores give the
+        song a place, and the {total} places together make this block.
       </p>
       <div className="enter">
-        <button className="play" disabled={entering} onClick={() => begin(true)}>
-          <i className="dot" />
-          Enter with sound
-        </button>
-        <button className="play quiet" disabled={entering} onClick={() => begin(false)}>
-          Enter quietly
-        </button>
+        <p className="how">Drag the block to turn it. The six steps take about three minutes.</p>
+        <div className="ways">
+          <button className="play" disabled={entering} onClick={() => begin(true)}>
+            <i className="dot" />
+            Enter with sound
+          </button>
+          <button className="play quiet" disabled={entering} onClick={() => begin(false)}>
+            Enter quietly
+          </button>
+        </div>
       </div>
     </section>
   );

@@ -320,6 +320,8 @@ export function LinksView({ library }: { library: Library }) {
   stackedNow.current = stacked;
   const [listed, setListed] = useState(false);
   useEffect(() => setListed(false), [reference, linkedBy]);
+  // How far the selected song's score is from the reference's, on the score being matched.
+  const apart = Math.abs(scoreOf(library.songs[song], linkedBy) - scoreOf(here, linkedBy));
   const brief = stacked && !listed && matches.length > SHORT + 1;
   const rows = brief
     ? [...matches.slice(0, SHORT), ...(matches.indexOf(song) >= SHORT ? [song] : [])]
@@ -617,15 +619,19 @@ export function LinksView({ library }: { library: Library }) {
             <p>
               <i className="dot" aria-hidden />
               Selected: <SongName library={library} song={song} stone={false} />
-              {matches.includes(song) ? '.' : ', which is not one of these matches.'}
+              {matches.includes(song)
+                ? '.'
+                : `, which is not one of these matches: its ${matched.name} is ${apart.toFixed(2)} away.`}
             </p>
-            {/* Its scores beside those of the song being matched, which has the ring. */}
+            {/* Its scores beside those of the song being matched, which has the ring. They are given
+                to two places here, the precision matching is decided at, so a score that rounds
+                to the same figure and still does not match can be seen not to. */}
             <p className="against-reference">
               {QUALITIES.map((quality) => (
                 <span key={quality.key}>
-                  {quality.name} {scoreOf(library.songs[song], quality.key).toFixed(1)}{' '}
+                  {quality.name} {scoreOf(library.songs[song], quality.key).toFixed(2)}{' '}
                   <i className="ring" aria-hidden />
-                  <span className="sr-only">against</span> {scoreOf(here, quality.key).toFixed(1)}
+                  <span className="sr-only">against</span> {scoreOf(here, quality.key).toFixed(2)}
                 </span>
               ))}
             </p>

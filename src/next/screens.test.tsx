@@ -50,7 +50,12 @@ const logNames = () => logRows().map((row) => row.querySelector('b')?.textConten
 describe('the explorer', () => {
   it('opens by saying what it is, with the whole library counted', async () => {
     render(<ExplorerNext />);
-    expect(await screen.findByRole('heading', { name: 'explorer' })).toBeTruthy();
+    // It opens on the Being Good wordmark.
+    expect(await screen.findByRole('heading', { name: 'being good' })).toBeTruthy();
+    // How to use the block and how long the piece takes are said apart from what Being Good does.
+    expect(
+      screen.getByText('Drag the block to turn it. The six steps take about three minutes.'),
+    ).toBeTruthy();
     expect(screen.getByText('songs, sorted by how they feel.')).toBeTruthy();
     expect(screen.getByText(/scores every song for its rhythm, texture and pitch/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Enter with sound' })).toBeTruthy();
@@ -101,7 +106,16 @@ describe('the explorer', () => {
   it('teaches a score by ear, and its readout follows the song that is sounding', async () => {
     await enter();
     fireEvent.click(screen.getByRole('button', { name: 'Next: three lessons' }));
-    expect(await screen.findByRole('heading', { name: 'How it moves.' })).toBeTruthy();
+    // A lesson is headed by its score, and the scale under the stones is numbered 1 to 5.
+    expect(await screen.findByRole('heading', { name: 'Rhythm' })).toBeTruthy();
+    expect(screen.getByText('How it moves.')).toBeTruthy();
+    expect([...document.querySelectorAll('.edge b')].map((tick) => tick.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+    ]);
     expect(screen.getByText(/It is not the same as tempo/)).toBeTruthy();
     // With sound off the lesson does not promise that a press will be heard. It offers to turn sound on.
     expect(screen.getByRole('button', { name: 'Turn it on' })).toBeTruthy();

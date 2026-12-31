@@ -36,7 +36,7 @@ function Row({
   groundMood: string | null;
 }) {
   const world = useWorld();
-  const size = Math.min(world.width * 0.085, world.height * 0.3);
+  const size = Math.min(world.width * 0.092, world.height * 0.31);
   return (
     <>
       {five.map((index) => (
@@ -95,11 +95,11 @@ export function Lesson({ library }: { library: Library }) {
           </button>
         ))}
       </div>
-      <h1 className="hero ask">{lesson.ask}</h1>
+      <h1 className="hero ask">{lesson.name}</h1>
       <p className="blurb">
-        {lesson.means} These five songs are close to one another in {others[0]} and {others[1]}, so{' '}
-        {lesson.name} is most of what changes between them. Press one, then another, and compare.{' '}
-        {lesson.type}
+        <b>{lesson.ask}</b> {lesson.means} These five songs are close to one another in {others[0]}{' '}
+        and {others[1]}, so {lesson.name} is most of what changes between them. Press one, then
+        another, and compare. {lesson.type}
       </p>
       <div className="edge-row">
         <Scene
@@ -131,7 +131,9 @@ export function Lesson({ library }: { library: Library }) {
         </Scene>
         <div className="edge" aria-hidden>
           {[0, 1, 2, 3, 4].map((tick) => (
-            <i key={tick} style={{ left: `${tick * 25}%` }} />
+            <i key={tick} style={{ left: `${tick * 25}%` }}>
+              <b>{tick + 1}</b>
+            </i>
           ))}
         </div>
         {five.map((index) => {
@@ -149,6 +151,9 @@ export function Lesson({ library }: { library: Library }) {
               <span className="mark" />
               <span className="name" style={voiceOf(song)}>
                 {nameOf(song)}
+              </span>
+              <span className="score" aria-hidden>
+                {scoreOf(song, quality).toFixed(1)}
               </span>
             </button>
           );

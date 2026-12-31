@@ -4,11 +4,20 @@
 
 .explorer-next {
   --dot: #e2471b;
-  /* How much larger than its designed size everything is drawn. A large display is not given a
-     small interface in a lot of empty room: every length here is multiplied by this, which the
-     explorer sets from the size of the window. It is 1 on a laptop and smaller screens. */
-  --s: 1;
-  --pad: clamp(calc(16px * var(--s)), 2vw, calc(28px * var(--s)));
+  /* How much larger than its designed size each kind of thing is drawn on a display with more
+     room than a laptop. The explorer sets these from the size of the window. They are all 1 on a
+     laptop and smaller screens. Each kind grows at its own rate and stops at its own limit:
+     spacing takes the most of the extra room, display type less, text and controls least. None
+     grows as fast as the window, so zooming the browser still makes everything larger. */
+  --s-display: 1;
+  --s-text: 1;
+  --s-small: 1;
+  --s-ui: 1;
+  --s-space: 1;
+  /* The margin round every screen: narrow on a laptop, a real margin on a large display. The
+     strip along the top, the page, the controls and the foot all keep to it. */
+  --pad: clamp(16px, calc(5.2vw - 42px), 160px);
+  --pad-y: clamp(18px, min(calc(6vh - 22px), 4vw), 100px);
   /* The height the playbar takes at the foot of the screen, when it is there. */
   --bar: 0px;
   position: fixed;
@@ -41,8 +50,8 @@
   cursor: default;
 }
 .explorer-next :focus-visible {
-  outline: calc(3px * var(--s)) solid var(--type);
-  outline-offset: calc(3px * var(--s));
+  outline: calc(3px * var(--s-ui)) solid var(--type);
+  outline-offset: calc(3px * var(--s-ui));
 }
 .explorer-next .sr-only {
   position: absolute;
@@ -65,16 +74,16 @@
 .explorer-next .chrome {
   position: absolute;
   z-index: 5;
-  inset: var(--pad) var(--pad) auto;
+  inset: var(--pad-y) var(--pad) auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: calc(14px * var(--s));
+  font-size: calc(14px * var(--s-small));
 }
 .explorer-next .chrome nav {
   display: flex;
   align-items: center;
-  gap: calc(8px * var(--s));
+  gap: calc(8px * var(--s-ui));
 }
 .explorer-next .steps {
   display: flex;
@@ -83,14 +92,14 @@
 .explorer-next .steps button {
   display: grid;
   place-items: center;
-  width: calc(24px * var(--s));
-  height: calc(28px * var(--s));
+  width: calc(24px * var(--s-ui));
+  height: calc(28px * var(--s-ui));
 }
 .explorer-next .steps button::before {
   content: '';
-  width: calc(10px * var(--s));
-  height: calc(10px * var(--s));
-  border: calc(1.5px * var(--s)) solid currentColor;
+  width: calc(10px * var(--s-ui));
+  height: calc(10px * var(--s-ui));
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
   border-radius: 50%;
 }
 .explorer-next .steps button[aria-current]::before {
@@ -100,10 +109,10 @@
   opacity: 0.4;
 }
 .explorer-next .chip {
-  padding: calc(7px * var(--s)) calc(14px * var(--s));
-  border: calc(1.5px * var(--s)) solid currentColor;
-  border-radius: calc(999px * var(--s));
-  font-size: calc(14px * var(--s));
+  padding: calc(7px * var(--s-ui)) calc(14px * var(--s-ui));
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
+  border-radius: calc(999px * var(--s-text));
+  font-size: calc(14px * var(--s-small));
   font-weight: 600;
   white-space: nowrap;
 }
@@ -114,10 +123,10 @@
 .explorer-next .trouble {
   position: absolute;
   left: 50%;
-  top: calc(40px * var(--s));
+  top: calc(40px * var(--s-space));
   translate: -50% 0;
-  padding: calc(7px * var(--s)) calc(14px * var(--s));
-  border-radius: calc(999px * var(--s));
+  padding: calc(7px * var(--s-ui)) calc(14px * var(--s-ui));
+  border-radius: calc(999px * var(--s-text));
   background: var(--type);
   color: var(--ground);
   white-space: nowrap;
@@ -130,11 +139,11 @@
   position: absolute;
   z-index: 5;
   right: var(--pad);
-  bottom: calc(var(--pad) + var(--bar));
+  bottom: calc(var(--pad-y) + var(--bar));
   display: flex;
   align-items: baseline;
-  gap: calc(16px * var(--s));
-  font-size: calc(13px * var(--s));
+  gap: calc(16px * var(--s-space));
+  font-size: calc(13px * var(--s-small));
   white-space: nowrap;
 }
 .explorer-next .about-link,
@@ -142,12 +151,12 @@
 .explorer-next .about p a {
   color: inherit;
   text-decoration: underline;
-  text-underline-offset: calc(3px * var(--s));
+  text-underline-offset: calc(3px * var(--s-ui));
 }
 .explorer-next .powered b {
   display: inline-flex;
   align-items: baseline;
-  font-size: calc(15px * var(--s));
+  font-size: calc(15px * var(--s-text));
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -166,8 +175,8 @@
 .explorer-next .step {
   display: grid;
   gap: 0 var(--pad);
-  padding: calc(var(--pad) + calc(44px * var(--s))) var(--pad)
-    calc(var(--pad) + calc(30px * var(--s)) + var(--bar));
+  padding: calc(var(--pad-y) + calc(44px * var(--s-ui))) var(--pad)
+    calc(var(--pad-y) + calc(30px * var(--s-ui)) + var(--bar));
 }
 .explorer-next .scene {
   position: absolute !important;
@@ -202,19 +211,23 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: calc(20px * var(--s));
+  font-size: calc(20px * var(--s-text));
 }
 
 /* The product's voice: big, tight and plain. */
 .explorer-next .hero,
 .explorer-next .word {
-  font-size: clamp(calc(60px * var(--s)), min(14.6vw, 23vh), calc(214px * var(--s)));
+  font-size: clamp(
+    calc(60px * var(--s-display)),
+    min(14.6vw, 23vh),
+    calc(214px * var(--s-display))
+  );
   letter-spacing: -0.055em;
   line-height: 0.86;
   white-space: nowrap;
 }
 .explorer-next .by {
-  font-size: clamp(calc(14px * var(--s)), 1.2vw, calc(16px * var(--s)));
+  font-size: clamp(calc(14px * var(--s-text)), 1.2vw, calc(16px * var(--s-text)));
 }
 /* The songs' voice: each name set by its own scores. */
 .explorer-next .name {
@@ -226,14 +239,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: calc(12px * var(--s));
-  min-height: calc(56px * var(--s));
-  padding: 0 calc(28px * var(--s));
-  border: calc(1.5px * var(--s)) solid var(--type);
-  border-radius: calc(999px * var(--s));
+  gap: calc(12px * var(--s-ui));
+  min-height: calc(56px * var(--s-ui));
+  padding: 0 calc(28px * var(--s-space));
+  border: calc(1.5px * var(--s-ui)) solid var(--type);
+  border-radius: calc(999px * var(--s-text));
   background: var(--type);
   color: var(--ground);
-  font-size: clamp(calc(17px * var(--s)), 1.4vw, calc(19px * var(--s)));
+  font-size: clamp(calc(17px * var(--s-text)), 1.4vw, calc(19px * var(--s-text)));
   font-weight: 600;
   white-space: nowrap;
   transition:
@@ -249,24 +262,24 @@
   opacity: 0.4;
 }
 .explorer-next .text {
-  font-size: calc(14px * var(--s));
+  font-size: calc(14px * var(--s-small));
   text-decoration: underline;
-  text-underline-offset: calc(3px * var(--s));
+  text-underline-offset: calc(3px * var(--s-ui));
 }
 .explorer-next .credit {
-  font-size: calc(13px * var(--s));
+  font-size: calc(13px * var(--s-small));
   line-height: 1.4;
 }
 .explorer-next a {
   color: inherit;
-  text-underline-offset: calc(3px * var(--s));
+  text-underline-offset: calc(3px * var(--s-ui));
 }
 /* What the engine heard: seven plain facts, two to a line. */
 .explorer-next .heard {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: calc(3px * var(--s)) calc(14px * var(--s));
-  margin-top: calc(8px * var(--s));
+  gap: calc(3px * var(--s-ui)) calc(14px * var(--s-ui));
+  margin-top: calc(8px * var(--s-ui));
 }
 .explorer-next .heard dt {
   font-weight: 700;
@@ -276,43 +289,68 @@
   font-weight: 700;
 }
 
-/* Step 1, the entrance. */
+/* Step 1, the entrance. The wordmark, the count, what Being Good does, and at the foot how to
+   use the block and how long the piece takes, with the two ways in. */
 .explorer-next .entrance {
   grid-template-rows: auto auto auto 1fr auto;
   justify-items: start;
 }
-.explorer-next .lede {
-  max-width: 27em;
-  margin-top: calc(10px * var(--s));
-  font-size: clamp(calc(15px * var(--s)), 1.35vw, calc(19px * var(--s)));
-  line-height: 1.4;
-}
+/* The Being Good wordmark: lowercase, tight, with its orange full stop. */
 .explorer-next .word {
-  font-weight: 600;
+  display: inline-flex;
+  align-items: baseline;
+  font-size: clamp(calc(56px * var(--s-display)), min(8.2vw, 14vh), calc(150px * var(--s-display)));
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+.explorer-next .word .dot {
+  position: static;
+  width: 0.2em;
+  height: 0.2em;
+  margin-left: 0.045em;
+  visibility: visible;
 }
 .explorer-next .count {
   display: flex;
   align-items: baseline;
-  gap: calc(16px * var(--s));
+  gap: calc(14px * var(--s-ui));
   max-width: 34em;
-  margin-top: clamp(calc(14px * var(--s)), 2vh, calc(26px * var(--s)));
-  font-size: clamp(calc(20px * var(--s)), 2.3vw, calc(34px * var(--s)));
+  margin-top: clamp(calc(18px * var(--s-space)), 3.4vh, calc(40px * var(--s-space)));
+  font-size: clamp(calc(19px * var(--s-text)), 2vw, calc(30px * var(--s-text)));
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.1;
 }
 .explorer-next .count b {
-  font-size: clamp(calc(54px * var(--s)), 7vw, calc(104px * var(--s)));
+  font-size: clamp(calc(46px * var(--s-display)), 5.6vw, calc(84px * var(--s-display)));
   font-weight: 500;
   letter-spacing: -0.05em;
   line-height: 0.82;
   font-variant-numeric: tabular-nums;
 }
+/* What the technology does. */
+.explorer-next .lede {
+  max-width: 26em;
+  margin-top: calc(14px * var(--s-ui));
+  font-size: clamp(calc(15px * var(--s-text)), 1.35vw, calc(19px * var(--s-text)));
+  line-height: 1.4;
+}
 .explorer-next .enter {
   grid-row: 5;
+  display: grid;
+  gap: calc(14px * var(--s-ui));
+  justify-items: start;
+}
+/* How to use the block, and how long the piece takes: smaller, and beside the way in. */
+.explorer-next .enter .how {
+  font-size: calc(14px * var(--s-small));
+  font-weight: 600;
+}
+.explorer-next .enter .ways {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(12px * var(--s));
+  gap: calc(12px * var(--s-ui));
 }
 .explorer-next .found-names {
   position: absolute !important;
@@ -328,7 +366,7 @@
   left: 0;
   top: 0;
   opacity: 0;
-  font-size: clamp(calc(15px * var(--s)), 1.5vw, calc(22px * var(--s)));
+  font-size: clamp(calc(15px * var(--s-text)), 1.5vw, calc(22px * var(--s-text)));
   letter-spacing: -0.01em;
   white-space: nowrap;
   transition: opacity 0.5s ease;
@@ -343,7 +381,11 @@
   grid-column: 1 / -1;
   /* A little smaller than the other steps' headings: this step has the most to say beneath it.
      A mood with a long name may break at its hyphen, and never pushes the screen wider. */
-  font-size: clamp(calc(60px * var(--s)), min(11.4vw, 18vh), calc(170px * var(--s)));
+  font-size: clamp(
+    calc(60px * var(--s-display)),
+    min(11.4vw, 18vh),
+    calc(170px * var(--s-display))
+  );
   white-space: normal;
   overflow-wrap: normal;
 }
@@ -352,34 +394,34 @@
   grid-column: 1;
   min-width: 0;
   max-width: 30em;
-  margin-top: clamp(calc(12px * var(--s)), 2vh, calc(22px * var(--s)));
-  font-size: calc(15px * var(--s));
+  margin-top: clamp(calc(12px * var(--s-space)), 2vh, calc(22px * var(--s-space)));
+  font-size: calc(15px * var(--s-text));
   line-height: 1.4;
 }
 .explorer-next .reading .scales-of {
-  font-size: clamp(calc(17px * var(--s)), 1.45vw, calc(21px * var(--s)));
+  font-size: clamp(calc(17px * var(--s-text)), 1.45vw, calc(21px * var(--s-text)));
 }
 .explorer-next .reading .scale-line {
-  flex: 0 0 calc(120px * var(--s));
+  flex: 0 0 calc(120px * var(--s-text));
 }
 .explorer-next .lines-say {
   max-width: 27em;
-  margin-top: calc(10px * var(--s));
-  font-size: calc(16px * var(--s));
+  margin-top: calc(10px * var(--s-ui));
+  font-size: calc(16px * var(--s-text));
 }
 .explorer-next .engine-heard {
-  margin-top: calc(12px * var(--s));
+  margin-top: calc(12px * var(--s-ui));
 }
 /* Six observations, three to a line, so they take little height. */
 .explorer-next .engine-heard .heard {
   grid-template-columns: repeat(3, auto);
   justify-content: start;
-  gap: calc(4px * var(--s)) calc(26px * var(--s));
-  margin-top: calc(4px * var(--s));
+  gap: calc(4px * var(--s-space)) calc(26px * var(--s-space));
+  margin-top: calc(4px * var(--s-ui));
 }
 .explorer-next .heard-note {
-  margin-top: calc(6px * var(--s));
-  font-size: calc(13px * var(--s));
+  margin-top: calc(6px * var(--s-ui));
+  font-size: calc(13px * var(--s-small));
   opacity: 0.85;
 }
 
@@ -387,7 +429,7 @@
    shown: the filled dot is the selected song, and a ring is the song it is compared with. */
 .explorer-next .scales-of {
   display: grid;
-  gap: calc(4px * var(--s));
+  gap: calc(4px * var(--s-ui));
   line-height: 1.45;
 }
 .explorer-next .scales-of > div {
@@ -407,7 +449,7 @@
 .explorer-next .track {
   display: flex;
   align-items: center;
-  gap: calc(9px * var(--s));
+  gap: calc(9px * var(--s-ui));
   min-width: 0;
   font-size: 0.76em;
   font-weight: 600;
@@ -415,34 +457,34 @@
 .explorer-next .scale-line {
   position: relative;
   flex: 1 1 auto;
-  min-width: calc(40px * var(--s));
-  height: calc(2px * var(--s));
+  min-width: calc(40px * var(--s-ui));
+  height: calc(2px * var(--s-ui));
   background: color-mix(in oklab, var(--type) 45%, transparent);
 }
 .explorer-next .scale-line i {
   position: absolute;
   top: 50%;
-  width: calc(12px * var(--s));
-  height: calc(12px * var(--s));
-  margin: calc(-6px * var(--s)) 0 0 calc(-6px * var(--s));
+  width: calc(12px * var(--s-ui));
+  height: calc(12px * var(--s-ui));
+  margin: calc(-6px * var(--s-ui)) 0 0 calc(-6px * var(--s-ui));
   border-radius: 50%;
   background: var(--dot);
-  box-shadow: 0 0 0 calc(2px * var(--s)) var(--ground);
+  box-shadow: 0 0 0 calc(2px * var(--s-ui)) var(--ground);
 }
 /* A ring marks the other song, here and beside its name. */
 .explorer-next .ring,
 .explorer-next .scale-line i.ring {
   display: inline-block;
   flex: none;
-  width: calc(16px * var(--s));
-  height: calc(16px * var(--s));
-  border: calc(2px * var(--s)) solid var(--type);
+  width: calc(16px * var(--s-ui));
+  height: calc(16px * var(--s-ui));
+  border: calc(2px * var(--s-ui)) solid var(--type);
   border-radius: 50%;
   background: transparent;
   box-shadow: none;
 }
 .explorer-next .scale-line i.ring {
-  margin: calc(-8px * var(--s)) 0 0 calc(-8px * var(--s));
+  margin: calc(-8px * var(--s-ui)) 0 0 calc(-8px * var(--s-ui));
 }
 .explorer-next .against {
   font-variant-numeric: tabular-nums;
@@ -453,13 +495,13 @@
   width: 0.62em;
   height: 0.62em;
   margin-right: 0.3em;
-  border: calc(1.5px * var(--s)) solid currentColor;
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
   border-radius: 50%;
 }
 .explorer-next .match-link {
-  padding: calc(3px * var(--s)) calc(10px * var(--s));
-  border: calc(1.5px * var(--s)) solid currentColor;
-  border-radius: calc(999px * var(--s));
+  padding: calc(3px * var(--s-ui)) calc(10px * var(--s-ui));
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
+  border-radius: calc(999px * var(--s-text));
   font-size: 0.82em;
   font-weight: 600;
   white-space: nowrap;
@@ -470,17 +512,17 @@
 }
 /* In the panel each score takes two lines: its name, value and matches, then its scale at full width. */
 .explorer-next .panel .scales-of {
-  gap: calc(12px * var(--s));
-  margin-top: calc(4px * var(--s));
-  font-size: calc(17px * var(--s));
+  gap: calc(12px * var(--s-ui));
+  margin-top: calc(4px * var(--s-ui));
+  font-size: calc(17px * var(--s-text));
 }
 .explorer-next .panel .scales-of > div {
   grid-template-columns: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
     'name value against link'
     'track track track track';
-  column-gap: calc(8px * var(--s));
-  row-gap: calc(5px * var(--s));
+  column-gap: calc(8px * var(--s-ui));
+  row-gap: calc(5px * var(--s-ui));
 }
 .explorer-next .panel .scales-of dt {
   grid-area: name;
@@ -490,7 +532,7 @@
 }
 .explorer-next .panel .scales-of .against {
   grid-area: against;
-  margin-left: calc(6px * var(--s));
+  margin-left: calc(6px * var(--s-ui));
 }
 .explorer-next .panel .scales-of .match-link {
   grid-area: link;
@@ -504,7 +546,7 @@
     box-shadow: 0 0 0 0 color-mix(in oklab, var(--dot) 70%, transparent);
   }
   to {
-    box-shadow: 0 0 0 calc(11px * var(--s)) transparent;
+    box-shadow: 0 0 0 calc(11px * var(--s-ui)) transparent;
   }
 }
 .explorer-next .play.sounding .dot,
@@ -520,24 +562,24 @@
   }
 }
 .explorer-next .fact details {
-  margin-top: calc(8px * var(--s));
+  margin-top: calc(8px * var(--s-ui));
 }
 .explorer-next .fact-links {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(4px * var(--s)) calc(14px * var(--s));
-  margin-top: calc(6px * var(--s));
+  gap: calc(4px * var(--s-ui)) calc(14px * var(--s-ui));
+  margin-top: calc(6px * var(--s-ui));
 }
 .explorer-next .pad-frame {
   position: relative;
-  padding: 0 0 calc(18px * var(--s)) calc(18px * var(--s));
-  font-size: calc(12px * var(--s));
+  padding: 0 0 calc(18px * var(--s-space)) calc(18px * var(--s-space));
+  font-size: calc(12px * var(--s-small));
   font-weight: 600;
   white-space: nowrap;
 }
 .explorer-next .pad-across {
   position: absolute;
-  left: calc(18px * var(--s));
+  left: calc(18px * var(--s-space));
   right: 0;
   bottom: 0;
   text-align: center;
@@ -545,14 +587,14 @@
 .explorer-next .pad-up {
   position: absolute;
   left: 0;
-  bottom: calc(18px * var(--s));
+  bottom: calc(18px * var(--s-space));
   writing-mode: vertical-rl;
   rotate: 180deg;
-  height: calc(100% - calc(18px * var(--s)));
+  height: calc(100% - calc(18px * var(--s-ui)));
   text-align: center;
 }
 .explorer-next .name-block .credit {
-  font-size: clamp(calc(13px * var(--s)), 1.2vw, calc(16px * var(--s)));
+  font-size: clamp(calc(13px * var(--s-text)), 1.2vw, calc(16px * var(--s-text)));
 }
 .explorer-next .flat-row span {
   position: absolute;
@@ -565,11 +607,11 @@
   grid-row: 2;
   align-self: start;
   max-width: 21em;
-  margin-top: clamp(calc(12px * var(--s)), 2vh, calc(22px * var(--s)));
-  padding: calc(7px * var(--s)) calc(12px * var(--s)) calc(8px * var(--s));
-  border: calc(1.5px * var(--s)) solid var(--type);
+  margin-top: clamp(calc(12px * var(--s-space)), 2vh, calc(22px * var(--s-space)));
+  padding: calc(7px * var(--s-ui)) calc(12px * var(--s-ui)) calc(8px * var(--s-ui));
+  border: calc(1.5px * var(--s-ui)) solid var(--type);
   background: var(--ground);
-  font-size: calc(14px * var(--s));
+  font-size: calc(14px * var(--s-small));
   line-height: 1.3;
   transition:
     background-color 0.6s ease,
@@ -581,8 +623,8 @@
   min-width: 0;
 }
 .explorer-next .name-block .name {
-  margin-top: calc(4px * var(--s));
-  font-size: clamp(calc(46px * var(--s)), min(10vw, 14vh), calc(172px * var(--s)));
+  margin-top: calc(4px * var(--s-ui));
+  font-size: clamp(calc(46px * var(--s-display)), min(10vw, 14vh), calc(172px * var(--s-display)));
   text-wrap: balance;
 }
 .explorer-next .controls {
@@ -590,42 +632,42 @@
   align-self: end;
   display: flex;
   align-items: flex-end;
-  gap: calc(22px * var(--s));
+  gap: calc(22px * var(--s-space));
 }
 .explorer-next .side {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: calc(10px * var(--s));
+  gap: calc(10px * var(--s-ui));
 }
 .explorer-next .hint {
   max-width: 17em;
-  font-size: calc(15px * var(--s));
+  font-size: calc(15px * var(--s-text));
   line-height: 1.35;
 }
 .explorer-next .pad {
   position: relative;
   display: grid;
   grid-template-columns: repeat(9, 1fr);
-  gap: calc(1.5px * var(--s));
-  width: clamp(calc(132px * var(--s)), 14vw, calc(196px * var(--s)));
+  gap: calc(1.5px * var(--s-ui));
+  width: clamp(calc(132px * var(--s-text)), 14vw, calc(196px * var(--s-text)));
   aspect-ratio: 1;
-  padding: calc(6px * var(--s));
-  border-radius: calc(8px * var(--s));
+  padding: calc(6px * var(--s-ui));
+  border-radius: calc(8px * var(--s-ui));
   background: var(--type);
   touch-action: none;
   cursor: grab;
   transition: background-color 0.6s ease;
 }
 .explorer-next .pad i {
-  border-radius: calc(2px * var(--s));
+  border-radius: calc(2px * var(--s-ui));
 }
 .explorer-next .pad .dot {
   position: absolute;
-  width: calc(20px * var(--s));
-  height: calc(20px * var(--s));
-  margin: calc(-10px * var(--s));
-  box-shadow: 0 0 0 calc(3px * var(--s)) #f3f1eb;
+  width: calc(20px * var(--s-ui));
+  height: calc(20px * var(--s-ui));
+  margin: calc(-10px * var(--s-ui));
+  box-shadow: 0 0 0 calc(3px * var(--s-ui)) #f3f1eb;
   transition:
     left 0.25s ease,
     top 0.25s ease;
@@ -640,50 +682,61 @@
 .explorer-next .tabs {
   position: absolute !important;
   z-index: 6 !important;
-  top: var(--pad);
-  right: calc(var(--pad) + calc(110px * var(--s)));
+  top: var(--pad-y);
+  right: calc(var(--pad) + calc(110px * var(--s-space)));
   display: flex;
-  border: calc(1.5px * var(--s)) solid currentColor;
-  border-radius: calc(999px * var(--s));
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
+  border-radius: calc(999px * var(--s-text));
   overflow: hidden;
-  font-size: calc(14px * var(--s));
+  font-size: calc(14px * var(--s-small));
   font-weight: 600;
 }
 .explorer-next .tabs button {
-  padding: calc(7px * var(--s)) calc(14px * var(--s));
+  padding: calc(7px * var(--s-ui)) calc(14px * var(--s-ui));
 }
 .explorer-next .tabs button[aria-selected='true'] {
   background: var(--type);
   color: var(--ground);
 }
+/* A lesson is headed by the score it is on. The stones below it are the subject. */
 .explorer-next .ask {
   grid-column: 1 / -1;
-  font-size: clamp(calc(46px * var(--s)), min(10.4vw, 17vh), calc(150px * var(--s)));
+  font-size: clamp(calc(44px * var(--s-display)), min(7.6vw, 12vh), calc(126px * var(--s-display)));
 }
 .explorer-next .blurb {
   grid-column: 1 / -1;
   max-width: 38em;
-  margin-top: clamp(calc(10px * var(--s)), 1.6vh, calc(18px * var(--s)));
-  font-size: clamp(calc(15px * var(--s)), 1.45vw, calc(20px * var(--s)));
+  margin-top: clamp(calc(10px * var(--s-space)), 1.6vh, calc(18px * var(--s-space)));
+  font-size: clamp(calc(15px * var(--s-text)), 1.45vw, calc(20px * var(--s-text)));
   line-height: 1.4;
 }
 .explorer-next .edge-row {
   grid-column: 1 / -1;
-  min-height: calc(190px * var(--s));
+  min-height: clamp(170px, 24vh, calc(230px * var(--s-text)));
+}
+/* The scale's own numbers, 1 to 5, under its ticks. */
+.explorer-next .edge b {
+  position: absolute;
+  top: calc(12px * var(--s-ui));
+  translate: -50% 0;
+  font-size: calc(13px * var(--s-small));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
 }
 .explorer-next .edge {
   position: absolute;
   left: 10%;
   right: 10%;
   top: 60%;
-  height: calc(2px * var(--s));
+  height: calc(2px * var(--s-ui));
   background: currentColor;
 }
 .explorer-next .edge i {
   position: absolute;
-  top: calc(-6px * var(--s));
-  width: calc(2px * var(--s));
-  height: calc(14px * var(--s));
+  top: calc(-6px * var(--s-ui));
+  width: calc(2px * var(--s-ui));
+  height: calc(14px * var(--s-ui));
   margin-left: -1px;
   background: currentColor;
 }
@@ -698,63 +751,85 @@
   position: absolute;
   left: 50%;
   top: 60%;
-  width: calc(30px * var(--s));
-  height: calc(30px * var(--s));
-  margin: calc(-14px * var(--s)) 0 0 calc(-15px * var(--s));
+  width: calc(30px * var(--s-ui));
+  height: calc(30px * var(--s-ui));
+  margin: calc(-14px * var(--s-ui)) 0 0 calc(-15px * var(--s-ui));
   border-radius: 50%;
 }
 .explorer-next .stop.first .mark {
   background: var(--ground);
-  box-shadow: inset 0 0 0 calc(4px * var(--s)) var(--type);
+  box-shadow: inset 0 0 0 calc(4px * var(--s-ui)) var(--type);
 }
 .explorer-next .stop.now .mark {
   background: var(--dot);
-  box-shadow: 0 0 0 calc(4px * var(--s)) #f3f1eb;
+  box-shadow: 0 0 0 calc(4px * var(--s-ui)) #f3f1eb;
 }
 .explorer-next .stop .name {
   position: absolute;
   left: 50%;
-  top: calc(60% + calc(26px * var(--s)));
+  top: calc(60% + calc(38px * var(--s-ui)));
   translate: -50% 0;
   /* Large enough that a name's width and weight, which come from its song's scores, can be seen. */
-  font-size: clamp(calc(15px * var(--s)), 2.1vw, calc(32px * var(--s)));
+  font-size: clamp(calc(15px * var(--s-text)), 2.3vw, calc(36px * var(--s-text)));
   line-height: 1;
   white-space: nowrap;
 }
+/* Each song's own score, under its name, so where it stands on the line can be read off. */
+.explorer-next .stop .score {
+  position: absolute;
+  left: 50%;
+  top: calc(
+    60% + calc(38px * var(--s-ui)) +
+      clamp(calc(20px * var(--s-text)), 2.8vw, calc(44px * var(--s-text)))
+  );
+  translate: -50% 0;
+  font-size: calc(15px * var(--s-text));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .explorer-next .ends {
   position: absolute;
-  left: 10%;
-  right: 10%;
-  top: calc(60% + calc(62px * var(--s)));
+  left: 0;
+  right: 0;
+  top: 60%;
+  translate: 0 -50%;
   display: flex;
   justify-content: space-between;
-  font-size: calc(15px * var(--s));
+  font-size: calc(15px * var(--s-text));
   font-weight: 600;
+  pointer-events: none;
+}
+.explorer-next .ends span {
+  width: calc(10% - calc(12px * var(--s-ui)));
+  text-align: right;
+}
+.explorer-next .ends span + span {
+  text-align: left;
 }
 .explorer-next .readout {
   grid-row: 4;
   align-self: end;
 }
 .explorer-next .readout .num {
-  font-size: clamp(calc(72px * var(--s)), min(13vw, 19vh), calc(190px * var(--s)));
+  font-size: clamp(calc(60px * var(--s-display)), min(8.4vw, 13vh), calc(120px * var(--s-display)));
   letter-spacing: -0.06em;
   line-height: 0.82;
   font-variant-numeric: tabular-nums;
 }
 .explorer-next .readout .unit {
-  margin-left: calc(14px * var(--s));
-  font-size: clamp(calc(20px * var(--s)), 2.1vw, calc(30px * var(--s)));
+  margin-left: calc(14px * var(--s-ui));
+  font-size: clamp(calc(20px * var(--s-text)), 2.1vw, calc(30px * var(--s-text)));
   font-weight: 600;
 }
 .explorer-next .readout .says {
-  margin-top: calc(10px * var(--s));
-  font-size: clamp(calc(18px * var(--s)), 1.8vw, calc(26px * var(--s)));
+  margin-top: calc(10px * var(--s-ui));
+  font-size: clamp(calc(18px * var(--s-text)), 1.8vw, calc(26px * var(--s-text)));
 }
 /* What the engine published about this song that bears on the score being taught. */
 .explorer-next .measured {
   max-width: 30em;
-  margin-top: calc(6px * var(--s));
-  font-size: calc(16px * var(--s));
+  margin-top: calc(6px * var(--s-ui));
+  font-size: calc(16px * var(--s-text));
   line-height: 1.4;
 }
 .explorer-next .playing {
@@ -763,11 +838,11 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: calc(10px * var(--s));
+  gap: calc(10px * var(--s-ui));
   text-align: right;
 }
 .explorer-next .playing .name {
-  font-size: clamp(calc(34px * var(--s)), 5.4vw, calc(78px * var(--s)));
+  font-size: clamp(calc(30px * var(--s-display)), 4vw, calc(58px * var(--s-display)));
   white-space: nowrap;
 }
 .explorer-next .ab {
@@ -775,10 +850,10 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: calc(6px * var(--s));
+  gap: calc(6px * var(--s-ui));
 }
 .explorer-next .ab > span {
-  font-size: calc(14px * var(--s));
+  font-size: calc(14px * var(--s-small));
   font-weight: 600;
 }
 
@@ -806,19 +881,19 @@
   visibility: visible;
 }
 .explorer-next .here {
-  width: calc(22px * var(--s));
-  height: calc(22px * var(--s));
-  margin: calc(-11px * var(--s));
-  box-shadow: 0 0 0 calc(4px * var(--s)) #f3f1eb;
+  width: calc(22px * var(--s-ui));
+  height: calc(22px * var(--s-ui));
+  margin: calc(-11px * var(--s-ui));
+  box-shadow: 0 0 0 calc(4px * var(--s-ui)) #f3f1eb;
 }
 .explorer-next .tag {
-  max-width: calc(100% - calc(12px * var(--s)));
-  margin: calc(-17px * var(--s)) 0 0 calc(20px * var(--s));
-  padding: calc(6px * var(--s)) calc(11px * var(--s));
-  border: calc(1.5px * var(--s)) solid #141619;
+  max-width: calc(100% - calc(12px * var(--s-ui)));
+  margin: calc(-17px * var(--s-ui)) 0 0 calc(20px * var(--s-ui));
+  padding: calc(6px * var(--s-ui)) calc(11px * var(--s-ui));
+  border: calc(1.5px * var(--s-ui)) solid #141619;
   background: #f3f1eb;
   color: #141619;
-  font-size: calc(15px * var(--s));
+  font-size: calc(15px * var(--s-text));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -828,7 +903,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(8px * var(--s)) calc(16px * var(--s));
+  gap: calc(8px * var(--s-space)) calc(16px * var(--s-space));
 }
 .explorer-next .tabs.inline {
   position: static !important;
@@ -842,30 +917,34 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(8px * var(--s)) calc(12px * var(--s));
-  font-size: calc(14px * var(--s));
+  gap: calc(8px * var(--s-ui)) calc(12px * var(--s-ui));
+  font-size: calc(14px * var(--s-small));
   font-weight: 600;
 }
 .explorer-next .pull {
   display: flex;
   align-items: center;
-  gap: calc(8px * var(--s));
-  font-size: calc(14px * var(--s));
+  gap: calc(8px * var(--s-ui));
+  font-size: calc(14px * var(--s-small));
   font-weight: 600;
 }
 .explorer-next input[type='range'] {
-  width: calc(110px * var(--s));
+  width: calc(110px * var(--s-ui));
   accent-color: var(--type);
 }
 .explorer-next .no-3d {
   max-width: 22em;
-  font-size: calc(18px * var(--s));
+  font-size: calc(18px * var(--s-text));
   line-height: 1.4;
 }
 
 /* Steps 4 and 6, the whole library: the view, the words under it, and the song in focus beside it. */
 .explorer-next .library {
-  grid-template-columns: minmax(0, 1fr) clamp(calc(290px * var(--s)), 28vw, calc(400px * var(--s)));
+  grid-template-columns: minmax(0, 1fr) clamp(
+      calc(290px * var(--s-text)),
+      28vw,
+      calc(400px * var(--s-text))
+    );
   grid-template-rows: minmax(0, 1fr) auto;
 }
 .explorer-next .library .view {
@@ -876,10 +955,10 @@
 .explorer-next .library .words {
   grid-column: 1;
   grid-row: 2;
-  padding-top: calc(10px * var(--s));
+  padding-top: calc(10px * var(--s-ui));
 }
 .explorer-next .library .hero {
-  font-size: clamp(calc(36px * var(--s)), min(5.4vw, 8.4vh), calc(88px * var(--s)));
+  font-size: clamp(calc(36px * var(--s-display)), min(5.4vw, 8.4vh), calc(88px * var(--s-display)));
   font-weight: 500;
   line-height: 0.88;
 }
@@ -889,17 +968,17 @@
 .explorer-next .library .hint {
   text-wrap: pretty;
   max-width: 36em;
-  margin-top: calc(12px * var(--s));
-  font-size: calc(16px * var(--s));
+  margin-top: calc(12px * var(--s-ui));
+  font-size: calc(16px * var(--s-text));
 }
 .explorer-next .beside {
   grid-column: 2;
   grid-row: 1 / 3;
   display: flex;
   flex-direction: column;
-  gap: calc(18px * var(--s));
+  gap: calc(18px * var(--s-space));
   min-height: 0;
-  padding: calc(34px * var(--s)) calc(2px * var(--s)) calc(34px * var(--s)) 0;
+  padding: calc(34px * var(--s-space)) calc(2px * var(--s-space)) calc(34px * var(--s-space)) 0;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--type) 45%, transparent) transparent;
@@ -907,7 +986,7 @@
 .explorer-next .onward {
   display: flex;
   flex-direction: column;
-  gap: calc(8px * var(--s));
+  gap: calc(8px * var(--s-ui));
   margin-top: auto;
 }
 /* On a screen that does not scroll as a page, the panel scrolls within its column and the way
@@ -919,7 +998,7 @@
   .explorer-next .beside > .panel {
     flex: 1 1 auto;
     min-height: 0;
-    padding-right: calc(4px * var(--s));
+    padding-right: calc(4px * var(--s-ui));
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in oklab, var(--type) 45%, transparent) transparent;
@@ -930,77 +1009,77 @@
   }
 }
 .explorer-next .panel .name {
-  margin: calc(6px * var(--s)) 0 calc(10px * var(--s));
-  font-size: clamp(calc(38px * var(--s)), 4.6vw, calc(64px * var(--s)));
+  margin: calc(6px * var(--s-ui)) 0 calc(10px * var(--s-ui));
+  font-size: clamp(calc(38px * var(--s-display)), 4.6vw, calc(64px * var(--s-display)));
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 /* A long name is set smaller, so it does not push everything else in the panel out of sight. */
 .explorer-next .panel .name.long {
-  font-size: clamp(calc(26px * var(--s)), 2.6vw, calc(42px * var(--s)));
+  font-size: clamp(calc(26px * var(--s-display)), 2.6vw, calc(42px * var(--s-display)));
   line-height: 0.94;
 }
 .explorer-next .panel .mood {
   display: flex;
   align-items: center;
-  gap: calc(10px * var(--s));
-  margin-bottom: calc(12px * var(--s));
-  font-size: calc(22px * var(--s));
+  gap: calc(10px * var(--s-ui));
+  margin-bottom: calc(12px * var(--s-ui));
+  font-size: calc(22px * var(--s-text));
   font-weight: 600;
 }
 .explorer-next .panel .play {
   width: 100%;
-  margin-bottom: calc(10px * var(--s));
+  margin-bottom: calc(10px * var(--s-ui));
 }
 .explorer-next .panel > .text {
   display: block;
-  margin-top: calc(12px * var(--s));
+  margin-top: calc(12px * var(--s-ui));
 }
 .explorer-next .depth {
   display: flex;
   align-items: center;
-  gap: calc(10px * var(--s));
-  margin: calc(-6px * var(--s)) 0 calc(14px * var(--s));
-  font-size: calc(15px * var(--s));
+  gap: calc(10px * var(--s-ui));
+  margin: calc(-6px * var(--s-ui)) 0 calc(14px * var(--s-ui));
+  font-size: calc(15px * var(--s-text));
 }
 .explorer-next .meter {
   flex: 1;
-  max-width: calc(120px * var(--s));
-  height: calc(6px * var(--s));
-  border-radius: calc(3px * var(--s));
+  max-width: calc(120px * var(--s-text));
+  height: calc(6px * var(--s-ui));
+  border-radius: calc(3px * var(--s-ui));
   background: color-mix(in oklab, var(--type) 22%, transparent);
 }
 .explorer-next .meter i {
   display: block;
   height: 100%;
-  border-radius: calc(3px * var(--s));
+  border-radius: calc(3px * var(--s-ui));
   background: var(--type);
 }
 .explorer-next .like {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(4px * var(--s)) calc(14px * var(--s));
-  padding: calc(8px * var(--s)) calc(16px * var(--s)) calc(6px * var(--s));
-  font-size: calc(16px * var(--s));
+  gap: calc(4px * var(--s-ui)) calc(14px * var(--s-ui));
+  padding: calc(8px * var(--s-space)) calc(16px * var(--s-space)) calc(6px * var(--s-space));
+  font-size: calc(16px * var(--s-text));
 }
 .explorer-next .like button,
 .explorer-next .kept button {
   text-decoration: underline;
-  text-underline-offset: calc(3px * var(--s));
+  text-underline-offset: calc(3px * var(--s-ui));
 }
 .explorer-next .engine {
-  margin-top: calc(16px * var(--s));
-  font-size: calc(14px * var(--s));
+  margin-top: calc(16px * var(--s-space));
+  font-size: calc(14px * var(--s-small));
   line-height: 1.35;
 }
 .explorer-next .engine .scores {
   display: flex;
-  gap: calc(14px * var(--s));
-  margin-top: calc(8px * var(--s));
+  gap: calc(14px * var(--s-ui));
+  margin-top: calc(8px * var(--s-ui));
   font-weight: 600;
 }
 .explorer-next .panel .credit {
-  margin-top: calc(12px * var(--s));
+  margin-top: calc(12px * var(--s-ui));
 }
 .explorer-next .poster-stage {
   position: absolute;
@@ -1012,46 +1091,46 @@
   max-width: 100%;
   max-height: 100%;
   height: 100%;
-  box-shadow: 0 calc(18px * var(--s)) calc(40px * var(--s)) rgb(20 22 25 / 0.16);
+  box-shadow: 0 calc(18px * var(--s-ui)) calc(40px * var(--s-ui)) rgb(20 22 25 / 0.16);
 }
 .explorer-next .poster-side .name {
   font-weight: 600;
 }
 .explorer-next .poster-side .play {
-  margin-bottom: calc(8px * var(--s));
+  margin-bottom: calc(8px * var(--s-ui));
 }
 .explorer-next .poster-songs {
-  margin: 0 0 calc(16px * var(--s)) 1.4em;
-  font-size: calc(18px * var(--s));
+  margin: 0 0 calc(16px * var(--s-space)) 1.4em;
+  font-size: calc(18px * var(--s-text));
   line-height: 1.35;
 }
 .explorer-next .poster-songs button {
   text-align: left;
 }
 .explorer-next .kept {
-  margin-top: calc(10px * var(--s));
+  margin-top: calc(10px * var(--s-ui));
 }
 .explorer-next .kept h3 {
-  margin-bottom: calc(4px * var(--s));
-  font-size: calc(14px * var(--s));
+  margin-bottom: calc(4px * var(--s-ui));
+  font-size: calc(14px * var(--s-small));
   font-weight: 700;
 }
 .explorer-next .kept ul {
   list-style: none;
 }
 .explorer-next .kept span {
-  font-size: calc(13px * var(--s));
+  font-size: calc(13px * var(--s-small));
 }
 
 .explorer-next .stands-out {
-  margin-top: calc(8px * var(--s));
-  padding-top: calc(8px * var(--s));
+  margin-top: calc(8px * var(--s-ui));
+  padding-top: calc(8px * var(--s-ui));
   border-top: 1px solid color-mix(in oklab, var(--type) 35%, transparent);
   line-height: 1.35;
 }
 .explorer-next .why {
-  margin: calc(-6px * var(--s)) 0 calc(14px * var(--s));
-  font-size: calc(15px * var(--s));
+  margin: calc(-6px * var(--s-ui)) 0 calc(14px * var(--s-ui));
+  font-size: calc(15px * var(--s-text));
   line-height: 1.35;
 }
 /* What is sounding when it is not the selected song, and where the selected song sits in a playlist. */
@@ -1059,25 +1138,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(4px * var(--s)) calc(8px * var(--s));
-  margin: calc(-4px * var(--s)) 0 calc(12px * var(--s));
-  font-size: calc(15px * var(--s));
+  gap: calc(4px * var(--s-ui)) calc(8px * var(--s-ui));
+  margin: calc(-4px * var(--s-ui)) 0 calc(12px * var(--s-ui));
+  font-size: calc(15px * var(--s-text));
   line-height: 1.35;
 }
 .explorer-next .now-playing .ring {
-  width: calc(12px * var(--s));
-  height: calc(12px * var(--s));
+  width: calc(12px * var(--s-ui));
+  height: calc(12px * var(--s-ui));
   border-color: var(--dot);
 }
 /* Which song the rings on the scales stand for. */
 .explorer-next .comparing-with {
   display: flex;
   align-items: center;
-  gap: calc(8px * var(--s));
-  margin: calc(4px * var(--s)) 0 calc(10px * var(--s));
-  padding-top: calc(10px * var(--s));
-  border-top: calc(1.5px * var(--s)) solid color-mix(in oklab, var(--type) 45%, transparent);
-  font-size: calc(15px * var(--s));
+  gap: calc(8px * var(--s-ui));
+  margin: calc(4px * var(--s-ui)) 0 calc(10px * var(--s-ui));
+  padding-top: calc(10px * var(--s-ui));
+  border-top: calc(1.5px * var(--s-ui)) solid color-mix(in oklab, var(--type) 45%, transparent);
+  font-size: calc(15px * var(--s-text));
   line-height: 1.3;
 }
 .explorer-next .comparing-with span {
@@ -1085,12 +1164,12 @@
   min-width: 0;
 }
 .explorer-next .comparing-with .ring {
-  width: calc(14px * var(--s));
-  height: calc(14px * var(--s));
+  width: calc(14px * var(--s-ui));
+  height: calc(14px * var(--s-ui));
 }
 .explorer-next .answers {
-  margin-top: calc(10px * var(--s));
-  font-size: calc(15px * var(--s));
+  margin-top: calc(10px * var(--s-ui));
+  font-size: calc(15px * var(--s-text));
   line-height: 1.35;
 }
 /* What the pointer is over in the block, and the names of the block's three directions. */
@@ -1104,14 +1183,14 @@
   left: 0;
   top: 0;
   translate: -50% -50%;
-  font-size: calc(13px * var(--s));
+  font-size: calc(13px * var(--s-small));
   font-weight: 700;
   pointer-events: none;
 }
 /* The selected song's own score, marked on a scale of the land. */
 .explorer-next .direction.value {
-  padding: 0 calc(5px * var(--s));
-  border-radius: calc(4px * var(--s));
+  padding: 0 calc(5px * var(--s-ui));
+  border-radius: calc(4px * var(--s-ui));
   background: #f3f1eb;
   color: #141619;
   font-variant-numeric: tabular-nums;
@@ -1129,7 +1208,7 @@
 .explorer-next .library.view-land .words {
   align-self: end;
   justify-self: start;
-  max-width: calc(460px * var(--s));
+  max-width: calc(460px * var(--s-text));
   pointer-events: none;
 }
 .explorer-next .land-stage {
@@ -1161,12 +1240,12 @@
   left: 0;
   top: 0;
   max-width: 14em;
-  padding: calc(2px * var(--s)) calc(7px * var(--s));
+  padding: calc(2px * var(--s-ui)) calc(7px * var(--s-ui));
   overflow: hidden;
-  border-radius: calc(4px * var(--s));
+  border-radius: calc(4px * var(--s-ui));
   background: rgb(20 22 25 / 0.82);
   color: #f3f1eb;
-  font-size: calc(14px * var(--s));
+  font-size: calc(14px * var(--s-small));
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1182,16 +1261,16 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(18px * var(--s));
-  height: calc(18px * var(--s));
-  margin: calc(-9px * var(--s));
-  border: calc(3px * var(--s)) solid var(--dot);
+  width: calc(18px * var(--s-ui));
+  height: calc(18px * var(--s-ui));
+  margin: calc(-9px * var(--s-ui));
+  border: calc(3px * var(--s-ui)) solid var(--dot);
   background: transparent;
   pointer-events: none;
 }
 .explorer-next .tag.playing-tag {
-  padding: calc(3px * var(--s)) calc(8px * var(--s));
-  font-size: calc(13px * var(--s));
+  padding: calc(3px * var(--s-ui)) calc(8px * var(--s-ui));
+  font-size: calc(13px * var(--s-small));
 }
 /* The word at either end of a direction, lighter than the direction's own name. */
 .explorer-next .direction.end {
@@ -1202,7 +1281,7 @@
 .explorer-next .stage:has(> .stage-view) {
   display: flex;
   flex-direction: column;
-  gap: calc(8px * var(--s));
+  gap: calc(8px * var(--s-ui));
 }
 .explorer-next .stage-view {
   position: relative;
@@ -1211,36 +1290,36 @@
 }
 .explorer-next .stage-foot {
   display: grid;
-  gap: calc(8px * var(--s));
+  gap: calc(8px * var(--s-ui));
 }
 .explorer-next .stage-says {
   max-width: 34em;
-  font-size: calc(16px * var(--s));
+  font-size: calc(16px * var(--s-text));
   line-height: 1.35;
 }
 .explorer-next .mood-places {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(6px * var(--s));
+  gap: calc(6px * var(--s-ui));
 }
 .explorer-next .mood-places .chip {
   display: inline-flex;
   align-items: center;
-  gap: calc(7px * var(--s));
+  gap: calc(7px * var(--s-ui));
   background: var(--ground);
 }
 .explorer-next .mood-places .chip[aria-pressed='true'] {
   background: var(--type);
 }
 .explorer-next .mood-places i {
-  width: calc(12px * var(--s));
-  height: calc(12px * var(--s));
-  border-radius: calc(3px * var(--s));
+  width: calc(12px * var(--s-ui));
+  height: calc(12px * var(--s-ui));
+  border-radius: calc(3px * var(--s-ui));
 }
 .explorer-next .tabs.detail {
   position: absolute !important;
   z-index: 6 !important;
-  top: calc(var(--pad) + calc(40px * var(--s)));
+  top: calc(var(--pad-y) + calc(40px * var(--s-space)));
   right: var(--pad);
 }
 
@@ -1250,22 +1329,22 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  gap: calc(14px * var(--s));
+  gap: calc(14px * var(--s-ui));
 }
 .explorer-next .shelf-tools {
   display: flex;
   align-items: center;
-  gap: calc(10px * var(--s));
+  gap: calc(10px * var(--s-ui));
 }
 .explorer-next .shelf-tools input {
-  width: min(100%, calc(380px * var(--s)));
-  padding: calc(12px * var(--s)) calc(20px * var(--s));
-  border: calc(1.5px * var(--s)) solid currentColor;
-  border-radius: calc(999px * var(--s));
+  width: min(100%, calc(380px * var(--s-text)));
+  padding: calc(12px * var(--s-space)) calc(20px * var(--s-space));
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
+  border-radius: calc(999px * var(--s-text));
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: calc(17px * var(--s));
+  font-size: calc(17px * var(--s-text));
 }
 .explorer-next .shelf-tools input::placeholder {
   color: inherit;
@@ -1274,9 +1353,9 @@
 .explorer-next .shelf {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(8, minmax(calc(64px * var(--s)), 1fr));
+  grid-template-columns: repeat(8, minmax(calc(64px * var(--s-ui)), 1fr));
   align-items: start;
-  gap: 0 calc(6px * var(--s));
+  gap: 0 calc(6px * var(--s-ui));
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
@@ -1289,39 +1368,39 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(6px * var(--s));
-  min-height: calc(62px * var(--s));
-  padding-bottom: calc(8px * var(--s));
+  gap: calc(6px * var(--s-ui));
+  min-height: calc(62px * var(--s-ui));
+  padding-bottom: calc(8px * var(--s-ui));
   background: var(--ground);
-  font-size: calc(14px * var(--s));
+  font-size: calc(14px * var(--s-small));
   font-weight: 600;
   line-height: 1.1;
   text-align: center;
 }
 .explorer-next .shelf h3 i {
-  width: calc(14px * var(--s));
-  height: calc(14px * var(--s));
-  border-radius: calc(3px * var(--s));
+  width: calc(14px * var(--s-ui));
+  height: calc(14px * var(--s-ui));
+  border-radius: calc(3px * var(--s-ui));
 }
 .explorer-next .shelf ul {
   list-style: none;
 }
 .explorer-next .shelf li {
   content-visibility: auto;
-  contain-intrinsic-size: auto calc(132px * var(--s));
+  contain-intrinsic-size: auto calc(132px * var(--s-text));
 }
 .explorer-next .shelf-stone {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(4px * var(--s));
+  gap: calc(4px * var(--s-ui));
   width: 100%;
-  padding: calc(6px * var(--s)) calc(2px * var(--s)) calc(14px * var(--s));
-  border-radius: calc(8px * var(--s));
+  padding: calc(6px * var(--s-ui)) calc(2px * var(--s-ui)) calc(14px * var(--s-ui));
+  border-radius: calc(8px * var(--s-ui));
 }
 .explorer-next .shelf-stone .glyph {
-  width: clamp(calc(54px * var(--s)), 5.4vw, calc(78px * var(--s)));
-  height: clamp(calc(54px * var(--s)), 5.4vw, calc(78px * var(--s)));
+  width: clamp(calc(54px * var(--s-ui)), 5.4vw, calc(78px * var(--s-ui)));
+  height: clamp(calc(54px * var(--s-ui)), 5.4vw, calc(78px * var(--s-ui)));
 }
 /* A long name is cut at two lines. The whole name is in the song's panel once it is picked. */
 .explorer-next .shelf-stone .name {
@@ -1329,7 +1408,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: clamp(calc(14px * var(--s)), 1.2vw, calc(17px * var(--s)));
+  font-size: clamp(calc(14px * var(--s-text)), 1.2vw, calc(17px * var(--s-text)));
   line-height: 1.05;
   text-align: center;
   overflow-wrap: anywhere;
@@ -1337,23 +1416,23 @@
 .explorer-next .shelf-stone .scores {
   display: flex;
   flex-direction: column;
-  margin-top: calc(4px * var(--s));
-  font-size: calc(12px * var(--s));
+  margin-top: calc(4px * var(--s-ui));
+  font-size: calc(12px * var(--s-small));
   line-height: 1.3;
 }
 .explorer-next .shelf-stone[aria-pressed='true'] {
   background: #ffffff;
-  box-shadow: inset 0 0 0 calc(1.5px * var(--s)) currentColor;
+  box-shadow: inset 0 0 0 calc(1.5px * var(--s-ui)) currentColor;
 }
 /* The stone that is sounding wears the ring, as it does in every view. */
 .explorer-next .shelf-stone.sounding::after {
   content: '';
   position: absolute;
-  top: calc(6px * var(--s));
-  left: calc(6px * var(--s));
-  width: calc(16px * var(--s));
-  height: calc(16px * var(--s));
-  border: calc(2.5px * var(--s)) solid var(--dot);
+  top: calc(6px * var(--s-ui));
+  left: calc(6px * var(--s-ui));
+  width: calc(16px * var(--s-ui));
+  height: calc(16px * var(--s-ui));
+  border: calc(2.5px * var(--s-ui)) solid var(--dot);
   border-radius: 50%;
   animation: explorer-sounding 1.5s ease-out infinite;
 }
@@ -1364,10 +1443,10 @@
 .explorer-next .shelf-stone[aria-pressed='true']::before {
   content: '';
   position: absolute;
-  top: calc(8px * var(--s));
-  left: calc(8px * var(--s));
-  width: calc(12px * var(--s));
-  height: calc(12px * var(--s));
+  top: calc(8px * var(--s-ui));
+  left: calc(8px * var(--s-ui));
+  width: calc(12px * var(--s-ui));
+  height: calc(12px * var(--s-ui));
   border-radius: 50%;
   background: var(--dot);
 }
@@ -1375,9 +1454,9 @@
 .explorer-next .shelf-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(96px * var(--s)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(96px * var(--s-ui)), 1fr));
   align-content: start;
-  gap: 0 calc(6px * var(--s));
+  gap: 0 calc(6px * var(--s-ui));
   min-height: 0;
   overflow-y: auto;
   list-style: none;
@@ -1386,24 +1465,24 @@
 }
 .explorer-next .mood-chips {
   display: flex;
-  gap: calc(6px * var(--s));
+  gap: calc(6px * var(--s-ui));
   overflow-x: auto;
-  padding-bottom: calc(4px * var(--s));
+  padding-bottom: calc(4px * var(--s-ui));
   scrollbar-width: none;
 }
 .explorer-next .mood-chips .chip {
   display: inline-flex;
   align-items: center;
-  gap: calc(7px * var(--s));
+  gap: calc(7px * var(--s-ui));
 }
 .explorer-next .mood-chips .chip[aria-selected='true'] {
   background: var(--type);
   color: var(--ground);
 }
 .explorer-next .mood-chips i {
-  width: calc(12px * var(--s));
-  height: calc(12px * var(--s));
-  border-radius: calc(3px * var(--s));
+  width: calc(12px * var(--s-ui));
+  height: calc(12px * var(--s-ui));
+  border-radius: calc(3px * var(--s-ui));
 }
 
 /* The shelf's filters: moods, a range for each quality, and how deep in its mood. */
@@ -1411,37 +1490,37 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(8px * var(--s)) calc(18px * var(--s));
-  padding: calc(12px * var(--s)) calc(14px * var(--s));
-  border: calc(1.5px * var(--s)) solid currentColor;
-  border-radius: calc(12px * var(--s));
-  font-size: calc(14px * var(--s));
+  gap: calc(8px * var(--s-space)) calc(18px * var(--s-space));
+  padding: calc(12px * var(--s-ui)) calc(14px * var(--s-ui));
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
+  border-radius: calc(12px * var(--s-ui));
+  font-size: calc(14px * var(--s-small));
 }
 .explorer-next .filter-moods {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(6px * var(--s));
+  gap: calc(6px * var(--s-ui));
   width: 100%;
 }
 .explorer-next .filter-moods .chip {
   display: inline-flex;
   align-items: center;
-  gap: calc(7px * var(--s));
+  gap: calc(7px * var(--s-ui));
 }
 .explorer-next .filter-moods i {
-  width: calc(12px * var(--s));
-  height: calc(12px * var(--s));
-  border-radius: calc(3px * var(--s));
+  width: calc(12px * var(--s-ui));
+  height: calc(12px * var(--s-ui));
+  border-radius: calc(3px * var(--s-ui));
 }
 .explorer-next .filter-range {
   display: inline-flex;
   align-items: center;
-  gap: calc(6px * var(--s));
+  gap: calc(6px * var(--s-ui));
 }
 .explorer-next .filters select {
-  padding: calc(3px * var(--s)) calc(6px * var(--s));
-  border: calc(1.5px * var(--s)) solid currentColor;
-  border-radius: calc(8px * var(--s));
+  padding: calc(3px * var(--s-ui)) calc(6px * var(--s-ui));
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
+  border-radius: calc(8px * var(--s-ui));
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1476,7 +1555,7 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  gap: calc(10px * var(--s));
+  gap: calc(10px * var(--s-ui));
   min-height: 0;
   /* On a short window the chart keeps a usable size and the view scrolls. */
   overflow-y: auto;
@@ -1487,27 +1566,27 @@
   flex: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: calc(8px * var(--s));
+  gap: calc(8px * var(--s-ui));
 }
 /* The sentence that says what is matched, and to which song. Its middle is a control. */
 .explorer-next .links-ask {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(6px * var(--s)) calc(10px * var(--s));
-  font-size: clamp(calc(20px * var(--s)), 2.1vw, calc(34px * var(--s)));
+  gap: calc(6px * var(--s-ui)) calc(10px * var(--s-ui));
+  font-size: clamp(calc(20px * var(--s-text)), 2.1vw, calc(34px * var(--s-text)));
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 .explorer-next .links-ask .tabs {
   letter-spacing: 0;
-  font-size: calc(15px * var(--s));
+  font-size: calc(15px * var(--s-text));
 }
 .explorer-next .reference-name {
   display: inline-flex;
   align-items: center;
-  gap: calc(8px * var(--s));
+  gap: calc(8px * var(--s-ui));
 }
 .explorer-next .reference-name .ring {
   width: 0.55em;
@@ -1517,26 +1596,26 @@
 .explorer-next .strip {
   display: flex;
   align-items: center;
-  gap: calc(10px * var(--s));
+  gap: calc(10px * var(--s-ui));
   max-width: 62em;
-  font-size: calc(13px * var(--s));
+  font-size: calc(13px * var(--s-small));
   font-weight: 600;
 }
 .explorer-next .strip svg {
   flex: 1 1 auto;
   min-width: 0;
-  height: calc(22px * var(--s));
+  height: calc(22px * var(--s-ui));
 }
 .explorer-next .links-say {
   max-width: 52em;
-  font-size: calc(16px * var(--s));
+  font-size: calc(16px * var(--s-text));
   line-height: 1.35;
 }
 .explorer-next .links-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(8px * var(--s)) calc(18px * var(--s));
+  gap: calc(8px * var(--s-space)) calc(18px * var(--s-space));
 }
 /* The matches, by name, on paper: every mood's colour reads on it, the ground's own included. */
 .explorer-next .match-side {
@@ -1551,10 +1630,10 @@
   flex: none;
   display: flex;
   flex-wrap: wrap;
-  gap: calc(4px * var(--s)) calc(14px * var(--s));
-  padding: calc(10px * var(--s)) calc(14px * var(--s));
+  gap: calc(4px * var(--s-ui)) calc(14px * var(--s-ui));
+  padding: calc(10px * var(--s-ui)) calc(14px * var(--s-ui));
   list-style: none;
-  font-size: calc(14px * var(--s));
+  font-size: calc(14px * var(--s-small));
   font-weight: 600;
 }
 .explorer-next .mood-key i,
@@ -1572,9 +1651,9 @@
   flex: 1 1 auto;
   display: grid;
   /* The chart is as wide as it is tall, and the list has the rest. */
-  grid-template-columns: auto minmax(calc(250px * var(--s)), 1fr);
-  gap: calc(18px * var(--s));
-  min-height: calc(320px * var(--s));
+  grid-template-columns: auto minmax(calc(250px * var(--s-text)), 1fr);
+  gap: calc(18px * var(--s-space));
+  min-height: calc(320px * var(--s-text));
 }
 /* The block of matching songs is on the same paper as the chart, so that every mood's colour
    reads on it. Its marks take their colours from the paper too. */
@@ -1587,7 +1666,7 @@
   height: 100%;
   aspect-ratio: 1;
   max-width: 44vw;
-  min-height: calc(220px * var(--s));
+  min-height: calc(220px * var(--s-text));
 }
 /* The chart is a square, as large as fits the room it is given, whichever way that room is longer. */
 .explorer-next .links-cell {
@@ -1597,14 +1676,14 @@
   height: 100%;
   aspect-ratio: 1;
   max-width: 44vw;
-  min-height: calc(220px * var(--s));
+  min-height: calc(220px * var(--s-text));
 }
 .explorer-next .links-map {
   position: relative;
   width: min(100cqw, 100cqh);
   height: min(100cqw, 100cqh);
   /* Room for the numbers along each axis, and outside them the names of the two scales. */
-  padding: 0 0 calc(44px * var(--s)) calc(52px * var(--s));
+  padding: 0 0 calc(44px * var(--s-space)) calc(52px * var(--s-space));
 }
 /* The chart itself. The numbers hang off its left and lower edges. */
 .explorer-next .plot-box {
@@ -1624,8 +1703,8 @@
   user-select: none;
 }
 .explorer-next .plot:focus-visible {
-  outline: calc(3px * var(--s)) solid var(--type);
-  outline-offset: calc(3px * var(--s));
+  outline: calc(3px * var(--s-ui)) solid var(--type);
+  outline-offset: calc(3px * var(--s-ui));
 }
 .explorer-next .plot svg {
   position: absolute;
@@ -1637,51 +1716,51 @@
 /* A match is a button in its mood's colour. Several that would overlap are one button with a count. */
 .explorer-next .match {
   position: absolute;
-  width: calc(16px * var(--s));
-  height: calc(16px * var(--s));
-  margin: calc(-8px * var(--s));
-  border: calc(1.5px * var(--s)) solid currentColor;
+  width: calc(16px * var(--s-ui));
+  height: calc(16px * var(--s-ui));
+  margin: calc(-8px * var(--s-ui));
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
   border-radius: 50%;
   color: inherit;
-  font-size: calc(11px * var(--s));
+  font-size: calc(11px * var(--s-small));
   font-weight: 800;
   line-height: 1;
 }
 /* Several songs in one place are a count, in ink, and not a song's colour. */
 .explorer-next .match.several {
-  width: calc(26px * var(--s));
-  height: calc(26px * var(--s));
-  margin: calc(-13px * var(--s));
+  width: calc(26px * var(--s-ui));
+  height: calc(26px * var(--s-ui));
+  margin: calc(-13px * var(--s-ui));
   background: #141619 !important;
   color: #f3f1eb;
-  font-size: calc(13px * var(--s));
+  font-size: calc(13px * var(--s-small));
 }
 .explorer-next .match.pointed,
 .explorer-next .match:focus-visible {
   box-shadow:
-    0 0 0 calc(2px * var(--s)) #f3f1eb,
-    0 0 0 calc(4.5px * var(--s)) #141619;
+    0 0 0 calc(2px * var(--s-ui)) #f3f1eb,
+    0 0 0 calc(4.5px * var(--s-ui)) #141619;
   z-index: 2;
 }
 /* The selected song has the orange dot, here as everywhere. */
 .explorer-next .match.selected {
-  width: calc(20px * var(--s));
-  height: calc(20px * var(--s));
-  margin: calc(-10px * var(--s));
+  width: calc(20px * var(--s-ui));
+  height: calc(20px * var(--s-ui));
+  margin: calc(-10px * var(--s-ui));
   background: var(--dot) !important;
   z-index: 3;
 }
 /* Selected, and in one place with others: the count, on the orange. */
 .explorer-next .match.several.selected {
-  width: calc(26px * var(--s));
-  height: calc(26px * var(--s));
-  margin: calc(-13px * var(--s));
+  width: calc(26px * var(--s-ui));
+  height: calc(26px * var(--s-ui));
+  margin: calc(-13px * var(--s-ui));
   color: #141619;
 }
 /* The song the others are matched to wears a ring, as it does on the panel's scales. */
 .explorer-next .match.is-reference {
-  outline: calc(2.5px * var(--s)) solid #141619;
-  outline-offset: calc(4px * var(--s));
+  outline: calc(2.5px * var(--s-ui)) solid #141619;
+  outline-offset: calc(4px * var(--s-ui));
   z-index: 3;
 }
 .explorer-next .match.sounding {
@@ -1692,10 +1771,10 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(30px * var(--s));
-  height: calc(30px * var(--s));
-  margin: calc(-15px * var(--s));
-  border: calc(2.5px * var(--s)) solid var(--type);
+  width: calc(30px * var(--s-ui));
+  height: calc(30px * var(--s-ui));
+  margin: calc(-15px * var(--s-ui));
+  border: calc(2.5px * var(--s-ui)) solid var(--type);
   border-radius: 50%;
   background: transparent;
   pointer-events: none;
@@ -1703,11 +1782,11 @@
 .explorer-next .chart-name {
   position: absolute;
   --level: -50%;
-  translate: calc(18px * var(--s)) var(--level);
-  padding: calc(2px * var(--s)) calc(6px * var(--s));
+  translate: calc(18px * var(--s-space)) var(--level);
+  padding: calc(2px * var(--s-ui)) calc(6px * var(--s-ui));
   overflow: hidden;
   background: #f3f1eb;
-  font-size: calc(15px * var(--s));
+  font-size: calc(15px * var(--s-text));
   font-weight: 600;
   line-height: 1.1;
   text-overflow: ellipsis;
@@ -1715,7 +1794,7 @@
   pointer-events: none;
 }
 .explorer-next .chart-name.left {
-  translate: calc(-100% - calc(18px * var(--s))) var(--level);
+  translate: calc(-100% - calc(18px * var(--s-ui))) var(--level);
 }
 /* Two names that would land on each other: one above its dot's level, one below. */
 .explorer-next .chart-name.up {
@@ -1726,22 +1805,22 @@
 }
 .explorer-next .tick {
   position: absolute;
-  font-size: calc(12px * var(--s));
+  font-size: calc(12px * var(--s-small));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .explorer-next .tick.across {
-  top: calc(100% + calc(5px * var(--s)));
+  top: calc(100% + calc(5px * var(--s-ui)));
   translate: -50% 0;
 }
 .explorer-next .tick.upward {
-  right: calc(100% + calc(6px * var(--s)));
+  right: calc(100% + calc(6px * var(--s-ui)));
   translate: 0 -50%;
 }
 /* The names of the two scales the chart is drawn on. */
 .explorer-next .axis {
   position: absolute;
-  font-size: calc(14px * var(--s));
+  font-size: calc(14px * var(--s-small));
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1751,7 +1830,7 @@
   translate: -50% 0;
 }
 .explorer-next .axis.upward {
-  left: calc(11px * var(--s));
+  left: calc(11px * var(--s-ui));
   top: 45%;
   translate: -50% -50%;
   rotate: -90deg;
@@ -1759,7 +1838,7 @@
 .explorer-next .zoom {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(6px * var(--s));
+  gap: calc(6px * var(--s-ui));
 }
 .explorer-next .zoom .chip:disabled {
   opacity: 0.4;
@@ -1776,9 +1855,9 @@
 .explorer-next .match-list li {
   display: flex;
   align-items: center;
-  gap: calc(8px * var(--s));
-  padding: 0 calc(14px * var(--s));
-  border-top: calc(1.5px * var(--s)) solid color-mix(in oklab, #141619 30%, transparent);
+  gap: calc(8px * var(--s-ui));
+  padding: 0 calc(14px * var(--s-ui));
+  border-top: calc(1.5px * var(--s-ui)) solid color-mix(in oklab, #141619 30%, transparent);
 }
 .explorer-next .match-list li.pointed {
   background: color-mix(in oklab, #141619 8%, transparent);
@@ -1788,28 +1867,28 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
-  column-gap: calc(8px * var(--s));
+  column-gap: calc(8px * var(--s-ui));
   min-width: 0;
-  padding: calc(8px * var(--s)) 0;
-  font-size: calc(16px * var(--s));
+  padding: calc(8px * var(--s-ui)) 0;
+  font-size: calc(16px * var(--s-text));
   line-height: 1.2;
   text-align: left;
 }
 .explorer-next .match-row .ring {
-  width: calc(13px * var(--s));
-  height: calc(13px * var(--s));
+  width: calc(13px * var(--s-ui));
+  height: calc(13px * var(--s-ui));
   border-color: #141619;
 }
 .explorer-next .match-scores {
   grid-column: 2;
-  font-size: calc(13px * var(--s));
+  font-size: calc(13px * var(--s-small));
   opacity: 0.85;
 }
 .explorer-next .match-list li.selected .match-row {
   font-weight: 600;
 }
 .explorer-next .match-list li.selected {
-  box-shadow: inset calc(5px * var(--s)) 0 0 var(--dot);
+  box-shadow: inset calc(5px * var(--s-ui)) 0 0 var(--dot);
 }
 .explorer-next .play-row {
   flex: none;
@@ -1831,8 +1910,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(6px * var(--s)) calc(18px * var(--s));
-  font-size: calc(15px * var(--s));
+  gap: calc(6px * var(--s-space)) calc(18px * var(--s-space));
+  font-size: calc(15px * var(--s-text));
 }
 .explorer-next .links-foot .dot {
   position: static;
@@ -1845,30 +1924,30 @@
 .explorer-next .against-reference {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 calc(14px * var(--s));
+  gap: 0 calc(14px * var(--s-ui));
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 .explorer-next .against-reference .ring {
   width: 0.7em;
   height: 0.7em;
-  border-width: calc(1.5px * var(--s));
+  border-width: calc(1.5px * var(--s-ui));
 }
 .explorer-next .foot-keys {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(6px * var(--s));
+  gap: calc(6px * var(--s-ui));
 }
 .explorer-next .show-all {
   flex: none;
   align-self: start;
-  margin: calc(10px * var(--s)) calc(14px * var(--s)) 0;
+  margin: calc(10px * var(--s-ui)) calc(14px * var(--s-ui)) 0;
 }
 /* What "about the same" is, once, where the matches are. */
 .explorer-next .match-note {
   flex: none;
-  padding: calc(8px * var(--s)) calc(14px * var(--s)) calc(10px * var(--s));
-  font-size: calc(12.5px * var(--s));
+  padding: calc(8px * var(--s-ui)) calc(14px * var(--s-ui)) calc(10px * var(--s-ui));
+  font-size: calc(12.5px * var(--s-small));
   opacity: 0.8;
 }
 /* With less room the list goes below the chart, and the whole view scrolls. */
@@ -1918,46 +1997,46 @@
 .explorer-next .choosing {
   display: flex;
   flex-direction: column;
-  gap: clamp(calc(10px * var(--s)), 1.8vh, calc(20px * var(--s)));
+  gap: clamp(calc(10px * var(--s-space)), 1.8vh, calc(20px * var(--s-space)));
   overflow-y: auto;
 }
 .explorer-next .choosing .hero {
-  font-size: clamp(calc(44px * var(--s)), 8.4vw, calc(132px * var(--s)));
+  font-size: clamp(calc(44px * var(--s-display)), 8.4vw, calc(132px * var(--s-display)));
   white-space: normal;
   text-wrap: balance;
 }
 .explorer-next .mood-rows {
   display: grid;
-  gap: clamp(calc(10px * var(--s)), 1.8vh, calc(22px * var(--s)));
+  gap: clamp(calc(10px * var(--s-space)), 1.8vh, calc(22px * var(--s-space)));
 }
 .explorer-next .mood-row {
   min-width: 0;
   border: 0;
 }
 .explorer-next .mood-row legend {
-  margin-bottom: calc(8px * var(--s));
-  font-size: calc(20px * var(--s));
+  margin-bottom: calc(8px * var(--s-ui));
+  font-size: calc(20px * var(--s-text));
   font-weight: 700;
 }
 .explorer-next .tiles {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: calc(8px * var(--s));
+  gap: calc(8px * var(--s-ui));
 }
 .explorer-next .mood-tile {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-start;
-  gap: calc(16px * var(--s));
-  min-height: clamp(calc(78px * var(--s)), 13vh, calc(150px * var(--s)));
-  padding: calc(14px * var(--s));
-  border-radius: calc(10px * var(--s));
-  font-size: calc(14px * var(--s));
+  gap: calc(16px * var(--s-space));
+  min-height: clamp(calc(78px * var(--s-text)), 13vh, calc(150px * var(--s-text)));
+  padding: calc(14px * var(--s-ui));
+  border-radius: calc(10px * var(--s-ui));
+  font-size: calc(14px * var(--s-small));
   text-align: left;
 }
 .explorer-next .mood-tile b {
-  font-size: clamp(calc(15px * var(--s)), 1.5vw, calc(22px * var(--s)));
+  font-size: clamp(calc(15px * var(--s-text)), 1.5vw, calc(22px * var(--s-text)));
   line-height: 1;
 }
 /* Eight tiles need a wide screen. Below that they stand four to a row, so no mood's name is broken. */
@@ -1966,29 +2045,29 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .explorer-next .mood-tile {
-    min-height: clamp(calc(50px * var(--s)), 6.4vh, calc(110px * var(--s)));
-    gap: calc(6px * var(--s));
-    padding: calc(10px * var(--s)) calc(12px * var(--s));
+    min-height: clamp(calc(50px * var(--s-ui)), 6.4vh, calc(110px * var(--s-ui)));
+    gap: calc(6px * var(--s-ui));
+    padding: calc(10px * var(--s-ui)) calc(12px * var(--s-ui));
   }
 }
 .explorer-next .mood-tile[aria-pressed='true'] {
   box-shadow:
-    0 0 0 calc(4px * var(--s)) var(--ground),
-    0 0 0 calc(7px * var(--s)) var(--type);
+    0 0 0 calc(4px * var(--s-ui)) var(--ground),
+    0 0 0 calc(7px * var(--s-ui)) var(--type);
 }
 .explorer-next .choose-foot {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: calc(16px * var(--s));
+  gap: calc(16px * var(--s-space));
   margin-top: auto;
-  padding-bottom: calc(26px * var(--s));
+  padding-bottom: calc(26px * var(--s-space));
 }
 /* What will be made, said back before the button is pressed. */
 .explorer-next .summary {
   max-width: 26em;
   margin-left: auto;
-  font-size: calc(18px * var(--s));
+  font-size: calc(18px * var(--s-text));
   line-height: 1.35;
   text-align: right;
 }
@@ -1996,15 +2075,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(8px * var(--s));
+  gap: calc(8px * var(--s-ui));
 }
 .explorer-next .choices .by {
-  margin-left: calc(6px * var(--s));
+  margin-left: calc(6px * var(--s-ui));
 }
 
 /* Step 5, a playlist that is playing. */
 .explorer-next .playlist {
-  grid-template-columns: minmax(0, 1fr) clamp(calc(300px * var(--s)), 31vw, calc(420px * var(--s)));
+  grid-template-columns: minmax(0, 1fr) clamp(
+      calc(300px * var(--s-text)),
+      31vw,
+      calc(420px * var(--s-text))
+    );
   grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 .explorer-next .playlist .hero {
@@ -2012,7 +2095,7 @@
   /* As large as the step's other headings, or smaller when the name is long: a name is sized to
      fit the column beside the song list, whatever it has been called. */
   font-size: min(
-    clamp(calc(46px * var(--s)), min(9.6vw, 15vh), calc(150px * var(--s))),
+    clamp(calc(46px * var(--s-display)), min(9.6vw, 15vh), calc(150px * var(--s-display))),
     calc(118vw / var(--letters, 12))
   );
   font-weight: 600;
@@ -2030,7 +2113,7 @@
   grid-column: 1;
   grid-row: 2 / 4;
   z-index: 0;
-  min-height: calc(140px * var(--s));
+  min-height: calc(140px * var(--s-text));
 }
 /* The vein stands to the right of the words at the top left, as on the board. */
 .explorer-next .playlist .view .stage:not(.row-stage) {
@@ -2041,7 +2124,7 @@
   position: absolute;
   /* Taken out of its place in the grid, so it is measured against the whole step and not one cell. */
   grid-area: auto;
-  inset: 0 0 var(--bar) calc(-1 * clamp(calc(300px * var(--s)), 31vw, calc(420px * var(--s))));
+  inset: 0 0 var(--bar) calc(-1 * clamp(calc(300px * var(--s-ui)), 31vw, calc(420px * var(--s-ui))));
 }
 .explorer-next .playlist.on-land .view .stage {
   left: 0;
@@ -2055,7 +2138,7 @@
   pointer-events: auto;
 }
 .explorer-next .playlist.on-land .log {
-  padding-inline: calc(10px * var(--s));
+  padding-inline: calc(10px * var(--s-ui));
   background: color-mix(in oklab, var(--ground) 80%, transparent);
 }
 /* With a narrower column there is no room beside the words, so the picture goes below them. */
@@ -2071,7 +2154,7 @@
   grid-column: 2;
   grid-row: 1 / 4;
   min-height: 0;
-  padding-top: calc(34px * var(--s));
+  padding-top: calc(34px * var(--s-space));
   overflow-y: auto;
   list-style: none;
   scrollbar-width: thin;
@@ -2080,9 +2163,9 @@
 .explorer-next .log li {
   display: flex;
   align-items: flex-start;
-  gap: calc(6px * var(--s));
-  padding: calc(9px * var(--s)) 0;
-  border-top: calc(1.5px * var(--s)) solid color-mix(in oklab, var(--type) 45%, transparent);
+  gap: calc(6px * var(--s-ui));
+  padding: calc(9px * var(--s-ui)) 0;
+  border-top: calc(1.5px * var(--s-ui)) solid color-mix(in oklab, var(--type) 45%, transparent);
 }
 .explorer-next .log li.ahead .log-song {
   opacity: 0.5;
@@ -2090,7 +2173,7 @@
 .explorer-next .log-song {
   flex: 1;
   display: flex;
-  gap: calc(14px * var(--s));
+  gap: calc(14px * var(--s-ui));
   min-width: 0;
   text-align: left;
 }
@@ -2099,36 +2182,36 @@
   overflow-wrap: break-word;
 }
 .explorer-next .place {
-  font-size: calc(17px * var(--s));
+  font-size: calc(17px * var(--s-text));
   font-variant-numeric: tabular-nums;
 }
 .explorer-next .log-song b {
   display: block;
-  font-size: calc(19px * var(--s));
+  font-size: calc(19px * var(--s-text));
   line-height: 1.1;
 }
 .explorer-next .log-song small {
   display: block;
-  margin-top: calc(3px * var(--s));
-  font-size: calc(15px * var(--s));
+  margin-top: calc(3px * var(--s-ui));
+  font-size: calc(15px * var(--s-text));
   line-height: 1.3;
 }
 .explorer-next [aria-current='true'] .place::after {
   content: '';
   display: block;
-  width: calc(10px * var(--s));
-  height: calc(10px * var(--s));
-  margin: calc(6px * var(--s)) auto 0;
+  width: calc(10px * var(--s-ui));
+  height: calc(10px * var(--s-ui));
+  margin: calc(6px * var(--s-ui)) auto 0;
   border-radius: 50%;
   background: var(--dot);
-  box-shadow: 0 0 0 calc(2.5px * var(--s)) #f3f1eb;
+  box-shadow: 0 0 0 calc(2.5px * var(--s-ui)) #f3f1eb;
 }
 .explorer-next .log-tools {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: calc(4px * var(--s));
-  max-width: calc(104px * var(--s));
+  gap: calc(4px * var(--s-ui));
+  max-width: calc(104px * var(--s-ui));
 }
 .explorer-next .mini:disabled {
   opacity: 0.35;
@@ -2137,34 +2220,34 @@
   grid-column: 1;
   display: flex;
   align-items: center;
-  gap: calc(10px * var(--s));
+  gap: calc(10px * var(--s-ui));
 }
 .explorer-next .rename input {
   flex: 1;
   min-width: 0;
-  padding: calc(6px * var(--s)) calc(12px * var(--s));
-  border: calc(1.5px * var(--s)) solid currentColor;
-  border-radius: calc(12px * var(--s));
+  padding: calc(6px * var(--s-ui)) calc(12px * var(--s-ui));
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
+  border-radius: calc(12px * var(--s-ui));
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: clamp(calc(30px * var(--s)), 5vw, calc(72px * var(--s)));
+  font-size: clamp(calc(30px * var(--s-display)), 5vw, calc(72px * var(--s-display)));
   font-weight: 600;
   letter-spacing: -0.04em;
 }
 .explorer-next .keep-links {
   display: flex;
-  gap: calc(14px * var(--s));
+  gap: calc(14px * var(--s-ui));
 }
 .explorer-next .text:disabled {
   opacity: 0.4;
   text-decoration: none;
 }
 .explorer-next .mini {
-  padding: calc(3px * var(--s)) calc(7px * var(--s));
-  border: calc(1.5px * var(--s)) solid currentColor;
-  border-radius: calc(999px * var(--s));
-  font-size: calc(12px * var(--s));
+  padding: calc(3px * var(--s-ui)) calc(7px * var(--s-ui));
+  border: calc(1.5px * var(--s-ui)) solid currentColor;
+  border-radius: calc(999px * var(--s-text));
+  font-size: calc(12px * var(--s-small));
   font-weight: 600;
 }
 .explorer-next .mini[aria-pressed='true'] {
@@ -2178,14 +2261,14 @@
   min-width: 0;
 }
 .explorer-next .at-now .name {
-  margin-top: calc(4px * var(--s));
-  font-size: clamp(calc(36px * var(--s)), min(5.6vw, 9vh), calc(96px * var(--s)));
+  margin-top: calc(4px * var(--s-ui));
+  font-size: clamp(calc(36px * var(--s-display)), min(5.6vw, 9vh), calc(96px * var(--s-display)));
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 /* What comes next, and what to listen for in it. */
 .explorer-next .at-now .name + .by {
-  margin-top: calc(8px * var(--s));
+  margin-top: calc(8px * var(--s-ui));
   max-width: 30em;
   white-space: normal;
 }
@@ -2196,26 +2279,26 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: calc(8px * var(--s));
-  padding-bottom: calc(26px * var(--s));
+  gap: calc(8px * var(--s-ui));
+  padding-bottom: calc(26px * var(--s-space));
 }
 .explorer-next .keep-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: calc(8px * var(--s));
+  gap: calc(8px * var(--s-ui));
 }
 .explorer-next .keep .play {
-  min-height: calc(48px * var(--s));
-  padding: 0 calc(20px * var(--s));
-  font-size: calc(16px * var(--s));
+  min-height: calc(48px * var(--s-ui));
+  padding: 0 calc(20px * var(--s-space));
+  font-size: calc(16px * var(--s-text));
 }
 .explorer-next .row-line {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(18px * var(--s));
-  height: calc(64px * var(--s));
+  bottom: calc(18px * var(--s-space));
+  height: calc(64px * var(--s-ui));
   list-style: none;
 }
 /* The line the positions stand on, bowed like the edge of a turning table. */
@@ -2226,7 +2309,7 @@
   right: 4%;
   top: 30%;
   height: 46%;
-  border-top: calc(1.5px * var(--s)) solid currentColor;
+  border-top: calc(1.5px * var(--s-ui)) solid currentColor;
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
   opacity: 0.6;
 }
@@ -2235,7 +2318,7 @@
   translate: -50% 0;
 }
 .explorer-next .row-line button {
-  padding: calc(4px * var(--s)) calc(8px * var(--s));
+  padding: calc(4px * var(--s-ui)) calc(8px * var(--s-ui));
 }
 .explorer-next h1:focus {
   outline: none;
@@ -2243,14 +2326,14 @@
 
 /* About and credits. */
 .explorer-next .about {
-  width: min(calc(680px * var(--s)), calc(100vw - calc(32px * var(--s))));
-  max-height: min(84vh, calc(900px * var(--s)));
+  width: min(calc(680px * var(--s-text)), calc(100vw - calc(32px * var(--s-text))));
+  max-height: min(84vh, calc(900px * var(--s-text)));
   margin: auto;
-  padding: calc(24px * var(--s)) calc(26px * var(--s));
-  border: calc(1.5px * var(--s)) solid #141619;
+  padding: calc(24px * var(--s-space)) calc(26px * var(--s-space));
+  border: calc(1.5px * var(--s-ui)) solid #141619;
   background: #f3f1eb;
   color: #141619;
-  font-size: calc(16px * var(--s));
+  font-size: calc(16px * var(--s-text));
   line-height: 1.45;
   white-space: normal;
 }
@@ -2261,27 +2344,27 @@
   float: right;
 }
 .explorer-next .about h2 {
-  margin-bottom: calc(12px * var(--s));
-  font-size: calc(34px * var(--s));
+  margin-bottom: calc(12px * var(--s-ui));
+  font-size: calc(34px * var(--s-text));
   letter-spacing: -0.04em;
 }
 .explorer-next .about h3 {
-  margin: calc(18px * var(--s)) 0 calc(6px * var(--s));
-  font-size: calc(19px * var(--s));
+  margin: calc(18px * var(--s-space)) 0 calc(6px * var(--s-space));
+  font-size: calc(19px * var(--s-text));
   letter-spacing: -0.02em;
 }
 .explorer-next .about p {
-  margin-bottom: calc(10px * var(--s));
+  margin-bottom: calc(10px * var(--s-ui));
 }
 .explorer-next .credits {
-  margin-top: calc(16px * var(--s));
+  margin-top: calc(16px * var(--s-space));
   list-style: none;
 }
 .explorer-next .credits li {
-  padding: calc(7px * var(--s)) 0;
+  padding: calc(7px * var(--s-ui)) 0;
   border-top: 1px solid rgb(20 22 25 / 0.25);
   content-visibility: auto;
-  contain-intrinsic-size: auto calc(48px * var(--s));
+  contain-intrinsic-size: auto calc(48px * var(--s-ui));
 }
 .explorer-next .credits .credit {
   margin: 0;
@@ -2289,6 +2372,9 @@
 
 /* A narrow screen: the same parts, in one column. */
 @media (max-width: 760px) {
+  .explorer-next {
+    --pad-y: 16px;
+  }
   .explorer-next .one-song,
   .explorer-next .lesson {
     grid-template-columns: 1fr;
@@ -2300,7 +2386,7 @@
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    padding-bottom: calc(64px * var(--s));
+    padding-bottom: calc(64px * var(--s-space));
   }
   .explorer-next .one-song > * {
     flex: none;
@@ -2312,7 +2398,7 @@
     order: 2;
     width: 100% !important;
     height: 24vh !important;
-    min-height: calc(150px * var(--s));
+    min-height: calc(150px * var(--s-text));
   }
   .explorer-next .one-song .hero {
     order: 1;
@@ -2325,25 +2411,25 @@
   }
   .explorer-next .one-song .scales-of {
     order: 4;
-    margin-top: calc(12px * var(--s));
-    font-size: calc(17px * var(--s));
+    margin-top: calc(12px * var(--s-ui));
+    font-size: calc(17px * var(--s-text));
   }
   .explorer-next .one-song .controls {
     order: 5;
   }
   .explorer-next .one-song .lines-say {
     order: 6;
-    margin-top: calc(18px * var(--s));
-    font-size: calc(15px * var(--s));
+    margin-top: calc(18px * var(--s-space));
+    font-size: calc(15px * var(--s-text));
   }
   .explorer-next .one-song .engine-heard {
     order: 7;
-    font-size: calc(15px * var(--s));
+    font-size: calc(15px * var(--s-text));
   }
   .explorer-next .one-song .fact {
     order: 8;
     max-width: none;
-    margin-top: calc(16px * var(--s));
+    margin-top: calc(16px * var(--s-space));
   }
   .explorer-next .engine-heard .heard {
     grid-template-columns: repeat(2, auto);
@@ -2352,7 +2438,7 @@
     display: none;
   }
   .explorer-next .library > .tabs {
-    font-size: calc(13px * var(--s));
+    font-size: calc(13px * var(--s-small));
   }
   .explorer-next .name-block,
   .explorer-next .readout {
@@ -2361,34 +2447,36 @@
   .explorer-next .controls,
   .explorer-next .playing {
     grid-row: 6;
-    margin-top: calc(14px * var(--s));
+    margin-top: calc(14px * var(--s-ui));
   }
   .explorer-next .controls {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: calc(14px * var(--s));
+    gap: calc(14px * var(--s-ui));
   }
   .explorer-next .hint {
     max-width: none;
-    font-size: calc(13px * var(--s));
+    font-size: calc(13px * var(--s-small));
   }
   .explorer-next .play {
-    min-height: calc(50px * var(--s));
-    padding: 0 calc(18px * var(--s));
+    min-height: calc(50px * var(--s-ui));
+    padding: 0 calc(18px * var(--s-space));
   }
   .explorer-next .tabs {
     position: relative !important;
     top: auto;
     right: auto;
     justify-self: start;
-    margin-bottom: calc(12px * var(--s));
+    /* It keeps its own height when the page is short of room. */
+    min-height: max-content;
+    margin-bottom: calc(12px * var(--s-ui));
   }
   /* On a phone the ways to see the library and the Simple and Full switch share one row. */
   .explorer-next .library > .tabs button {
-    padding: calc(7px * var(--s)) calc(10px * var(--s));
+    padding: calc(7px * var(--s-ui)) calc(10px * var(--s-ui));
   }
   .explorer-next .tabs.detail {
-    top: calc(var(--pad) + calc(44px * var(--s)));
+    top: calc(var(--pad-y) + calc(44px * var(--s-space)));
   }
   .explorer-next .lesson {
     grid-template-rows: auto auto auto 1fr auto auto;
@@ -2404,8 +2492,8 @@
     display: block;
     position: absolute;
     left: var(--pad);
-    top: calc(var(--pad) + calc(30px * var(--s)));
-    font-size: calc(12px * var(--s));
+    top: calc(var(--pad-y) + calc(30px * var(--s-space)));
+    font-size: calc(12px * var(--s-small));
     white-space: nowrap;
   }
   .explorer-next .playing {
@@ -2419,12 +2507,12 @@
   }
   .explorer-next .count {
     flex-direction: column;
-    gap: calc(6px * var(--s));
+    gap: calc(6px * var(--s-ui));
   }
   /* On a page that scrolls, the head and the foot are solid strips, so nothing shows through them. */
   .explorer-next .chrome {
     inset: 0 0 auto;
-    padding: var(--pad) var(--pad) calc(22px * var(--s));
+    padding: var(--pad-y) var(--pad) calc(22px * var(--s-ui));
     background: var(--ground);
     transition: background-color 0.6s ease;
   }
@@ -2433,9 +2521,9 @@
     right: 0;
     bottom: 0;
     justify-content: flex-end;
-    gap: calc(12px * var(--s));
-    font-size: calc(12px * var(--s));
-    padding: calc(9px * var(--s)) var(--pad) calc(10px * var(--s));
+    gap: calc(12px * var(--s-ui));
+    font-size: calc(12px * var(--s-small));
+    padding: calc(9px * var(--s-ui)) var(--pad) calc(10px * var(--s-ui));
     background: var(--ground);
     transition: background-color 0.6s ease;
   }
@@ -2446,10 +2534,10 @@
   .explorer-next .library,
   .explorer-next .playlist,
   .explorer-next .choosing {
-    padding-bottom: calc(56px * var(--s));
+    padding-bottom: calc(56px * var(--s-space));
   }
   .explorer-next .trouble {
-    top: calc(52px * var(--s));
+    top: calc(52px * var(--s-space));
     max-width: 92vw;
     white-space: normal;
   }
@@ -2466,7 +2554,7 @@
   .explorer-next .library .view,
   .explorer-next .playlist .view {
     height: 52vh;
-    margin-bottom: calc(12px * var(--s));
+    margin-bottom: calc(12px * var(--s-ui));
   }
   .explorer-next .playlist .view .stage:not(.row-stage) {
     left: 0;
@@ -2500,28 +2588,28 @@
     height: auto;
   }
   .explorer-next .stage-tools {
-    font-size: calc(13px * var(--s));
+    font-size: calc(13px * var(--s-small));
   }
   .explorer-next .library .hero {
-    font-size: calc(44px * var(--s));
+    font-size: calc(44px * var(--s-display));
   }
   .explorer-next .library .hint {
-    font-size: calc(14px * var(--s));
+    font-size: calc(14px * var(--s-small));
   }
   .explorer-next .beside {
-    padding: calc(22px * var(--s)) 0 calc(30px * var(--s));
+    padding: calc(22px * var(--s-space)) 0 calc(30px * var(--s-space));
     overflow: visible;
   }
   .explorer-next .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .explorer-next .mood-tile {
-    min-height: calc(62px * var(--s));
-    gap: calc(6px * var(--s));
-    padding: calc(10px * var(--s)) calc(12px * var(--s));
+    min-height: calc(62px * var(--s-ui));
+    gap: calc(6px * var(--s-ui));
+    padding: calc(10px * var(--s-ui)) calc(12px * var(--s-ui));
   }
   .explorer-next .mood-rows {
-    margin: calc(16px * var(--s)) 0;
+    margin: calc(16px * var(--s-space)) 0;
   }
   .explorer-next .choose-foot,
   .explorer-next .keep {
@@ -2532,26 +2620,26 @@
     flex-direction: column;
   }
   .explorer-next .playlist .hero {
-    font-size: calc(56px * var(--s));
+    font-size: calc(56px * var(--s-display));
   }
   .explorer-next .log {
-    padding-top: calc(6px * var(--s));
+    padding-top: calc(6px * var(--s-ui));
   }
   .explorer-next .log-song small {
     display: none;
   }
   .explorer-next .at-now {
-    margin: calc(14px * var(--s)) 0;
+    margin: calc(14px * var(--s-ui)) 0;
   }
   .explorer-next .at-now .name {
-    font-size: calc(46px * var(--s));
+    font-size: calc(46px * var(--s-display));
     white-space: normal;
   }
 }
 
 /* The player. It keeps to the foot of the screen from step to step, in the colours turned round. */
 .explorer-next.with-bar {
-  --bar: calc(68px * var(--s));
+  --bar: calc(68px * var(--s-ui));
 }
 .explorer-next .playbar {
   position: absolute;
@@ -2561,12 +2649,12 @@
   bottom: 0;
   display: flex;
   align-items: center;
-  gap: calc(12px * var(--s));
+  gap: calc(12px * var(--s-ui));
   height: var(--bar);
   padding: 0 var(--pad);
   background: var(--type);
   color: var(--ground);
-  font-size: calc(13px * var(--s));
+  font-size: calc(13px * var(--s-small));
   transition:
     background-color 0.6s ease,
     color 0.6s ease;
@@ -2576,13 +2664,13 @@
 }
 .explorer-next .playbar-stone {
   flex: none;
-  width: calc(46px * var(--s));
-  height: calc(46px * var(--s));
-  padding: calc(3px * var(--s));
-  border-radius: calc(8px * var(--s));
+  width: calc(46px * var(--s-ui));
+  height: calc(46px * var(--s-ui));
+  padding: calc(3px * var(--s-ui));
+  border-radius: calc(8px * var(--s-ui));
 }
 .explorer-next .playbar-what {
-  flex: 0 1 calc(230px * var(--s));
+  flex: 0 1 calc(230px * var(--s-text));
   min-width: 0;
   line-height: 1.15;
 }
@@ -2592,19 +2680,19 @@
   white-space: nowrap;
 }
 .explorer-next .playbar-name {
-  font-size: calc(19px * var(--s));
+  font-size: calc(19px * var(--s-text));
   letter-spacing: -0.02em;
 }
 .explorer-next .playbar-kind,
 .explorer-next .playbar-by {
-  font-size: calc(12px * var(--s));
+  font-size: calc(12px * var(--s-small));
 }
 .explorer-next .playbar-keys {
   display: flex;
-  gap: calc(6px * var(--s));
+  gap: calc(6px * var(--s-ui));
 }
 .explorer-next .playbar .chip.main {
-  min-width: calc(68px * var(--s));
+  min-width: calc(68px * var(--s-ui));
   background: var(--ground);
   color: var(--type);
 }
@@ -2621,8 +2709,8 @@
   display: flex;
   align-items: center;
   gap: 1px;
-  min-width: calc(60px * var(--s));
-  height: calc(40px * var(--s));
+  min-width: calc(60px * var(--s-ui));
+  height: calc(40px * var(--s-ui));
   cursor: pointer;
   touch-action: none;
 }
@@ -2652,11 +2740,11 @@
 
 /* How a recording becomes a stone: a walk in six stages, drawn like a working diagram. */
 .explorer-next .making {
-  width: min(calc(920px * var(--s)), calc(100vw - calc(24px * var(--s))));
-  max-height: calc(100vh - calc(24px * var(--s)));
+  width: min(calc(920px * var(--s-text)), calc(100vw - calc(24px * var(--s-text))));
+  max-height: calc(100vh - calc(24px * var(--s-ui)));
   margin: auto;
-  padding: calc(22px * var(--s)) calc(26px * var(--s)) calc(20px * var(--s));
-  border: calc(1.5px * var(--s)) solid #141619;
+  padding: calc(22px * var(--s-space)) calc(26px * var(--s-space)) calc(20px * var(--s-space));
+  border: calc(1.5px * var(--s-ui)) solid #141619;
   background: #f3f1eb;
   color: #141619;
   white-space: normal;
@@ -2669,11 +2757,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: calc(12px * var(--s));
+  gap: calc(12px * var(--s-ui));
 }
 .explorer-next .making h2 {
-  margin: calc(14px * var(--s)) 0 calc(18px * var(--s));
-  font-size: clamp(calc(30px * var(--s)), 4.6vw, calc(60px * var(--s)));
+  margin: calc(14px * var(--s-space)) 0 calc(18px * var(--s-space));
+  font-size: clamp(calc(30px * var(--s-display)), 4.6vw, calc(60px * var(--s-display)));
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 0.95;
@@ -2683,9 +2771,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: center;
-  gap: calc(28px * var(--s));
-  min-height: calc(300px * var(--s));
-  margin-bottom: calc(18px * var(--s));
+  gap: calc(28px * var(--s-space));
+  min-height: calc(300px * var(--s-text));
+  margin-bottom: calc(18px * var(--s-space));
 }
 .explorer-next .making-drawing svg {
   display: block;
@@ -2693,18 +2781,18 @@
   max-height: 46vh;
 }
 .explorer-next .making-words {
-  font-size: calc(17px * var(--s));
+  font-size: calc(17px * var(--s-text));
   line-height: 1.45;
 }
 .explorer-next .making .heard {
-  font-size: calc(17px * var(--s));
-  gap: calc(10px * var(--s)) calc(22px * var(--s));
+  font-size: calc(17px * var(--s-text));
+  gap: calc(10px * var(--s-space)) calc(22px * var(--s-space));
 }
 .explorer-next .outline {
   display: flex;
   align-items: center;
   gap: 1px;
-  height: calc(180px * var(--s));
+  height: calc(180px * var(--s-text));
   border-left: 1px solid rgb(20 22 25 / 0.4);
   border-right: 1px solid rgb(20 22 25 / 0.4);
 }
@@ -2715,66 +2803,66 @@
 }
 .explorer-next .scales {
   display: grid;
-  gap: calc(22px * var(--s));
+  gap: calc(22px * var(--s-space));
 }
 .explorer-next .scales dt {
-  font-size: calc(20px * var(--s));
+  font-size: calc(20px * var(--s-text));
   font-weight: 700;
 }
 .explorer-next .scales dd {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: calc(2px * var(--s)) calc(16px * var(--s));
+  gap: calc(2px * var(--s-space)) calc(16px * var(--s-space));
 }
 .explorer-next .scales strong {
-  font-size: calc(34px * var(--s));
+  font-size: calc(34px * var(--s-text));
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
 .explorer-next .scales small {
   grid-column: 1 / -1;
-  font-size: calc(13px * var(--s));
+  font-size: calc(13px * var(--s-small));
 }
 .explorer-next .scale {
   position: relative;
   display: flex;
   justify-content: space-between;
-  padding-top: calc(12px * var(--s));
-  border-top: calc(1.5px * var(--s)) solid #141619;
-  font-size: calc(12px * var(--s));
+  padding-top: calc(12px * var(--s-ui));
+  border-top: calc(1.5px * var(--s-ui)) solid #141619;
+  font-size: calc(12px * var(--s-small));
 }
 .explorer-next .scale i {
   font-style: normal;
 }
 .explorer-next .scale b {
   position: absolute;
-  top: calc(-8px * var(--s));
-  width: calc(14px * var(--s));
-  height: calc(14px * var(--s));
-  margin-left: calc(-7px * var(--s));
+  top: calc(-8px * var(--s-ui));
+  width: calc(14px * var(--s-ui));
+  height: calc(14px * var(--s-ui));
+  margin-left: calc(-7px * var(--s-ui));
   border-radius: 50%;
   background: #e2471b;
-  box-shadow: 0 0 0 calc(3px * var(--s)) #f3f1eb;
+  box-shadow: 0 0 0 calc(3px * var(--s-ui)) #f3f1eb;
 }
 
 /* Below a wide screen the player takes two rows: what is playing and its keys, then the line. */
 @media (max-width: 1000px) {
   .explorer-next.with-bar {
-    --bar: calc(108px * var(--s));
+    --bar: calc(108px * var(--s-ui));
   }
   .explorer-next .playbar {
     flex-wrap: wrap;
     align-content: center;
-    gap: calc(6px * var(--s)) calc(10px * var(--s));
+    gap: calc(6px * var(--s-ui)) calc(10px * var(--s-ui));
   }
   .explorer-next .playbar-what {
-    flex: 1 1 calc(140px * var(--s));
+    flex: 1 1 calc(140px * var(--s-text));
   }
   .explorer-next .playbar-line {
     order: 5;
     flex: 1 1 60%;
-    height: calc(28px * var(--s));
+    height: calc(28px * var(--s-ui));
   }
   .explorer-next .playbar-time {
     order: 5;
@@ -2790,8 +2878,8 @@
     display: none;
   }
   .explorer-next .playbar-stone {
-    width: calc(38px * var(--s));
-    height: calc(38px * var(--s));
+    width: calc(38px * var(--s-ui));
+    height: calc(38px * var(--s-ui));
   }
   .explorer-next .powered {
     bottom: var(--bar);
@@ -2799,14 +2887,14 @@
   .explorer-next .library,
   .explorer-next .playlist,
   .explorer-next .choosing {
-    padding-bottom: calc(calc(56px * var(--s)) + var(--bar));
+    padding-bottom: calc(calc(56px * var(--s-space)) + var(--bar));
   }
   .explorer-next .making-body {
     grid-template-columns: 1fr;
-    gap: calc(14px * var(--s));
+    gap: calc(14px * var(--s-ui));
   }
   .explorer-next .outline {
-    height: calc(110px * var(--s));
+    height: calc(110px * var(--s-ui));
   }
   .explorer-next .log-tools {
     max-width: none;
