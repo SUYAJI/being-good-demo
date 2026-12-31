@@ -151,6 +151,7 @@ function PosterSide({
 export function LibraryStep({ library, keeping }: { library: Library; keeping: boolean }) {
   const view = useExplorer((state) => state.view);
   const draft = useExplorer((state) => state.draft);
+  const full = useExplorer((state) => state.full);
   const setView = useExplorer((state) => state.setView);
   const goTo = useExplorer((state) => state.goTo);
   const poster = useRef<SVGSVGElement>(null);
@@ -171,6 +172,16 @@ export function LibraryStep({ library, keeping }: { library: Library; keeping: b
           </button>
         ))}
       </div>
+      {showing.key !== 'poster' && (
+        <div className="tabs inline detail" role="group" aria-label="How much is shown">
+          <button aria-pressed={!full} onClick={() => useExplorer.setState({ full: false })}>
+            Simple
+          </button>
+          <button aria-pressed={full} onClick={() => useExplorer.setState({ full: true })}>
+            Full
+          </button>
+        </div>
+      )}
       <div className="view" role="tabpanel" aria-label={showing.name}>
         {showing.key === 'poster' && draft ? (
           <div className="poster-stage">

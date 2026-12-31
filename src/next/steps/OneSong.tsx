@@ -126,6 +126,7 @@ export function OneSong({ library }: { library: Library }) {
   );
   const togglePlay = useExplorer((state) => state.togglePlay);
   const goTo = useExplorer((state) => state.goTo);
+  const seeAmong = useExplorer((state) => state.seeAmong);
   const song = library.songs[index];
   const mineral = mineralOf(song.mood.id);
   const facts = stoneFacts(library, index);
@@ -166,7 +167,7 @@ export function OneSong({ library }: { library: Library }) {
           .
         </p>
         <p className="fact-links">
-          <button className="text" onClick={() => goTo(4)}>
+          <button className="text" onClick={seeAmong}>
             See it among them
           </button>
           <button className="text" onClick={() => useExplorer.setState({ making: true })}>

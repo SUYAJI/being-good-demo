@@ -7,6 +7,13 @@ import { position } from './sound';
 export type Step = 1 | 2 | 3 | 4 | 5 | 6;
 /** The ways of looking at the library, and the poster a playlist becomes. */
 export type View = 'block' | 'land' | 'shelf' | 'links' | 'poster';
+/**
+ * How much of the block shows: opened to the song in focus, only that song's neighbours, every
+ * song of one mood, a slice up to one level of a quality, or the whole of it.
+ */
+export type Showing = 'open' | 'neighbours' | 'mood' | 'slice' | 'whole';
+/** The ways of seeing a playlist: where it runs in the block, its stones in a row, or a walk across the land. */
+export type ListView = 'vein' | 'row' | 'land';
 
 const ENTERED = 'being-good-explorer.entered';
 /** Whether this browser has been through the entrance before. */
@@ -38,6 +45,16 @@ type State = {
   first: number | null;
   second: number | null;
   view: View;
+  showing: Showing;
+  /** The mood whose stones are showing, when the block is showing one mood. */
+  moodShown: string | null;
+  /** Whether the fuller set of tools is out. The steps start simple. */
+  full: boolean;
+  listView: ListView;
+  /** True from pressing Enter until the first song's stone has lifted out of the block. */
+  entering: boolean;
+  /** Set when the visitor arrives at the block from another step, so it gathers around their song once. */
+  gather: boolean;
   /** In the links view, the quality the joined songs share with the song in focus. */
   linkedBy: Quality;
   /** Whether the walk through how a recording becomes a stone is open. */
@@ -46,7 +63,8 @@ type State = {
   draft: Draft | null;
   past: Draft[];
   future: Draft[];
-  enter: (sound: boolean) => void;
+  begin: (sound: boolean) => void;
+  arrive: () => void;
   goTo: (step: Step) => void;
   setSound: (sound: boolean) => void;
   choose: (song: number) => void;
@@ -57,6 +75,8 @@ type State = {
   setQuality: (quality: Quality) => void;
   press: (song: number) => void;
   setView: (view: View, linkedBy?: Quality) => void;
+  setShowing: (showing: Showing, mood?: string) => void;
+  seeAmong: () => void;
   startDraft: (draft: Draft | null) => void;
   editDraft: (draft: Draft) => void;
   undo: () => void;
@@ -65,7 +85,8 @@ type State = {
   skip: (by: number) => void;
   backToPlaylist: () => void;
   songEnded: () => void;
-  songFailed: () => void;
+  /** A song could not play: because it is broken, or because the browser held the sound back. */
+  songFailed: (blocked?: boolean) => void;
 };
 
 export const useExplorer = create<State>((set, get) => ({
@@ -79,12 +100,20 @@ export const useExplorer = create<State>((set, get) => ({
   first: null,
   second: null,
   view: 'block',
+  showing: 'open',
+  moodShown: null,
+  full: false,
+  listView: 'vein',
+  entering: false,
+  gather: false,
   linkedBy: 'R',
   making: false,
   draft: null,
   past: [],
   future: [],
-  enter: (sound) => {
+  // Pressing Enter starts the sound at once, while the press still counts as the visitor's own,
+  // and starts the first song's stone lifting out of the block. The step changes when it has.
+  begin: (sound) => {
     try {
       localStorage.setItem(ENTERED, 'yes');
     } catch {
@@ -92,20 +121,25 @@ export const useExplorer = create<State>((set, get) => ({
     }
     set({
       sound,
-      step: 2,
+      entering: true,
       from: 0,
       listening: sound ? player.tryOne(player.silent, get().song) : player.silent,
     });
   },
+  arrive: () => set({ entering: false, step: 2 }),
   // A playlist that is playing carries on through the steps that hold the whole library.
   // Anything else falls quiet when the step changes. Step 6 opens on the poster when there is one.
   goTo: (step) => {
-    const { listening, draft } = get();
+    const { listening, draft, step: from } = get();
     set({
       step,
       first: null,
       second: null,
       trouble: null,
+      entering: false,
+      showing: 'open',
+      moodShown: null,
+      gather: step === 4 && from !== 4,
       view: step === 6 ? (draft ? 'poster' : 'shelf') : 'block',
       listening: listening.queue && step >= 4 ? listening : player.pause(listening),
     });
@@ -165,11 +199,19 @@ export const useExplorer = create<State>((set, get) => ({
   press: (song) => {
     const { first, sound, listening } = get();
     const heard = sound ? player.tryOne(listening, song) : listening;
+    // The stone pressed last is also the song in focus, so it is the one the next step opens on.
     if (first === null || first === song)
-      set({ first: song, second: null, from: 0, trouble: null, listening: heard });
-    else set({ second: song, from: 0, trouble: null, listening: heard });
+      set({ song, first: song, second: null, from: 0, trouble: null, listening: heard });
+    else set({ song, second: song, from: 0, trouble: null, listening: heard });
   },
   setView: (view, linkedBy) => set({ view, linkedBy: linkedBy ?? get().linkedBy }),
+  setShowing: (showing, mood) =>
+    set({ showing, moodShown: showing === 'mood' ? (mood ?? null) : null }),
+  // From one song straight to that song among the stones that touch it.
+  seeAmong: () => {
+    get().goTo(4);
+    set({ showing: 'neighbours' });
+  },
   // A new playlist, or none. What could be undone belongs to the playlist before it and is let go.
   startDraft: (draft) => set({ draft, past: [], future: [], listening: player.silent }),
   // A change to the playlist. It can be undone, and a playlist that is playing follows its song to
@@ -219,10 +261,22 @@ export const useExplorer = create<State>((set, get) => ({
     const { listening, time } = player.goBack(get().listening);
     set({ listening, from: time });
   },
-  songEnded: () => set({ from: 0, listening: player.ended(get().listening) }),
-  songFailed: () =>
+  songEnded: () => set({ from: 0, trouble: null, listening: player.ended(get().listening) }),
+  songFailed: (blocked = false) => {
+    const now = get().listening;
+    const next = blocked ? now : player.move(now, 1);
+    // A playlist does not stop for one song that cannot play. It says so and goes on to the next.
+    if (next !== now)
+      return set({
+        from: 0,
+        trouble: 'A song could not play, so the playlist moved on.',
+        listening: next,
+      });
     set({
-      trouble: 'That song could not play. Try another.',
-      listening: player.pause(get().listening),
-    }),
+      trouble: blocked
+        ? 'Your browser held the sound back. Press play again.'
+        : 'That song could not play. Try another.',
+      listening: player.pause(now),
+    });
+  },
 }));

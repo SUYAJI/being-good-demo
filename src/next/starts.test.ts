@@ -29,6 +29,14 @@ describe('where a song starts', () => {
     expect(start).toBeLessThan(110);
   });
 
+  it('does not start deep into a song that only settles late', () => {
+    const slow: [number, number][] = [
+      [200, 0.2],
+      [300, 0.8],
+    ];
+    expect(typicalStart(outline(slow), length(slow))).toBeLessThanOrEqual(75);
+  });
+
   it('never starts before the measured point past a quiet opening', () => {
     const even: [number, number][] = [[240, 0.5]];
     expect(typicalStart(outline(even, 15), length(even))).toBe(15);

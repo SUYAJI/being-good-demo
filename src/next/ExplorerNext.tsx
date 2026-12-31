@@ -35,16 +35,20 @@ const AT_NIGHT = { ground: NIGHT, type: PAPER };
 function useGround(library: Library | null) {
   return useExplorer((state) => {
     const paper = ON_PAPER;
-    if (!library || state.step === 1) return paper;
+    if (!library) return paper;
+    // As the first stone lifts out of the block, its colour is already filling the screen.
+    if (state.step === 1)
+      return state.entering ? mineralOf(library.songs[state.song].mood.id) : paper;
     const of = (song: number | null | undefined) =>
       song === null || song === undefined ? paper : mineralOf(library.songs[song].mood.id);
     if (state.step === 2) return of(state.song);
     if (state.step === 3) return of(state.second ?? state.first);
     if (state.step === 5) {
       const queue = state.listening.queue ?? state.listening.aside;
-      return state.draft
-        ? of(state.draft.songs[Math.min(queue?.at ?? 0, state.draft.songs.length - 1)])
-        : paper;
+      if (!state.draft) return paper;
+      // The walk across the land is the one dark scene, wherever it is shown.
+      if (state.listView === 'land') return AT_NIGHT;
+      return of(state.draft.songs[Math.min(queue?.at ?? 0, state.draft.songs.length - 1)]);
     }
     if (state.view === 'land') return AT_NIGHT;
     return state.view === 'links' ? of(state.song) : paper;
@@ -94,7 +98,8 @@ export function ExplorerNext() {
     const asking = new AbortController();
     loadOutline(record.recording_id, asking.signal).then(
       (outline) => startFrom(url, typicalStart(outline, record.duration_seconds)),
-      () => undefined,
+      // With no outline to read, the song starts at its beginning. Being given up on is not that.
+      () => asking.signal.aborted || startFrom(url, 0),
     );
     return () => asking.abort();
   }, [library, loaded, playing, sound, from]);

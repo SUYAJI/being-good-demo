@@ -1,16 +1,21 @@
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Group } from 'three';
 import type { Playlist as Saved } from '../../playlists';
 import {
   BLOCK_CENTRE,
   artistOf,
   between,
   changed,
+  listenFor,
   nameOf,
   voiceOf,
   type Library,
   type Place,
 } from '../library';
+import { calm } from '../motion';
 import { MOOD_ORDER, mineralOf, paleOf, stoneColour } from '../palette';
+import { LandView } from '../views/LandView';
 import {
   LENGTHS,
   SHAPES,
@@ -29,7 +34,7 @@ import { Block, type Look } from '../scene/Block';
 import { seen } from '../scene/flatStones';
 import { Glyph, StonesInPlace } from '../scene/Glyph';
 import { Marker, Turn } from '../scene/Marker';
-import { Scene } from '../scene/Stone';
+import { Scene, StoneMesh, onScreen, useWorld } from '../scene/Stone';
 import { useExplorer } from '../store';
 
 /** Before there is a playlist: where it starts, how it moves, and how long it is. */
@@ -42,6 +47,8 @@ function Choosing({ library }: { library: Library }) {
     return MOOD_ORDER.flatMap((id) => able.filter((mood) => mood.id === id));
   }, [library]);
   const [start, setStart] = useState<string | null>(library.songs[song].mood.id);
+  // It can begin with the very song the visitor has been looking at, or anywhere in a mood.
+  const [fromSong, setFromSong] = useState(true);
   const [end, setEnd] = useState<string | null>(null);
   const [shape, setShape] = useState<Shape>('between');
   const [length, setLength] = useState(7);
@@ -83,7 +90,18 @@ function Choosing({ library }: { library: Library }) {
         the block and picks the song nearest each point along it, using every song only once.
       </p>
       <div className="mood-rows">
-        {row('It starts', start, setStart)}
+        <fieldset className="mood-row">
+          <legend>It starts</legend>
+          <div className="choices">
+            <button className="chip" aria-pressed={fromSong} onClick={() => setFromSong(true)}>
+              With {nameOf(library.songs[song])}
+            </button>
+            <button className="chip" aria-pressed={!fromSong} onClick={() => setFromSong(false)}>
+              Anywhere in a mood
+            </button>
+          </div>
+        </fieldset>
+        {!fromSong && row('In which mood', start, setStart)}
         <fieldset className="mood-row">
           <legend>It moves</legend>
           <div className="choices">
@@ -136,7 +154,16 @@ function Choosing({ library }: { library: Library }) {
           className="play"
           disabled={!ready}
           onClick={() =>
-            start && begin(makePlaylist(library, { start, end: end ?? start, shape, length }))
+            start &&
+            begin(
+              makePlaylist(library, {
+                start: fromSong ? library.songs[song].mood.id : start,
+                end: end ?? start,
+                shape,
+                length,
+                from: fromSong ? song : undefined,
+              }),
+            )
           }
         >
           Make the playlist
@@ -236,26 +263,123 @@ function Vein({ library, draft, at }: { library: Library; draft: Draft; at: numb
   );
 }
 
-/** The second way to see a playlist: its stones in a row, one position each. */
+/** One stone of the row. It glides to its place and size, so the row turns like a carousel as the playlist moves on. */
+function RowStone({
+  library,
+  song,
+  offset,
+  mood,
+  onPress,
+}: {
+  library: Library;
+  song: number;
+  offset: number;
+  mood: string;
+  onPress: () => void;
+}) {
+  const stone = useRef<Group>(null);
+  const world = useWorld();
+  // The song that is playing stands in front. The others step back along a curve on either side.
+  // On an upright screen the row is narrower, so the stones are smaller and stand closer.
+  const far = Math.abs(offset);
+  const room = Math.min(1, world.width / 2.6);
+  const goal = useMemo(
+    () => ({
+      place: onScreen(
+        Math.sign(offset) * (far === 0 ? 0 : 0.2 + (far - 1) * 0.145) * world.width,
+        (far === 0 ? -0.02 : 0.05 + far * 0.035) * Math.min(world.height, world.width),
+      ),
+      size: (far === 0 ? 0.92 : Math.max(0.3, 0.52 - far * 0.07)) * room,
+    }),
+    [offset, far, room, world.width, world.height],
+  );
+  useFrame((state) => {
+    const mesh = stone.current;
+    if (!mesh) return;
+    const ease = calm() ? 1 : 0.14;
+    const moved =
+      Math.abs(mesh.position.x - goal.place[0]) +
+      Math.abs(mesh.position.y - goal.place[1]) +
+      Math.abs(mesh.position.z - goal.place[2]) +
+      Math.abs(mesh.scale.x - goal.size);
+    if (moved < 1e-4) return;
+    mesh.position.set(
+      mesh.position.x + (goal.place[0] - mesh.position.x) * ease,
+      mesh.position.y + (goal.place[1] - mesh.position.y) * ease,
+      mesh.position.z + (goal.place[2] - mesh.position.z) * ease,
+    );
+    mesh.scale.setScalar(mesh.scale.x + (goal.size - mesh.scale.x) * ease);
+    state.invalidate();
+  });
+  return (
+    <group ref={stone} position={goal.place} scale={goal.size}>
+      <StoneMesh
+        stone={library.stones[song]}
+        colour={stoneColour(library.songs[song].mood.id, mood)}
+        edge={mineralOf(mood).type}
+        rotation={[0.42, 0.6, 0.12]}
+        onClick={(event) => {
+          event.stopPropagation();
+          onPress();
+        }}
+      />
+    </group>
+  );
+}
+
+/**
+ * The second way to see a playlist: its stones as real solids in a row. The one that is playing
+ * stands large in front, the rest step back to either side, and a line of positions runs beneath.
+ */
 function Row({ library, draft, at }: { library: Library; draft: Draft; at: number }) {
   const playDraft = useExplorer((state) => state.playDraft);
   const mood = library.songs[draft.songs[at]].mood.id;
+  const count = draft.songs.length;
+  // The line of positions bows upward in the middle, like the edge of a turning table.
+  const across = (i: number) => 6 + (88 * i) / Math.max(1, count - 1);
+  const down = (i: number) => 30 + 46 * (2 * (i / Math.max(1, count - 1)) - 1) ** 2;
   return (
-    <ol className="row-view">
-      {draft.songs.map((song, i) => (
-        <li key={draft.entries[i]}>
-          <button aria-current={i === at ? 'true' : undefined} onClick={() => playDraft(i)}>
-            <Glyph
-              stone={library.stones[song]}
-              colour={stoneColour(library.songs[song].mood.id, mood)}
-              edge={mineralOf(mood).type}
-            />
-            <span className="place">{String(i + 1).padStart(2, '0')}</span>
-            <span className="sr-only">{nameOf(library.songs[song])}</span>
-          </button>
-        </li>
-      ))}
-    </ol>
+    <div className="stage row-stage">
+      <Scene
+        units={2.5}
+        still
+        touch
+        flat={
+          <div className="flat-row">
+            {draft.songs.map((song, i) => (
+              <span key={draft.entries[i]} style={{ left: `${across(i)}%` }}>
+                <Glyph
+                  stone={library.stones[song]}
+                  colour={stoneColour(library.songs[song].mood.id, mood)}
+                  edge={mineralOf(mood).type}
+                />
+              </span>
+            ))}
+          </div>
+        }
+      >
+        {draft.songs.map((song, i) => (
+          <RowStone
+            key={draft.entries[i]}
+            library={library}
+            song={song}
+            offset={i - at}
+            mood={mood}
+            onPress={() => playDraft(i)}
+          />
+        ))}
+      </Scene>
+      <ol className="row-line">
+        {draft.songs.map((song, i) => (
+          <li key={draft.entries[i]} style={{ left: `${across(i)}%`, top: `${down(i)}%` }}>
+            <button aria-current={i === at ? 'true' : undefined} onClick={() => playDraft(i)}>
+              <span className="place">{String(i + 1).padStart(2, '0')}</span>
+              <span className="sr-only">{nameOf(library.songs[song])}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -273,12 +397,14 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
   const redo = useExplorer((state) => state.redo);
   const playDraft = useExplorer((state) => state.playDraft);
   const goTo = useExplorer((state) => state.goTo);
-  const [row, setRow] = useState(false);
+  const listView = useExplorer((state) => state.listView);
   const [naming, setNaming] = useState(false);
   const [said, setSaid] = useState('');
   const at = Math.min(queue?.at ?? 0, draft.songs.length - 1);
   const song = library.songs[draft.songs[at]];
   const pins = draft.pinned.filter(Boolean).length;
+  const upNext = at + 1 < draft.songs.length ? library.songs[draft.songs[at + 1]] : null;
+  const moodsPassed = new Set(draft.songs.map((index) => library.songs[index].mood.id)).size;
   const first = library.songs[draft.songs[0]];
   const last = library.songs[draft.songs[draft.songs.length - 1]];
   // Ctrl or Cmd with Z goes back a change, and with Shift goes forward again, outside a text box.
@@ -304,12 +430,22 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
   return (
     <section className="step playlist">
       <div className="tabs" role="tablist" aria-label="Ways to see the playlist">
-        <button role="tab" aria-selected={!row} onClick={() => setRow(false)}>
-          Vein
-        </button>
-        <button role="tab" aria-selected={row} onClick={() => setRow(true)}>
-          Row
-        </button>
+        {(
+          [
+            ['vein', 'Vein'],
+            ['row', 'Row'],
+            ['land', 'Land'],
+          ] as const
+        ).map(([key, name]) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={key === listView}
+            onClick={() => useExplorer.setState({ listView: key })}
+          >
+            {name}
+          </button>
+        ))}
       </div>
       {naming ? (
         <form
@@ -339,12 +475,14 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
           Rename
         </button>
         <br />
-        Each song is the one nearest its point on a line through the block. The stones the line
-        passes between them show faintly.
+        It passes through {moodsPassed} {moodsPassed === 1 ? 'mood' : 'moods'}. Each song is the one
+        nearest its point on a line through the block.
       </p>
       <div className="view">
-        {row ? (
+        {listView === 'row' ? (
           <Row library={library} draft={draft} at={at} />
+        ) : listView === 'land' ? (
+          <LandView library={library} walk={{ songs: draft.songs, at }} />
         ) : (
           <Vein library={library} draft={draft} at={at} />
         )}
@@ -418,6 +556,11 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
         <p className="name" style={voiceOf(song)}>
           {nameOf(song)}
         </p>
+        {upNext && (
+          <p className="by">
+            Up next, {nameOf(upNext)}. Listen for {listenFor(song, upNext)}.
+          </p>
+        )}
       </div>
       <div className="keep">
         <p className="by" role="status">

@@ -49,6 +49,13 @@ export function Credits({ library }: { library: Library }) {
         >
           See how a recording becomes a stone
         </button>
+        <h3>What it cannot tell you</h3>
+        <p>
+          The scores are estimates. The engine was fitted to scores that people gave a reference set
+          of recordings, and it can be wrong about a song. A score describes a whole recording, so a
+          song that changes a great deal is still given one place. A mood names a region of the
+          block. It is not a promise of what you will feel.
+        </p>
         <h3>The Explorer</h3>
         <p>
           The Explorer was designed and built by Sky Fuzell-Casey, one of the inventors of Being

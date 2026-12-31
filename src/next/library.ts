@@ -87,6 +87,10 @@ export const QUALITIES: {
   ask: string;
   /** The first explorer's own words for what the quality is, and what it is not. */
   note: string;
+  /** What to listen for when two songs are heard against each other. */
+  listen: string;
+  /** What the song names show about this quality, when their type shows it at all. */
+  type: string;
   ends: [string, string];
   says: [string, string, string, string];
 }[] = [
@@ -95,6 +99,8 @@ export const QUALITIES: {
     name: 'Rhythm',
     ask: 'How it moves.',
     note: 'Driving or still, regular or loose. It is not simply tempo.',
+    listen: 'Listen for the pulse.',
+    type: 'Each name is set by its own song: wide when it is still, narrow when it drives.',
     ends: ['Still', 'Driving'],
     says: [
       'Still. It hardly moves.',
@@ -108,6 +114,8 @@ export const QUALITIES: {
     name: 'Texture',
     ask: 'How full it sounds.',
     note: 'Sparse and airy at one end, dense and layered at the other.',
+    listen: 'Listen for how much is going on at once.',
+    type: 'Each name is set by its own song: light when it is sparse, heavy when it is dense.',
     ends: ['Sparse', 'Dense'],
     says: [
       'Sparse. You can hear the room.',
@@ -121,6 +129,8 @@ export const QUALITIES: {
     name: 'Pitch',
     ask: 'Where it sits.',
     note: 'Low and dark through bright and high. It is not the musical key.',
+    listen: 'Listen for how high the sound sits.',
+    type: '',
     ends: ['Low', 'High'],
     says: [
       'Low. It sits in the chest.',
@@ -258,4 +268,37 @@ export function between(library: Library, from: number, to: number): number[] {
     at = next;
   }
   return passed;
+}
+
+/**
+ * The smallest change to one score that would give a song a different mood, read off the mood
+ * map: which quality, which way, how many half points, and the mood it would become. It answers
+ * "why this mood and not the next one". Null when no single quality changes the mood.
+ */
+export function nextMood(library: Library, song: Recording) {
+  const half = (score: number) => Math.min(5, Math.max(1, Math.round(score * 2) / 2));
+  const at = { R: half(song.raw_rtp.R), T: half(song.raw_rtp.T), P: half(song.raw_rtp.P) };
+  let found: { quality: Quality; more: boolean; steps: number; mood: string } | null = null;
+  for (const quality of ['R', 'T', 'P'] as Quality[])
+    for (const more of [true, false])
+      for (let steps = 1; steps <= 8; steps += 1) {
+        const moved = { ...at, [quality]: at[quality] + (more ? 0.5 : -0.5) * steps };
+        if (moved[quality] < 1 || moved[quality] > 5) break;
+        const mood = library.moodAt(moved.R, moved.T, moved.P);
+        if (mood === song.mood.id) continue;
+        if (!found || steps < found.steps) found = { quality, more, steps, mood };
+        break;
+      }
+  return found;
+}
+
+/** What to listen for in the song that comes next: the qualities that change, in plain words. */
+export function listenFor(before: Recording, next: Recording) {
+  const heard: string[] = [];
+  const step = (quality: Quality) => scoreOf(next, quality) - scoreOf(before, quality);
+  if (Math.abs(step('R')) >= 0.2) heard.push(step('R') > 0 ? 'more movement' : 'less movement');
+  if (Math.abs(step('T')) >= 0.2) heard.push(step('T') > 0 ? 'a fuller sound' : 'a sparser sound');
+  if (Math.abs(step('P')) >= 0.2) heard.push(step('P') > 0 ? 'a higher sound' : 'a lower sound');
+  if (!heard.length) return 'how little changes';
+  return heard.length === 1 ? heard[0] : `${heard.slice(0, -1).join(', ')} and ${heard.at(-1)}`;
 }

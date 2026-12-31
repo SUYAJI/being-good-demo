@@ -5,6 +5,7 @@ import {
   depthOf,
   depthSays,
   nameOf,
+  nextMood,
   sharing,
   touching,
   voiceOf,
@@ -32,6 +33,8 @@ export function StonePanel({ library }: { library: Library }) {
   const song = library.songs[index];
   const depth = depthOf(song);
   const beside = touching(library, index);
+  const next = nextMood(library, song);
+  const shared = sharing(library, index, linkedBy);
   return (
     <aside className="panel" aria-label="The song in focus">
       <p className="by">
@@ -51,6 +54,14 @@ export function StonePanel({ library }: { library: Library }) {
             <i style={{ width: `${depth * 10}%` }} />
           </span>
           <span className="sr-only">, {depth.toFixed(1)} of 10</span>
+        </p>
+      )}
+      {next && (
+        <p className="why">
+          {next.steps === 1 ? 'A little' : next.steps === 2 ? 'Somewhat' : 'Much'}{' '}
+          {next.more ? 'more' : 'less'}{' '}
+          {QUALITIES.find((quality) => quality.key === next.quality)?.name} and it would be{' '}
+          {library.scene.categories?.find((mood) => mood.id === next.mood)?.label ?? next.mood}.
         </p>
       )}
       <button className="play" onClick={togglePlay}>
@@ -85,6 +96,12 @@ export function StonePanel({ library }: { library: Library }) {
           );
         })}
       </ul>
+      <p className="answers" role="status">
+        {shared.length}{' '}
+        {shared.length === 1 ? `song ${SHARES[linkedBy].one}` : `songs ${SHARES[linkedBy].many}`}.{' '}
+        {shared.filter((other) => beside.includes(other)).length} of them touch it. Sharing one
+        quality is not the same as sitting near.
+      </p>
       <details className="engine">
         <summary>
           Touches {beside.length} {beside.length === 1 ? 'stone' : 'stones'}

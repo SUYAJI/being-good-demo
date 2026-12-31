@@ -1,5 +1,5 @@
 import { Line } from '@react-three/drei';
-import type { ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   BufferAttribute,
@@ -7,9 +7,11 @@ import {
   Color,
   MeshStandardMaterial,
   Object3D,
+  Vector3,
   type InstancedMesh,
 } from 'three';
 import { BLOCK_CENTRE, nameOf, type Library, type Place } from '../library';
+import { calm } from '../motion';
 import { NIGHT, mineralOf, paleOf } from '../palette';
 import { Marker, Turn } from '../scene/Marker';
 import { Scene } from '../scene/Stone';
@@ -161,31 +163,72 @@ function Songs({ library, land }: { library: Library; land: Land }) {
   );
 }
 
+/** Where a place inside the turned land is in the scene itself. The land is turned a quarter about its upright. */
+const inScene = ([x, y, z]: Place): Place => [z, y, -x];
+
+/**
+ * Keeps the view on one place as a playlist is walked: when the place changes, the point the
+ * view looks at glides there, and the viewer glides with it.
+ */
+function Follow({ at }: { at: Place }) {
+  const controls = useThree((state) => state.controls) as unknown as {
+    target: Vector3;
+    update: () => void;
+  } | null;
+  const goal = useMemo(() => new Vector3(), []);
+  const step = useMemo(() => new Vector3(), []);
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => {
+    goal.set(...inScene(at));
+    invalidate();
+  }, [at, goal, invalidate]);
+  useFrame(({ camera, invalidate: again }) => {
+    if (!controls) return;
+    step.subVectors(goal, controls.target);
+    if (step.lengthSq() < 1e-6) return;
+    step.multiplyScalar(calm() ? 1 : 0.08);
+    controls.target.add(step);
+    camera.position.add(step);
+    controls.update();
+    again();
+  });
+  return null;
+}
+
 /**
  * The land view: the one dark scene. A playlist that has been made is drawn across it as a path,
- * with a pale bead at each of its songs.
+ * with a bead at each of its songs. Given a walk, the view closes in and follows the playlist
+ * from song to song as it plays: the songs behind are bright, the ones ahead are faint.
  */
-export function LandView({ library }: { library: Library }) {
-  const song = useExplorer((state) => state.song);
+export function LandView({
+  library,
+  walk,
+}: {
+  library: Library;
+  walk?: { songs: number[]; at: number };
+}) {
+  const focus = useExplorer((state) => state.song);
   const draft = useExplorer((state) => state.draft);
   const land = useMemo(() => landOf(library), [library]);
   const ground = useMemo(contoured, []);
   useEffect(() => () => ground.dispose(), [ground]);
   const dot = useRef<HTMLElement>(null);
   const tag = useRef<HTMLParagraphElement>(null);
+  const song = walk ? walk.songs[walk.at] : focus;
   const here = library.songs[song].raw_rtp;
+  const route = walk?.songs ?? draft?.songs ?? null;
   const stops = useMemo(
     () =>
-      (draft?.songs ?? []).map((stop) =>
+      (route ?? []).map((stop) =>
         onLand(land, library.songs[stop].raw_rtp.R, library.songs[stop].raw_rtp.T, 0.07),
       ),
-    [draft, library, land],
+    [route, library, land],
   );
   const path = useMemo(() => {
-    if (!draft || draft.songs.length < 2) return null;
+    if (!route || route.length < 2) return null;
     const points: Place[] = [];
-    draft.songs.slice(1).forEach((next, i) => {
-      const from = library.songs[draft.songs[i]].raw_rtp;
+    route.slice(1).forEach((next, i) => {
+      const from = library.songs[route[i]].raw_rtp;
       const to = library.songs[next].raw_rtp;
       for (let step = i === 0 ? 0 : 1; step <= 12; step += 1)
         points.push(
@@ -198,11 +241,12 @@ export function LandView({ library }: { library: Library }) {
         );
     });
     return points;
-  }, [draft, library, land]);
+  }, [route, library, land]);
+  const spot = onLand(land, here.R, here.T, 0.08);
   return (
     <div className="stage">
       <Scene
-        units={5.3}
+        units={walk ? 2.5 : 5.3}
         still
         touch
         flat={
@@ -212,22 +256,28 @@ export function LandView({ library }: { library: Library }) {
         }
       >
         <Turn aboveGround />
+        {walk && <Follow at={spot} />}
         {/* Turned a quarter, so a playlist that climbs in both Rhythm and Texture runs across the screen, not toward it. */}
         <group rotation={[0, Math.PI / 2, 0]}>
           <mesh geometry={land.geometry} material={ground} dispose={null} />
           <Songs library={library} land={land} />
-          {path && <Line points={path} color="#f3f1eb" lineWidth={3.5} />}
+          {path && <Line points={path} color="#f3f1eb" lineWidth={walk ? 2.5 : 3.5} />}
           {stops.map((stop, i) => (
             <mesh key={i} position={stop}>
-              <sphereGeometry args={[0.075, 14, 10]} />
-              <meshBasicMaterial color="#f3f1eb" />
+              <sphereGeometry args={[walk ? 0.05 : 0.075, 14, 10]} />
+              <meshBasicMaterial
+                color="#f3f1eb"
+                transparent
+                opacity={walk && i > walk.at ? 0.4 : 1}
+              />
             </mesh>
           ))}
-          <Marker at={onLand(land, here.R, here.T, 0.08)} dot={dot} tag={tag} />
+          <Marker at={spot} dot={dot} tag={tag} />
         </group>
       </Scene>
       <i className="dot here" ref={dot} aria-hidden />
       <p className="tag" ref={tag} aria-hidden>
+        {walk ? `${String(walk.at + 1).padStart(2, '0')} · ` : ''}
         {nameOf(library.songs[song])}
       </p>
     </div>

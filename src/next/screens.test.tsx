@@ -51,7 +51,7 @@ describe('the explorer', () => {
   it('opens by saying what it is, with the whole library counted', async () => {
     render(<ExplorerNext />);
     expect(await screen.findByRole('heading', { name: 'explorer' })).toBeTruthy();
-    expect(screen.getByText('songs, organized by how they sound.')).toBeTruthy();
+    expect(screen.getByText('songs, sorted by how they feel.')).toBeTruthy();
     expect(screen.getByText(/place set by its rhythm, texture and pitch/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Enter with sound' })).toBeTruthy();
   });
@@ -60,7 +60,9 @@ describe('the explorer', () => {
     await enter();
     expect(document.querySelector('.name-block .name')?.textContent).toBe('Surprise Me');
     expect(screen.getByText('107 beats a minute')).toBeTruthy();
-    expect(screen.getByText('sad and tender')).toBeTruthy();
+    // What stands out in a song is told apart from its mood, so one is never taken for the other.
+    expect(screen.getByText(/it stands out as sad and tender/)).toBeTruthy();
+    expect(screen.getByText(/Its mood, Peaceful, is a separate reading/)).toBeTruthy();
     expect(screen.getAllByText('out of 5.')).toHaveLength(3);
     expect(screen.getByRole('link', { name: 'ccMixter' }).getAttribute('href')).toContain(
       'ccmixter.org',
@@ -137,10 +139,15 @@ describe('the explorer', () => {
   it('slices the block by a quality, and filters the shelf by mood and score', async () => {
     await enter();
     goToStep('The whole block');
-    fireEvent.click(await screen.findByRole('button', { name: 'Sliced' }));
+    // The block starts simple. Slicing, pulling apart and the shelf's filters come out with Full.
+    expect(screen.queryByRole('button', { name: 'Sliced' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Full' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sliced' }));
     const kept = () =>
       Number(
-        screen.getByText(/^Up to \d\.\d · \d+ of 431 songs$/).textContent?.match(/· (\d+) of/)?.[1],
+        screen
+          .getByText(/^Every song with \w+ up to \d\.\d: \d+ of 431\.$/)
+          .textContent?.match(/: (\d+) of/)?.[1],
       );
     const atThree = kept();
     expect(atThree).toBeGreaterThan(0);
@@ -228,10 +235,76 @@ describe('the explorer', () => {
     expect(player.getByText(/^Playlist · 1 of 7/)).toBeTruthy();
   });
 
+  it("carries the visitor's choices from one step to the next", async () => {
+    await enter();
+    // From one song straight to that song among the stones that touch it.
+    fireEvent.click(screen.getByRole('button', { name: 'See it among them' }));
+    expect(
+      (await screen.findByRole('button', { name: 'Only its neighbours' })).getAttribute(
+        'aria-pressed',
+      ),
+    ).toBe('true');
+    expect(screen.getByText(/17 stones touch Surprise Me/)).toBeTruthy();
+
+    // The stone pressed last in a lesson is the song the block opens on.
+    goToStep('Three lessons');
+    fireEvent.click(await screen.findByRole('button', { name: 'Orc March, Rhythm 1.6' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Floating, Rhythm 3.7' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Pitch' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: the whole block' }));
+    const panel = within(await screen.findByRole('complementary', { name: 'The song in focus' }));
+    expect(panel.getByRole('heading', { name: 'Floating' })).toBeTruthy();
+    expect(panel.getByText(/and it would be /)).toBeTruthy();
+
+    // A mood is a place to go: its button shows that mood's stones and says how many there are.
+    fireEvent.click(screen.getByRole('button', { name: 'Manic' }));
+    expect(
+      screen.getByText('60 songs are Manic. This is where they sit in the block.'),
+    ).toBeTruthy();
+
+    // A playlist begins with the song in focus unless a mood is asked for.
+    goToStep('A playlist');
+    expect(
+      (await screen.findByRole('button', { name: 'With Floating' })).getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'It ends' })).getByRole('button', {
+        name: /^Manic/,
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Make the playlist' }));
+    await screen.findByRole('tab', { name: 'Land' });
+    expect(logNames()[0]).toBe('Floating');
+    expect(screen.getByText(/^Up next, .+\. Listen for /)).toBeTruthy();
+  });
+
   it('says so when a song cannot play', async () => {
     await enter();
     act(() => useExplorer.getState().songFailed());
-    expect(screen.getByRole('status').textContent).toBe('That song could not play. Try another.');
+    expect(screen.getByText('That song could not play. Try another.')).toBeTruthy();
+    // A browser that holds the sound back is not a broken song, and is not blamed on one.
+    act(() => useExplorer.getState().songFailed(true));
+    expect(screen.getByText('Your browser held the sound back. Press play again.')).toBeTruthy();
+  });
+
+  it('keeps a playlist going past a song that cannot play', async () => {
+    await enter();
+    goToStep('A playlist');
+    const ends = within(await screen.findByRole('group', { name: 'It ends' }));
+    fireEvent.click(ends.getByRole('button', { name: /^Manic/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make the playlist' }));
+    await screen.findByRole('tab', { name: 'Land' });
+    const { draft } = useExplorer.getState();
+    act(() => useExplorer.getState().playDraft(0));
+    act(() => useExplorer.getState().songFailed());
+    expect(useExplorer.getState().listening.song).toBe(draft?.songs[1]);
+    expect(useExplorer.getState().listening.playing).toBe(true);
+    expect(screen.getByText('A song could not play, so the playlist moved on.')).toBeTruthy();
+    // The last song has nothing after it, so there the playlist rests and says why.
+    act(() => useExplorer.getState().playDraft(6));
+    act(() => useExplorer.getState().songFailed());
+    expect(useExplorer.getState().listening.playing).toBe(false);
+    expect(screen.getByText('That song could not play. Try another.')).toBeTruthy();
   });
 
   it('says who made it, and credits every song once the credits are opened', async () => {

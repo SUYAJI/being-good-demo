@@ -80,6 +80,7 @@ function partsOf(library: Library): Parts {
     made.setAttribute('position', new BufferAttribute(new Float32Array(from.position), 3));
     made.setAttribute('aMiddle', new BufferAttribute(new Float32Array(from.middle), 3));
     made.setAttribute('aOrder', new BufferAttribute(new Float32Array(from.order), 1));
+    made.setAttribute('aRank', new BufferAttribute(new Float32Array(from.order), 1));
     made.setAttribute(
       'aShown',
       new BufferAttribute(new Float32Array(from.order.length).fill(SHOWN.always), 1),
@@ -117,18 +118,36 @@ function paint(parts: Parts, looks: Look[]) {
   edgeShown.needsUpdate = true;
 }
 
+/** Sets the order the stones arrive in: each stone's place in the queue, counted from 0. */
+function rank(parts: Parts, places: ArrayLike<number> | null) {
+  for (const [geometry, span] of [
+    [parts.faces, parts.faceSpan],
+    [parts.edges, parts.edgeSpan],
+  ] as const) {
+    const ranks = geometry.getAttribute('aRank') as BufferAttribute;
+    for (let stone = 0; stone + 1 < span.length; stone += 1)
+      for (let i = span[stone]; i < span[stone + 1]; i += 1)
+        ranks.setX(i, places ? places[stone] : stone);
+    ranks.needsUpdate = true;
+  }
+}
+
 type Uniforms = {
   uFound: { value: number };
   uSpread: { value: number };
   uCut: { value: Vector4 };
   /** One number for each stone: how near the viewer its nearest corner is. */
   uNearest: { value: DataTexture };
+  /** One stone that stays whole while the others come and go, and how much larger it is drawn. */
+  uKept: { value: number };
+  uLift: { value: number };
 };
 
 /**
- * Teaches a stock material three things about stones. A stone grows from nothing once the count
- * reaches it. Stones can stand apart from each other. And a stone is left out when it is hidden,
- * or when the cut takes it: see Look for which stones the cut takes.
+ * Teaches a stock material what stones do. A stone grows from nothing once the count reaches it.
+ * Stones can stand apart from each other. A stone is left out when it is hidden, or when the cut
+ * takes it: see Look for which stones the cut takes. And one stone can be kept whole and lifted
+ * larger while the rest come and go around it.
  */
 function forStones<M extends Material>(material: M, uniforms: Uniforms): M {
   material.onBeforeCompile = (shader) => {
@@ -139,16 +158,20 @@ function forStones<M extends Material>(material: M, uniforms: Uniforms): M {
         `#include <common>
         attribute vec3 aMiddle;
         attribute float aOrder;
+        attribute float aRank;
         attribute float aShown;
         uniform float uFound;
         uniform float uSpread;
         uniform vec4 uCut;
-        uniform sampler2D uNearest;`,
+        uniform sampler2D uNearest;
+        uniform float uKept;
+        uniform float uLift;`,
       )
       .replace(
         '#include <begin_vertex>',
-        `float grown = clamp((uFound - aOrder) / 14.0, 0.0, 1.0);
+        `float grown = clamp((uFound - aRank) / 14.0, 0.0, 1.0);
         grown = grown * grown * (3.0 - 2.0 * grown);
+        if (abs(aOrder - uKept) < 0.5) grown = 1.0 + uLift;
         vec3 transformed = aMiddle * uSpread + (position - aMiddle) * grown;`,
       )
       .replace(
@@ -173,11 +196,19 @@ type BlockProps = {
   edge: string;
   /** The count of stones that have arrived. Without it, all are there. */
   found?: RefObject<number>;
+  /** Each stone's place in the order of arrival. Without it, they arrive in the order of the song list. */
+  arrival?: ArrayLike<number> | null;
   /** How far apart the stones stand. 1 is the closed block. A changing amount is given as a ref. */
   spread?: number | RefObject<number>;
   /** The stone the block is cut open to: everything nearer to the viewer than it is lifted away. */
   openTo?: number | null;
+  /** A stone that stays whole while the count of stones runs up or down around it. */
+  kept?: number | null;
+  /** How much larger than true the kept stone is drawn, as a changing amount. 0 is its true size. */
+  lift?: RefObject<number>;
   onPick?: (stone: number) => void;
+  /** Told which stone the pointer is over, or null when it is over none. */
+  onHover?: (stone: number | null) => void;
 };
 
 /** The whole library as one block. */
@@ -186,9 +217,13 @@ export function Block({
   looks,
   edge,
   found,
+  arrival = null,
   spread = 1,
   openTo = null,
+  kept = null,
+  lift,
   onPick,
+  onHover,
 }: BlockProps) {
   const parts = useMemo(() => partsOf(library), [library]);
   const mesh = useRef<Mesh>(null);
@@ -200,6 +235,8 @@ export function Block({
       uSpread: { value: 1 },
       uCut: { value: new Vector4(0, 0, 1, NO_CUT) },
       uNearest: { value: new DataTexture(new Float32Array(count), count, 1, RedFormat, FloatType) },
+      uKept: { value: -1 },
+      uLift: { value: 0 },
     };
     return {
       uniforms,
@@ -223,6 +260,7 @@ export function Block({
     drawn.edges.color.set(edge);
     invalidate();
   }, [parts, looks, edge, drawn, invalidate]);
+  useLayoutEffect(() => rank(parts, arrival), [parts, arrival]);
   useLayoutEffect(() => invalidate(), [openTo, spread, invalidate]);
 
   // The cut faces the viewer, so it is worked out again whenever the view turns: where the cut
@@ -238,6 +276,8 @@ export function Block({
   useFrame(({ camera }) => {
     drawn.uniforms.uFound.value = found ? found.current : NO_CUT;
     drawn.uniforms.uSpread.value = typeof spread === 'number' ? spread : spread.current;
+    drawn.uniforms.uKept.value = kept ?? -1;
+    drawn.uniforms.uLift.value = lift ? lift.current : 0;
     if (openTo === null || !mesh.current)
       return void drawn.uniforms.uCut.value.set(0, 0, 1, NO_CUT);
     toward
@@ -268,14 +308,14 @@ export function Block({
     nearest.needsUpdate = true;
   });
 
-  // A press goes to the nearest stone that is actually showing, which may be behind ones cut
-  // away. Each stone is tried where it is drawn, so this still holds when they are pulled apart.
-  const pick = (event: ThreeEvent<MouseEvent>) => {
-    if (!onPick || !mesh.current || event.delta > 6) return;
+  // The nearest stone under a ray that is actually showing, which may be behind ones cut away.
+  // Each stone is tried where it is drawn, so this still holds when they are pulled apart.
+  const stoneUnder = (from: Ray) => {
+    if (!mesh.current) return -1;
     const cut = drawn.uniforms.uCut.value;
     const nearestCorner = drawn.uniforms.uNearest.value.image.data as Float32Array;
     const apart = drawn.uniforms.uSpread.value - 1;
-    const ray = aim.copy(event.ray).applyMatrix4(inward.copy(mesh.current.matrixWorld).invert());
+    const ray = aim.copy(from).applyMatrix4(inward.copy(mesh.current.matrixWorld).invert());
     const corners = parts.faces.getAttribute('position') as BufferAttribute;
     let chosen = -1;
     let least = Infinity;
@@ -306,9 +346,28 @@ export function Block({
         }
       }
     });
-    if (chosen < 0) return;
+    return chosen;
+  };
+  const pick = (event: ThreeEvent<MouseEvent>) => {
+    if (!onPick || event.delta > 6) return;
+    const stone = stoneUnder(event.ray);
+    if (stone < 0) return;
     event.stopPropagation();
-    onPick(chosen);
+    onPick(stone);
+  };
+  // Hovering is answered at most once a frame, and only when the stone under the pointer changes.
+  const over = useRef(-1);
+  const hover = (event: ThreeEvent<PointerEvent>) => {
+    if (!onHover || event.pointerType === 'touch') return;
+    const stone = stoneUnder(event.ray);
+    if (stone === over.current) return;
+    over.current = stone;
+    onHover(stone < 0 ? null : stone);
+  };
+  const leave = () => {
+    if (!onHover || over.current < 0) return;
+    over.current = -1;
+    onHover(null);
   };
 
   return (
@@ -319,6 +378,8 @@ export function Block({
         material={drawn.faces}
         dispose={null}
         onClick={pick}
+        onPointerMove={onHover ? hover : undefined}
+        onPointerOut={onHover ? leave : undefined}
       />
       <lineSegments geometry={parts.edges} material={drawn.edges} dispose={null} />
     </>

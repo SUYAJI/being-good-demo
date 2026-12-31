@@ -26,6 +26,7 @@ export function ShelfView({ library }: { library: Library }) {
   const song = useExplorer((state) => state.song);
   const pick = useExplorer((state) => state.pick);
   const narrow = useNarrow();
+  const tools = useExplorer((state) => state.full);
   const [query, setQuery] = useState('');
   const [full, setFull] = useState(false);
   const [open, setOpen] = useState(false);
@@ -119,17 +120,21 @@ export function ShelfView({ library }: { library: Library }) {
           placeholder={`Search ${library.songs.length} songs`}
           aria-label="Search the songs by name, artist or mood"
         />
-        <button
-          className="chip"
-          aria-pressed={open || filtering}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          Filters
-        </button>
-        <button className="chip" aria-pressed={full} onClick={() => setFull(!full)}>
-          Scores
-        </button>
+        {tools && (
+          <>
+            <button
+              className="chip"
+              aria-pressed={open || filtering}
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              Filters
+            </button>
+            <button className="chip" aria-pressed={full} onClick={() => setFull(!full)}>
+              Scores
+            </button>
+          </>
+        )}
         {found && (
           <p className="by" role="status">
             {found.length === 0

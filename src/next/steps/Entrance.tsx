@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { Vector3, type Group } from 'three';
 import { nameOf, voiceOf, type Library } from '../library';
@@ -11,20 +11,25 @@ import { cameBefore, useExplorer } from '../store';
 
 /** How far apart the stones stand when they first appear, and once the block has come to rest. 1 is closed. */
 const SCATTERED = 1.9;
-const RESTING = 1.07;
-const ARRIVAL_SECONDS = 7;
-const SETTLE_SECONDS = 1.6;
+const RESTING = 1.12;
+/** The arrival is told in full once. Someone who has been in before gets it in a breath. */
+const FIRST_ARRIVAL = 6.5;
+const LATER_ARRIVAL = 2.2;
+const SETTLE_SECONDS = 1.4;
+const LEAVE_SECONDS = 1.0;
 /** The count runs a little past the last stone, so that stone has time to finish growing. */
 const OVERRUN = 14;
-/** The room a stone's name needs on screen, across and down, in pixels. */
-const NAME_ROOM = [150, 30];
+/** How many stones may carry their names at once, halved on an upright screen, and the room a name needs on screen in pixels. */
+const NAMES = 12;
+const NAME_ROOM = [170, 34];
 
 type Moving = RefObject<number>;
 type Names = RefObject<(HTMLParagraphElement | null)[]>;
 
 /**
- * The block as it comes together. A few of its stones are named: each name is an ordinary
- * element on the page, and every frame it is moved to where its stone now is on screen.
+ * The block as it comes together. It turns slowly by itself until the visitor takes hold of it,
+ * and then it turns with their hand. Stones that face the visitor carry their songs' names: each
+ * name is an ordinary element on the page, moved every frame to where its stone now is.
  */
 function OpeningBlock({
   library,
@@ -33,6 +38,8 @@ function OpeningBlock({
   names,
   found,
   spread,
+  lift,
+  kept,
 }: {
   library: Library;
   looks: Look[];
@@ -40,21 +47,69 @@ function OpeningBlock({
   names: Names;
   found: Moving;
   spread: Moving;
+  lift: Moving;
+  kept: number;
 }) {
   const turning = useRef<Group>(null);
   const world = useWorld();
+  const canvas = useThree((state) => state.gl.domElement);
   const wide = world.width > world.height * 1.35;
   const spot = useMemo(() => new Vector3(), []);
+  const facing = useMemo(() => new Vector3(), []);
   const placed = useMemo<[number, number][]>(() => [], []);
+  const held = useRef(false);
+  const idle = useRef(0);
+
+  // Dragging turns the block. After it is let go, it waits a moment and takes up its slow turn again.
+  useEffect(() => {
+    let last: [number, number] | null = null;
+    const down = (event: PointerEvent) => {
+      last = [event.clientX, event.clientY];
+      held.current = true;
+      canvas.setPointerCapture(event.pointerId);
+    };
+    const move = (event: PointerEvent) => {
+      if (!last || !turning.current) return;
+      turning.current.rotation.y += (event.clientX - last[0]) * 0.008;
+      turning.current.rotation.x = Math.max(
+        -0.7,
+        Math.min(0.7, turning.current.rotation.x + (event.clientY - last[1]) * 0.006),
+      );
+      last = [event.clientX, event.clientY];
+    };
+    const up = () => {
+      last = null;
+      held.current = false;
+      idle.current = 0;
+    };
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+    return () => {
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('pointercancel', up);
+    };
+  }, [canvas]);
+
   useFrame(({ camera, size }, seconds) => {
     if (!turning.current) return;
-    if (!calm()) turning.current.rotation.y += seconds * 0.07;
+    idle.current += seconds;
+    if (!calm() && !held.current && idle.current > 1.6)
+      turning.current.rotation.y += seconds * 0.07;
     turning.current.updateWorldMatrix(true, false);
     placed.length = 0;
+    const leaving = lift.current > 0;
     named.forEach((index, i) => {
       const label = names.current[i];
       if (!label) return;
       const middle = library.middles[index];
+      facing
+        .set(middle[0], middle[1], middle[2])
+        .normalize()
+        .transformDirection(turning.current!.matrixWorld);
       spot
         .set(middle[0], middle[1], middle[2])
         .multiplyScalar(spread.current)
@@ -62,14 +117,21 @@ function OpeningBlock({
         .project(camera);
       const x = ((spot.x + 1) / 2) * size.width;
       const y = ((1 - spot.y) / 2) * size.height;
-      // A name gives way when it would sit on one already shown, or run off the screen.
-      const clear =
-        x > 80 &&
-        x < size.width - 80 &&
+      // A name shows only on a stone that has arrived and is turned toward the visitor, and gives
+      // way when it would sit on a name already shown or run off the screen.
+      const toward = facing.dot(spot.set(0, 0, 1).transformDirection(camera.matrixWorld));
+      const shown =
+        !leaving &&
+        placed.length < (wide ? NAMES : NAMES / 2) &&
+        found.current > index &&
+        toward > 0.45 &&
+        x > 90 &&
+        x < size.width - 90 &&
+        y > 70 &&
+        y < size.height - 60 &&
         placed.every(
           ([px, py]) => Math.abs(px - x) > NAME_ROOM[0] || Math.abs(py - y) > NAME_ROOM[1],
         );
-      const shown = found.current > index && clear;
       if (shown) placed.push([x, y]);
       label.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
       label.style.opacity = shown ? '1' : '0';
@@ -79,78 +141,122 @@ function OpeningBlock({
   return (
     <group
       position={onScreen(
-        world.width * (wide ? 0.27 : 0.14),
-        wide ? -world.height * 0.06 : -world.height * 0.22,
+        world.width * (wide ? 0.25 : 0.14),
+        wide ? -world.height * 0.05 : -world.height * 0.22,
       )}
     >
       <group ref={turning}>
-        <Block library={library} looks={looks} edge={INK} found={found} spread={spread} />
+        <Block
+          library={library}
+          looks={looks}
+          edge={INK}
+          found={found}
+          spread={spread}
+          kept={kept}
+          lift={lift}
+        />
       </group>
     </group>
   );
 }
 
 /**
- * Step 1. The songs arrive scattered, a stone at a time, and come together into one solid block.
- * Then the block eases open a little, so its seams show.
+ * Step 1. The songs arrive scattered, a stone at a time, and come together into one solid block,
+ * which then eases open so its seams show. Any press or key cuts the arrival short. Pressing
+ * Enter sends the other stones away, and the first song's stone lifts out and grows as its
+ * colour fills the screen.
  */
 export function Entrance({ library }: { library: Library }) {
   const total = library.songs.length;
-  // Someone who has been in before sees the block already together, not the arrival again.
-  const settled = calm() || cameBefore();
-  const found = useRef(settled ? total + OVERRUN : 0);
-  const spread = useRef(settled ? RESTING : SCATTERED);
+  const first = useExplorer((state) => state.song);
+  const entering = useExplorer((state) => state.entering);
+  const begin = useExplorer((state) => state.begin);
+  const arrive = useExplorer((state) => state.arrive);
+  const still = calm();
+  const arrival = cameBefore() ? LATER_ARRIVAL : FIRST_ARRIVAL;
+  const found = useRef(still ? total + OVERRUN : 0);
+  const spread = useRef(still ? RESTING : SCATTERED);
+  const lift = useRef(0);
+  const phase = useRef<'arriving' | 'resting' | 'leaving'>(still ? 'resting' : 'arriving');
+  const since = useRef(0);
   const count = useRef<HTMLElement>(null);
   const names = useRef<(HTMLParagraphElement | null)[]>([]);
-  const enter = useExplorer((state) => state.enter);
   const looks = useMemo<Look[]>(
     () =>
       library.songs.map((song) => ({ colour: stoneColour(song.mood.id, null), shown: 'always' })),
     [library],
   );
   const everyStone = useMemo(() => library.songs.map((_, index) => index), [library]);
-  // A handful of short, plain names, on the stones furthest from the middle of the block,
-  // where a name has room to be read.
+  // Short, plain names on the stones furthest from the middle of the block, where a name can be read.
   const named = useMemo(() => {
     const reach = (index: number) => Math.hypot(...library.middles[index]);
     return library.songs
       .map((song, index) => ({ song, index }))
-      .filter(({ song }) => /^[A-Za-z' ]{3,14}$/.test(nameOf(song)))
+      .filter(({ song }) => /^[A-Za-z' ]{3,16}$/.test(nameOf(song)))
       .sort((a, b) => reach(b.index) - reach(a.index))
-      .slice(0, 6)
+      .slice(0, 60)
       .map(({ index }) => index);
   }, [library]);
 
-  // The count and the closing of the block are written straight to the page and the scene, so
-  // React does not redraw anything on every frame.
+  // The count, the closing of the block and the lift of the first stone are written straight to
+  // the page and the scene, so React does not redraw anything on every frame.
   useEffect(() => {
-    if (settled) return;
-    const started = performance.now();
+    since.current = performance.now();
     let frame = 0;
     const ease = (t: number) => t * t * (3 - 2 * t);
     const tick = (now: number) => {
-      const arriving = Math.min(1, (now - started) / (ARRIVAL_SECONDS * 1000));
-      const settling = Math.min(
-        1,
-        Math.max(0, (now - started) / 1000 - ARRIVAL_SECONDS) / SETTLE_SECONDS,
-      );
-      found.current = (1 - (1 - arriving) ** 2) * (total + OVERRUN);
-      spread.current =
-        arriving < 1
-          ? SCATTERED - (SCATTERED - 1) * ease(arriving)
-          : 1 + (RESTING - 1) * ease(settling);
-      if (count.current)
-        count.current.textContent = String(Math.min(total, Math.round(found.current)));
-      if (settling < 1) frame = requestAnimationFrame(tick);
+      const spent = (now - since.current) / 1000;
+      if (phase.current === 'arriving') {
+        const arriving = Math.min(1, spent / arrival);
+        const settling = Math.min(1, Math.max(0, spent - arrival) / SETTLE_SECONDS);
+        found.current = (1 - (1 - arriving) ** 2) * (total + OVERRUN);
+        spread.current =
+          arriving < 1
+            ? SCATTERED - (SCATTERED - 1) * ease(arriving)
+            : 1 + (RESTING - 1) * ease(settling);
+        if (count.current)
+          count.current.textContent = String(Math.min(total, Math.round(found.current)));
+        if (settling >= 1) phase.current = 'resting';
+      } else if (phase.current === 'leaving') {
+        const leaving = Math.min(1, spent / LEAVE_SECONDS);
+        found.current = (1 - ease(leaving)) * (total + OVERRUN);
+        spread.current = RESTING + ease(leaving) * 0.6;
+        lift.current = ease(leaving) * 2.6;
+        if (leaving >= 1) return arrive();
+      }
+      frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [total, settled]);
+  }, [total, arrival, arrive]);
+
+  // Pressing Enter starts the leaving. Where movement is turned down, the next step simply opens.
+  useEffect(() => {
+    if (!entering) return;
+    if (still) return arrive();
+    found.current = total + OVERRUN;
+    if (count.current) count.current.textContent = String(total);
+    phase.current = 'leaving';
+    since.current = performance.now();
+  }, [entering, still, total, arrive]);
+
+  // Any press or key takes the arrival straight to its end.
+  const skip = () => {
+    if (phase.current === 'arriving')
+      since.current = performance.now() - (arrival + SETTLE_SECONDS) * 1000;
+  };
+  useEffect(() => {
+    addEventListener('keydown', skip);
+    return () => removeEventListener('keydown', skip);
+    // The arrival's length is fixed for the life of this screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <section className="step entrance">
+    <section className={entering ? 'step entrance leaving' : 'step entrance'} onPointerDown={skip}>
       <Scene
         units={9.2}
+        touch
         flat={
           <svg viewBox="0 0 600 600" aria-hidden>
             <StonesInPlace
@@ -171,6 +277,8 @@ export function Entrance({ library }: { library: Library }) {
           names={names}
           found={found}
           spread={spread}
+          lift={lift}
+          kept={entering ? first : -1}
         />
       </Scene>
       <div className="found-names" aria-hidden>
@@ -188,19 +296,19 @@ export function Entrance({ library }: { library: Library }) {
       </div>
       <h1 className="word">explorer</h1>
       <p className="count">
-        <b ref={count}>{settled ? total : 0}</b>
-        <span>songs, organized by how they sound.</span>
+        <b ref={count}>{still ? total : 0}</b>
+        <span>songs, sorted by how they feel.</span>
       </p>
       <p className="lede">
-        Every song has a place set by its rhythm, texture and pitch. Together they form one solid
-        block you can explore.
+        Every song has a place set by its rhythm, texture and pitch. Together they make one solid
+        block. Turn it, then step inside: six steps, about three minutes.
       </p>
       <div className="enter">
-        <button className="play" onClick={() => enter(true)}>
+        <button className="play" disabled={entering} onClick={() => begin(true)}>
           <i className="dot" />
           Enter with sound
         </button>
-        <button className="play quiet" onClick={() => enter(false)}>
+        <button className="play quiet" disabled={entering} onClick={() => begin(false)}>
           Enter quietly
         </button>
       </div>

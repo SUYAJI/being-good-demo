@@ -93,19 +93,21 @@ function clearest(library: Library, mood: string, near: RTP): string | null {
   return close[0]?.recording_id ?? null;
 }
 
-export type Asked = { start: string; end: string; shape: Shape; length: number };
+/** What was asked for. `from` is a song to begin with, when the playlist starts from one song and not from a mood. */
+export type Asked = { start: string; end: string; shape: Shape; length: number; from?: number };
 
 /** A playlist as asked for. Null when the library cannot fill it. */
 export function makePlaylist(library: Library, asked: Asked): Draft | null {
   const moods = startsOf(library);
-  const from = moods.find((mood) => mood.id === asked.start)?.center;
+  const opening = asked.from === undefined ? null : library.songs[asked.from];
+  const from = opening?.raw_rtp ?? moods.find((mood) => mood.id === asked.start)?.center;
   const to = moods.find((mood) => mood.id === asked.end)?.center;
   if (!from || (asked.shape === 'between' && !to)) return null;
   const between = asked.shape === 'between' && asked.start !== asked.end;
   const preset: PresetId =
     asked.shape === 'between' ? (between ? 'between' : 'drift') : asked.shape;
   const waypoints = presetWaypoints(preset, from, between ? (to ?? null) : null);
-  const first = clearest(library, asked.start, waypoints[0]);
+  const first = opening?.recording_id ?? clearest(library, asked.start, waypoints[0]);
   const last = between ? clearest(library, asked.end, waypoints[waypoints.length - 1]) : null;
   const made = planJourney(library.songs, {
     waypoints,

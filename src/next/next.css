@@ -311,12 +311,16 @@
   inset: 0;
   pointer-events: none;
 }
+.explorer-next .entrance.leaving > :not(.scene) {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
 .explorer-next .found-names p {
   position: absolute;
   left: 0;
   top: 0;
   opacity: 0;
-  font-size: 17px;
+  font-size: clamp(15px, 1.5vw, 22px);
   letter-spacing: -0.01em;
   white-space: nowrap;
   transition: opacity 0.5s ease;
@@ -558,7 +562,8 @@
   left: 50%;
   top: calc(60% + 26px);
   translate: -50% 0;
-  font-size: clamp(13px, 1.55vw, 22px);
+  /* Large enough that a name's width and weight, which come from its song's scores, can be seen. */
+  font-size: clamp(15px, 2.1vw, 32px);
   line-height: 1;
   white-space: nowrap;
 }
@@ -853,6 +858,81 @@
 }
 .explorer-next .kept span {
   font-size: 13px;
+}
+
+.explorer-next .stands-out {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in oklab, var(--type) 35%, transparent);
+  line-height: 1.35;
+}
+.explorer-next .why {
+  margin: -6px 0 14px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.explorer-next .answers {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+/* What the pointer is over in the block, and the names of the block's three directions. */
+.explorer-next .hover-tag {
+  margin: 0;
+  background: #141619;
+  color: #f3f1eb;
+}
+.explorer-next .direction {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+/* In the block view the drawing keeps clear of the tools above it and the moods below it. */
+.explorer-next .stage-view {
+  position: absolute;
+  inset: 44px 0 96px;
+}
+.explorer-next .stage-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+}
+.explorer-next .stage-says {
+  max-width: 34em;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.explorer-next .mood-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.explorer-next .mood-places .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--ground);
+}
+.explorer-next .mood-places .chip[aria-pressed='true'] {
+  background: var(--type);
+}
+.explorer-next .mood-places i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.explorer-next .tabs.detail {
+  position: absolute !important;
+  z-index: 6 !important;
+  top: calc(var(--pad) + 40px);
+  right: var(--pad);
 }
 
 /* The shelf. */
@@ -1302,6 +1382,12 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+/* What comes next, and what to listen for in it. */
+.explorer-next .at-now .name + .by {
+  margin-top: 8px;
+  max-width: 30em;
+  white-space: normal;
+}
 .explorer-next .keep {
   grid-column: 2;
   grid-row: 4;
@@ -1323,32 +1409,35 @@
   padding: 0 20px;
   font-size: 16px;
 }
-.explorer-next .row-view {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  list-style: none;
-}
-.explorer-next .row-view::before {
-  content: '';
+.explorer-next .row-line {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(50% + 34px);
-  height: 2px;
-  background: currentColor;
+  bottom: 0;
+  height: 64px;
+  list-style: none;
 }
-.explorer-next .row-view button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 26px;
+/* The line the positions stand on, bowed like the edge of a turning table. */
+.explorer-next .row-line::before {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 30%;
+  height: 46%;
+  border-top: 1.5px solid currentColor;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  opacity: 0.6;
 }
-.explorer-next .row-view .glyph {
-  width: clamp(40px, 8vw, 116px);
+.explorer-next .row-line li {
+  position: absolute;
+  translate: -50% 0;
+}
+.explorer-next .row-line button {
+  padding: 4px 8px;
+}
+.explorer-next h1:focus {
+  outline: none;
 }
 
 /* About and credits. */
@@ -1437,6 +1526,17 @@
     justify-self: start;
     margin-bottom: 12px;
   }
+  /* On a phone the ways to see the library and the Simple and Full switch share one row. */
+  .explorer-next .library > .tabs button {
+    padding: 7px 10px;
+  }
+  .explorer-next .tabs.detail {
+    top: calc(var(--pad) + 44px);
+  }
+  /* The moods below the block take three rows here, and the tools above it take two. */
+  .explorer-next .stage-view {
+    inset: 62px 0 128px;
+  }
   .explorer-next .lesson {
     grid-template-rows: auto auto auto 1fr auto auto;
   }
@@ -1524,9 +1624,6 @@
   }
   .explorer-next .stage-tools {
     font-size: 13px;
-  }
-  .explorer-next .stage .scene {
-    top: 76px;
   }
   .explorer-next .library .hero {
     font-size: 44px;
@@ -1661,9 +1758,19 @@
 .explorer-next .playbar-line i.played {
   background: var(--ground);
 }
-.explorer-next .playbar-volume {
-  width: 76px;
-  accent-color: var(--ground);
+/* The line is 96 bars. With less room than they need it is drawn with half, then a quarter. */
+.explorer-next .playbar-line {
+  container-type: inline-size;
+}
+@container (max-width: 195px) {
+  .explorer-next .playbar-line i:nth-child(even) {
+    display: none;
+  }
+}
+@container (max-width: 98px) {
+  .explorer-next .playbar-line i:not(:nth-child(4n + 1)) {
+    display: none;
+  }
 }
 
 /* How a recording becomes a stone: a walk in six stages, drawn like a working diagram. */

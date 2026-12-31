@@ -9,7 +9,9 @@ import {
   between,
   changed,
   lessonSongs,
+  listenFor,
   nearestSong,
+  nextMood,
   scoreOf,
   sharing,
   touching,
@@ -110,6 +112,25 @@ describe('the library', () => {
     expect(changed(a, b)).toMatch(
       /^(More|Less|Same) rhythm · (fuller|sparser|same) texture · (higher|lower|same) pitch$/,
     );
+  });
+
+  it('finds the smallest change that would give a song another mood', () => {
+    for (const song of library.songs.slice(0, 60)) {
+      const next = nextMood(library, song);
+      if (!next) continue;
+      expect(next.mood).not.toBe(song.mood.id);
+      const half = (score: number) => Math.min(5, Math.max(1, Math.round(score * 2) / 2));
+      const moved = { R: half(song.raw_rtp.R), T: half(song.raw_rtp.T), P: half(song.raw_rtp.P) };
+      moved[next.quality] += (next.more ? 0.5 : -0.5) * next.steps;
+      expect(library.moodAt(moved.R, moved.T, moved.P)).toBe(next.mood);
+    }
+  });
+
+  it('says what to listen for in the song that comes next', () => {
+    const [a] = library.songs;
+    expect(listenFor(a, a)).toBe('how little changes');
+    const livelier = { ...a, raw_rtp: { R: a.raw_rtp.R + 1, T: a.raw_rtp.T + 1, P: a.raw_rtp.P } };
+    expect(listenFor(a, livelier)).toBe('more movement and a fuller sound');
   });
 
   it('runs a vein between any two songs through stones that touch', () => {

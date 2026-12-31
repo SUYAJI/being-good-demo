@@ -91,7 +91,7 @@ export function Lesson({ library }: { library: Library }) {
       <p className="blurb">
         {lesson.note} Five stones stand along one edge of the block, from{' '}
         {lesson.ends[0].toLowerCase()} to {lesson.ends[1].toLowerCase()}. Press one to set a
-        reference, then press others to hear them against it.
+        reference, then press others to hear them against it. {lesson.type}
       </p>
       <div className="edge-row">
         <Scene
@@ -173,7 +173,7 @@ export function Lesson({ library }: { library: Library }) {
           </>
         )}
         {first !== null && second === null && (
-          <p className="by">Now press another to hear it against this one.</p>
+          <p className="by">Now press another to hear it against this one. {lesson.listen}</p>
         )}
         {first !== null && second !== null && (
           <div className="ab" role="group" aria-label="Switch between the two">
