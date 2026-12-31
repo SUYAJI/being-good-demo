@@ -208,7 +208,7 @@ export function OneSong({ library }: { library: Library }) {
         </p>
       </div>
       <div className="name-block">
-        <Credit song={song} />
+        <Credit song={song} lead="Song by " />
         <p className="name" style={voiceOf(song)}>
           {nameOf(song)}
         </p>

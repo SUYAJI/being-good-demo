@@ -358,7 +358,9 @@ export function Block({
   // Hovering is answered at most once a frame, and only when the stone under the pointer changes.
   const over = useRef(-1);
   const hover = (event: ThreeEvent<PointerEvent>) => {
-    if (!onHover || event.pointerType === 'touch') return;
+    // A touch has no pointing, and a stone passing under the pointer while the block is being
+    // dragged is not being pointed at.
+    if (!onHover || event.pointerType === 'touch' || event.buttons) return;
     const stone = stoneUnder(event.ray);
     if (stone === over.current) return;
     over.current = stone;

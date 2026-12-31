@@ -46,8 +46,7 @@ const VIEWS: { key: View; name: string; title: string; hint: (count: number) => 
     key: 'links',
     name: 'Matches',
     title: 'Matching scores',
-    hint: () =>
-      'Songs can match on one score and be far apart on the other two. Click a dot to compare that song.',
+    hint: () => 'The songs that score about the same as one song on one of its three scores.',
   },
 ];
 
@@ -206,7 +205,8 @@ export function LibraryStep({ library, keeping }: { library: Library; keeping: b
           <BlockView library={library} />
         )}
       </div>
-      <div className="words">
+      {/* Matches is headed by its own sentence, which says what is matched and to which song. */}
+      <div className={showing.key === 'links' ? 'words sr-only' : 'words'}>
         <h1 className="hero">{showing.title}</h1>
         <p className="hint">{showing.hint(library.songs.length)}</p>
       </div>

@@ -770,8 +770,13 @@
 .explorer-next .ab {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: calc(6px * var(--s));
+}
+.explorer-next .ab > span {
+  font-size: calc(14px * var(--s));
+  font-weight: 600;
 }
 
 /* A drawing the visitor can turn, with the dot that marks where they are and the tag that names it. */
@@ -1108,6 +1113,10 @@
   color: #141619;
   font-variant-numeric: tabular-nums;
 }
+/* Matches has its heading inside it, and takes the whole column. */
+.explorer-next .library.view-links .view {
+  grid-row: 1 / 3;
+}
 /* The land fills its column from top to bottom, and its title lies over its lower corner. Nothing
    drawn for the land spills over the panel beside it. */
 .explorer-next .library.view-land .view {
@@ -1435,14 +1444,71 @@
   font: inherit;
 }
 
-/* Matching scores: a chart of the songs that match on one score, by their other two. */
+/* A song named in a sentence or on a control: its stone, its title in its own type, and its artist. */
+.explorer-next .song-name {
+  display: inline;
+}
+.explorer-next .song-name b {
+  letter-spacing: -0.02em;
+}
+.explorer-next .song-by {
+  font-weight: 500;
+  opacity: 0.85;
+}
+.explorer-next .song-stone {
+  display: inline-block;
+  width: 2em;
+  height: 2em;
+  margin: -0.6em 0.2em -0.6em -0.25em;
+  vertical-align: middle;
+}
+.explorer-next .song-stone svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Matches: the songs that score about the same as one song on one score, set out by the other two. */
 .explorer-next .links-view {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--s));
+  min-height: 0;
+  /* On a short window the chart keeps a usable size and the view scrolls. */
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--type) 45%, transparent) transparent;
+}
+.explorer-next .links-head {
+  flex: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  gap: calc(10px * var(--s));
+  gap: calc(8px * var(--s));
+}
+/* The sentence that says what is matched, and to which song. Its middle is a control. */
+.explorer-next .links-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6px * var(--s)) calc(10px * var(--s));
+  font-size: clamp(calc(20px * var(--s)), 2.1vw, calc(34px * var(--s)));
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.explorer-next .links-ask .tabs {
+  letter-spacing: 0;
+  font-size: calc(15px * var(--s));
+}
+.explorer-next .reference-name {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8px * var(--s));
+}
+.explorer-next .reference-name .ring {
+  width: 0.55em;
+  height: 0.55em;
 }
 /* Every song along the score being matched, with the band that counts as a match marked on it. */
 .explorer-next .strip {
@@ -1458,33 +1524,212 @@
   min-width: 0;
   height: calc(22px * var(--s));
 }
+.explorer-next .links-say {
+  max-width: 52em;
+  font-size: calc(16px * var(--s));
+  line-height: 1.35;
+}
+.explorer-next .links-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8px * var(--s)) calc(18px * var(--s));
+}
+/* The matches, by name, on paper: every mood's colour reads on it, the ground's own included. */
+.explorer-next .match-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #f3f1eb;
+  color: #141619;
+}
+/* Which colours are among the matches, and how many songs of each. */
+.explorer-next .mood-key {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4px * var(--s)) calc(14px * var(--s));
+  padding: calc(10px * var(--s)) calc(14px * var(--s));
+  list-style: none;
+  font-size: calc(14px * var(--s));
+  font-weight: 600;
+}
+.explorer-next .mood-key i,
+.explorer-next .mood-chip {
+  display: inline-block;
+  flex: none;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #141619;
+}
+/* The chart or the block on one side, the list of the matches on the other. */
+.explorer-next .links-body {
+  flex: 1 1 auto;
+  display: grid;
+  /* The chart is as wide as it is tall, and the list has the rest. */
+  grid-template-columns: auto minmax(calc(250px * var(--s)), 1fr);
+  gap: calc(18px * var(--s));
+  min-height: calc(320px * var(--s));
+}
+.explorer-next .links-foot {
+  flex: none;
+}
+/* The block of matching songs is on the same paper as the chart, so that every mood's colour
+   reads on it. Its marks take their colours from the paper too. */
+.explorer-next .links-block {
+  --ground: #f3f1eb;
+  --type: #141619;
+  background: var(--ground);
+  color: var(--type);
+  position: relative;
+  height: 100%;
+  aspect-ratio: 1;
+  max-width: 44vw;
+  min-height: calc(220px * var(--s));
+}
 /* The chart is a square, as large as fits the room it is given, whichever way that room is longer. */
 .explorer-next .links-cell {
   container-type: size;
   display: grid;
-  place-items: center;
-  min-height: 0;
-}
-.explorer-next .links-keys {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(8px * var(--s));
+  place-items: start;
+  height: 100%;
+  aspect-ratio: 1;
+  max-width: 44vw;
+  min-height: calc(220px * var(--s));
 }
 .explorer-next .links-map {
   position: relative;
   width: min(100cqw, 100cqh);
   height: min(100cqw, 100cqh);
+  /* Room for the numbers along each axis, and outside them the names of the two scales. */
+  padding: 0 0 calc(44px * var(--s)) calc(52px * var(--s));
 }
-.explorer-next .links-map svg {
+/* The chart itself. The numbers hang off its left and lower edges. */
+.explorer-next .plot-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.explorer-next .plot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* Paper, as the list beside it is, so that every mood's colour reads on it. */
+  background: #f3f1eb;
+  color: #141619;
+  cursor: grab;
+  user-select: none;
+}
+.explorer-next .plot:focus-visible {
+  outline: calc(3px * var(--s)) solid var(--type);
+  outline-offset: calc(3px * var(--s));
+}
+.explorer-next .plot svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  pointer-events: none;
 }
-.explorer-next .links-map .match {
-  cursor: pointer;
+/* A match is a button in its mood's colour. Several that would overlap are one button with a count. */
+.explorer-next .match {
+  position: absolute;
+  width: calc(16px * var(--s));
+  height: calc(16px * var(--s));
+  margin: calc(-8px * var(--s));
+  border: calc(1.5px * var(--s)) solid currentColor;
+  border-radius: 50%;
+  color: inherit;
+  font-size: calc(11px * var(--s));
+  font-weight: 800;
+  line-height: 1;
+}
+/* Several songs in one place are a count, in ink, and not a song's colour. */
+.explorer-next .match.several {
+  width: calc(26px * var(--s));
+  height: calc(26px * var(--s));
+  margin: calc(-13px * var(--s));
+  background: #141619 !important;
+  color: #f3f1eb;
+  font-size: calc(13px * var(--s));
+}
+.explorer-next .match.pointed,
+.explorer-next .match:focus-visible {
+  box-shadow:
+    0 0 0 calc(2px * var(--s)) #f3f1eb,
+    0 0 0 calc(4.5px * var(--s)) #141619;
+  z-index: 2;
+}
+/* The selected song has the orange dot, here as everywhere. */
+.explorer-next .match.selected {
+  width: calc(20px * var(--s));
+  height: calc(20px * var(--s));
+  margin: calc(-10px * var(--s));
+  background: var(--dot) !important;
+  z-index: 3;
+}
+/* Selected, and in one place with others: the count, on the orange. */
+.explorer-next .match.several.selected {
+  width: calc(26px * var(--s));
+  height: calc(26px * var(--s));
+  margin: calc(-13px * var(--s));
+  color: #141619;
+}
+/* The song the others are matched to wears a ring, as it does on the panel's scales. */
+.explorer-next .match.is-reference {
+  outline: calc(2.5px * var(--s)) solid #141619;
+  outline-offset: calc(4px * var(--s));
+  z-index: 3;
+}
+.explorer-next .match.sounding {
+  animation: explorer-sounding 1.5s ease-out infinite;
+}
+/* In the block, the song the others are matched to wears the same ring. */
+.explorer-next .dot.reference {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(30px * var(--s));
+  height: calc(30px * var(--s));
+  margin: calc(-15px * var(--s));
+  border: calc(2.5px * var(--s)) solid var(--type);
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: none;
+}
+.explorer-next .chart-name {
+  position: absolute;
+  max-width: 46%;
+  translate: calc(18px * var(--s)) -50%;
+  padding: calc(2px * var(--s)) calc(6px * var(--s));
+  overflow: hidden;
+  background: #f3f1eb;
+  font-size: calc(15px * var(--s));
+  font-weight: 600;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.explorer-next .chart-name.left {
+  translate: calc(-100% - calc(18px * var(--s))) -50%;
+}
+.explorer-next .tick {
+  position: absolute;
+  font-size: calc(12px * var(--s));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.explorer-next .tick.across {
+  top: calc(100% + calc(5px * var(--s)));
+  translate: -50% 0;
+}
+.explorer-next .tick.upward {
+  right: calc(100% + calc(6px * var(--s)));
+  translate: 0 -50%;
 }
 /* The names of the two scales the chart is drawn on. */
 .explorer-next .axis {
@@ -1494,41 +1739,115 @@
   white-space: nowrap;
 }
 .explorer-next .axis.across {
-  left: 54%;
+  left: 55%;
   bottom: 0;
   translate: -50% 0;
 }
 .explorer-next .axis.upward {
-  left: 0;
-  top: 46.5%;
+  left: calc(11px * var(--s));
+  top: 45%;
   translate: -50% -50%;
   rotate: -90deg;
 }
-.explorer-next .linked {
-  position: absolute;
-  max-width: 44%;
-  translate: calc(10px * var(--s)) -50%;
-  padding: calc(3px * var(--s)) 0;
-  overflow: hidden;
-  font-size: clamp(calc(13px * var(--s)), 1.3vw, calc(18px * var(--s)));
-  line-height: 1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.explorer-next .zoom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--s));
 }
-.explorer-next .linked.left {
-  translate: calc(-100% - calc(10px * var(--s))) -50%;
+.explorer-next .zoom .chip:disabled {
+  opacity: 0.4;
 }
-/* The selected song's name on the chart never runs past the chart's edge. */
-.explorer-next .tag.here-tag {
-  max-width: 40%;
+/* Every match, by name. The list is where a song is found when its dot is hard to pick out. */
+.explorer-next .match-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, #141619 45%, transparent) transparent;
 }
-.explorer-next .tag.here-tag.left {
-  translate: calc(-100% - calc(40px * var(--s))) 0;
+.explorer-next .match-list li {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--s));
+  padding: 0 calc(14px * var(--s));
+  border-top: calc(1.5px * var(--s)) solid color-mix(in oklab, #141619 30%, transparent);
 }
-.explorer-next .links-say {
-  max-width: 40em;
-  font-size: calc(17px * var(--s));
-  line-height: 1.35;
+.explorer-next .match-list li.pointed {
+  background: color-mix(in oklab, #141619 8%, transparent);
+}
+.explorer-next .match-row {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: calc(8px * var(--s));
+  min-width: 0;
+  padding: calc(8px * var(--s)) 0;
+  font-size: calc(16px * var(--s));
+  line-height: 1.2;
+  text-align: left;
+}
+.explorer-next .match-row .ring {
+  width: calc(13px * var(--s));
+  height: calc(13px * var(--s));
+  border-color: #141619;
+}
+.explorer-next .match-scores {
+  grid-column: 2;
+  font-size: calc(13px * var(--s));
+  opacity: 0.85;
+}
+.explorer-next .match-list li.selected .match-row {
+  font-weight: 600;
+}
+.explorer-next .match-list li.selected {
+  box-shadow: inset calc(5px * var(--s)) 0 0 var(--dot);
+}
+.explorer-next .play-row {
+  flex: none;
+}
+/* Which match is selected, and the way to make it the song being matched. */
+.explorer-next .links-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6px * var(--s)) calc(12px * var(--s));
+  font-size: calc(15px * var(--s));
+}
+/* With less room the list goes below the chart, and the whole view scrolls. */
+@media (max-width: 1180px) {
+  .explorer-next .links-view {
+    overflow-y: auto;
+  }
+  .explorer-next .links-body {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .explorer-next .links-cell,
+  .explorer-next .links-block {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: 56vh;
+    aspect-ratio: 1;
+  }
+  .explorer-next .links-cell {
+    place-items: start center;
+  }
+  .explorer-next .match-list {
+    overflow: visible;
+  }
+}
+/* On a phone the step is one page that scrolls, and Matches is as tall as what is in it. */
+@media (max-width: 760px) {
+  .explorer-next .library.view-links .view {
+    height: auto;
+  }
+  .explorer-next .links-view {
+    position: static;
+    overflow: visible;
+  }
 }
 
 /* Step 5, before there is a playlist: two rows of moods. */

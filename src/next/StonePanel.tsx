@@ -17,6 +17,7 @@ import {
 } from './library';
 import { Credit, Heard } from './parts';
 import { Scales } from './Scales';
+import { SongName } from './SongName';
 import { useExplorer, useSounding } from './store';
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -60,8 +61,11 @@ export function StonePanel({ library }: { library: Library }) {
   const pointed = useExplorer((state) => state.pointed);
   // The song under the pointer takes the rings while the pointer is on it. Otherwise they stand
   // for the song that was selected before this one.
-  const against =
-    pointed !== null && pointed !== index ? pointed : before !== index ? before : null;
+  // The song being matched is the one compared against only while Matches is the view in front.
+  const anchor = useExplorer((state) => (state.view === 'links' ? state.anchor : null));
+  // In Matches the rings stay on the song being matched, whichever match is selected.
+  const held = anchor !== null && anchor !== index ? anchor : before !== index ? before : null;
+  const against = pointed !== null && pointed !== index ? pointed : held;
   const other = against === null ? null : library.songs[against];
   const depth = depthOf(song);
   const beside = touching(library, index);
@@ -82,7 +86,7 @@ export function StonePanel({ library }: { library: Library }) {
   return (
     <aside className="panel" aria-label="The selected song">
       <p className="by">
-        {artistOf(song)} · {timeLabel(song.duration_seconds)}
+        Song by {artistOf(song)} · {timeLabel(song.duration_seconds)}
       </p>
       <h2 className={nameOf(song).length > 20 ? 'name long' : 'name'} style={voiceOf(song)}>
         {nameOf(song)}
@@ -115,7 +119,7 @@ export function StonePanel({ library }: { library: Library }) {
       {sounding !== null && sounding !== index && (
         <p className="now-playing">
           <i className="ring sounding" aria-hidden />
-          Playing: {nameOf(library.songs[sounding])}.{' '}
+          Playing: <SongName library={library} song={sounding} stone={false} />.{' '}
           <button className="text" onClick={() => pick(sounding)}>
             Select it
           </button>
@@ -142,20 +146,24 @@ export function StonePanel({ library }: { library: Library }) {
           <span>Point at another song, or choose one, to see it on these scales.</span>
         ) : against === pointed ? (
           <span>
-            {nameOf(other)}, {other.mood.label}
+            <SongName library={library} song={against as number} stone={false} />,{' '}
+            {other.mood.label}
           </span>
         ) : (
           <>
             <span>
               Compared with{' '}
-              <button className="text" onClick={() => before !== null && pick(before)}>
-                {nameOf(other)}
+              <button className="text" onClick={() => held !== null && pick(held)}>
+                <SongName library={library} song={against as number} stone={false} by={false} />
               </button>
               , {other.mood.label}
             </span>
-            <button className="text" onClick={stopComparing}>
-              Stop comparing
-            </button>
+            {/* The song being matched is not something to stop comparing with: Matches is about it. */}
+            {held !== anchor && (
+              <button className="text" onClick={stopComparing}>
+                Stop comparing
+              </button>
+            )}
           </>
         )}
       </p>
@@ -164,7 +172,11 @@ export function StonePanel({ library }: { library: Library }) {
         other={other}
         matches={{ R: matching.R.length, T: matching.T.length, P: matching.P.length }}
         active={linkedBy}
-        onOpen={(quality) => setView('links', quality)}
+        onOpen={(quality) => {
+          // A score's matches are always this song's own: it becomes the song being matched.
+          useExplorer.setState({ anchor: index });
+          setView('links', quality);
+        }}
       />
       <p className="answers" role="status">
         {capital(matchSays(matches.length, near, qualityOf(linkedBy).name))}

@@ -42,6 +42,8 @@ type State = {
   trouble: string | null;
   /** The song that was in focus before this one, so the two can be compared. Null when there is none. */
   before: number | null;
+  /** The song the others are matched to in Matches. It stays put while its matches are looked at. */
+  anchor: number | null;
   /** The song under the pointer in a view of the library, or null. The panel marks it on the scales as the pointer moves. */
   pointed: number | null;
   quality: Quality;
@@ -104,6 +106,7 @@ export const useExplorer = create<State>((set, get) => ({
   trouble: null,
   before: null,
   pointed: null,
+  anchor: null,
   quality: 'R',
   first: null,
   second: null,
@@ -146,6 +149,7 @@ export const useExplorer = create<State>((set, get) => ({
       trouble: null,
       before: null,
       pointed: null,
+      anchor: null,
       entering: false,
       showing: 'open',
       moodShown: null,

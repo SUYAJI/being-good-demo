@@ -13,6 +13,7 @@ import {
   type Library,
   type Quality,
 } from '../library';
+import { SongName } from '../SongName';
 import { INK, stoneColour } from '../palette';
 import { Glyph } from '../scene/Glyph';
 import { Scene, StoneMesh, onScreen, useWorld } from '../scene/Stone';
@@ -215,6 +216,7 @@ export function Lesson({ library }: { library: Library }) {
         )}
         {first !== null && second !== null && (
           <div className="ab" role="group" aria-label="Hear either of the two again">
+            <span aria-hidden>Hear again</span>
             {[first, second].map((index) => (
               <button
                 key={index}
@@ -222,7 +224,7 @@ export function Lesson({ library }: { library: Library }) {
                 aria-pressed={audible === index}
                 onClick={() => hear(index)}
               >
-                {nameOf(library.songs[index])}
+                <SongName library={library} song={index} by={false} />
               </button>
             ))}
           </div>

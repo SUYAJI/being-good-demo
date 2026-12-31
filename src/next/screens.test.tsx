@@ -154,12 +154,45 @@ describe('the explorer', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzzz' } });
     expect(screen.getByText('No song matches that.')).toBeTruthy();
 
-    // A score's matches open as a chart, drawn on the other two scores.
+    // A score's matches open as a chart, drawn on the other two scores, with every match listed.
     fireEvent.click(panel.getByRole('button', { name: /songs match its Texture\. Show them\./ }));
     expect(screen.getByRole('tab', { name: 'Matches' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByText(/songs are within 0\.15 of Orc March in Texture/)).toBeTruthy();
+    const score = within(screen.getByRole('group', { name: 'Which score the songs match on' }));
+    expect(score.getByRole('button', { name: 'Texture' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    const matched = () => document.querySelector('.reference-name')?.textContent;
+    expect(matched()).toMatch(/^Orc March by /);
+    expect(screen.getByText(/songs score within 0\.15 of its Texture/)).toBeTruthy();
     expect(screen.getByText('Rhythm: still to driving')).toBeTruthy();
     expect(screen.getByText('Pitch: low to high')).toBeTruthy();
+    const list = within(screen.getByRole('list', { name: 'Songs matching Orc March in Texture' }));
+    const rows = list.getAllByRole('listitem');
+    expect(rows[0].textContent).toMatch(/^Orc March by .+The song being matched$/);
+    expect(rows.length).toBe(
+      Number(screen.getByText(/songs score within 0\.15/).textContent?.match(/^\d+/)?.[0]) + 1,
+    );
+
+    // Looking at a match selects it and compares it with the song being matched, which stays put.
+    fireEvent.click(within(rows[1]).getAllByRole('button')[0]);
+    const found = document.querySelector('.panel .name')?.textContent as string;
+    expect(found).not.toBe('Orc March');
+    expect(matched()).toMatch(/^Orc March by /);
+    expect(document.querySelector('.comparing-with')?.textContent).toMatch(
+      /^Compared with Orc March, /,
+    );
+    expect(panel.queryByRole('button', { name: 'Stop comparing' })).toBeNull();
+    // It is still the song being matched after a look at the same songs in another view.
+    fireEvent.click(screen.getByRole('tab', { name: 'Shelf' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Matches' }));
+    expect(matched()).toMatch(/^Orc March by /);
+    // The same songs are shown in the block.
+    fireEvent.click(screen.getByRole('button', { name: 'In the block' }));
+    expect(screen.getByText(/In the block they make one sheet, level in Texture/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Chart' }));
+    // Only when asked does the selected song become the one being matched.
+    fireEvent.click(screen.getByRole('button', { name: `Match ${found} instead` }));
+    expect(matched()?.startsWith(`${found} by `)).toBe(true);
     // Simple and Full are offered only where there is more to show.
     expect(screen.queryByRole('button', { name: 'Full' })).toBeNull();
 
@@ -262,7 +295,9 @@ describe('the explorer', () => {
 
     const panel = within(screen.getByRole('complementary', { name: 'The selected song' }));
     // What is sounding and what is selected differ here, and the panel says which is which.
-    expect(panel.getByText(/Playing: Surprise Me\./)).toBeTruthy();
+    expect(document.querySelector('.now-playing')?.textContent).toMatch(
+      /Playing: Surprise Me by .+\. Select it/,
+    );
     fireEvent.click(panel.getByRole('button', { name: 'Play this song' }));
     expect(player.getByText(/^One song · playlist paused/)).toBeTruthy();
     fireEvent.click(player.getByRole('button', { name: 'Back to the playlist' }));
@@ -297,7 +332,9 @@ describe('the explorer', () => {
     // A playlist begins with the song in focus unless a mood is asked for.
     goToStep('A playlist');
     expect(
-      (await screen.findByRole('button', { name: 'With Floating' })).getAttribute('aria-pressed'),
+      (await screen.findByRole('button', { name: /^With Floating by / })).getAttribute(
+        'aria-pressed',
+      ),
     ).toBe('true');
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Where it ends' })).getByRole('button', {

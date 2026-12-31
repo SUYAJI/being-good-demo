@@ -36,6 +36,10 @@ export function Marker({
   useFrame(({ camera, size }) => {
     if (!anchor.current) return;
     anchor.current.updateWorldMatrix(true, false);
+    // The camera's own matrices are only brought up to date when the scene is drawn, which is
+    // after this. Without this line a mark is placed where the camera was one frame ago, and
+    // trails the scene whenever the view moves.
+    camera.updateMatrixWorld();
     spot.set(at[0], at[1], at[2]).applyMatrix4(anchor.current.matrixWorld).project(camera);
     const x = ((spot.x + 1) / 2) * size.width;
     const y = ((1 - spot.y) / 2) * size.height;

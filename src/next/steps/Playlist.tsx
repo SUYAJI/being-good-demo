@@ -14,6 +14,7 @@ import {
   type Library,
   type Place,
 } from '../library';
+import { SongName } from '../SongName';
 import { calm } from '../motion';
 import { MOOD_ORDER, mineralOf, paleOf, stoneColour } from '../palette';
 import { LandView } from '../views/LandView';
@@ -70,7 +71,7 @@ function Choosing({ library }: { library: Library }) {
   // What will be made, said back before it is made. When something is still to be chosen, it says what.
   const summary = !ready
     ? 'Choose where it ends, and the playlist can be made.'
-    : `${length} songs, starting ${fromSong ? `with ${nameOf(library.songs[song])}` : `in ${labelOf(start)}`}${
+    : `${length} songs, starting ${fromSong ? `with ${nameOf(library.songs[song])} by ${artistOf(library.songs[song])}` : `in ${labelOf(start)}`}${
         shape === 'between'
           ? end === startMood
             ? ` and staying in ${labelOf(end)}.`
@@ -109,7 +110,7 @@ function Choosing({ library }: { library: Library }) {
           <legend>Where it starts</legend>
           <div className="choices">
             <button className="chip" aria-pressed={fromSong} onClick={() => setFromSong(true)}>
-              With {nameOf(library.songs[song])}
+              With <SongName library={library} song={song} />
             </button>
             <button className="chip" aria-pressed={!fromSong} onClick={() => setFromSong(false)}>
               In a mood
@@ -595,7 +596,7 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
       </ol>
       <div className="at-now">
         <p className="by">
-          {audible ? 'Playing' : 'At'} {at + 1} of {draft.songs.length} · {artistOf(song)} ·{' '}
+          {audible ? 'Playing song' : 'Song'} {at + 1} of {draft.songs.length} by {artistOf(song)} ·{' '}
           {song.mood.label}
         </p>
         <p className="name" style={voiceOf(song)}>
@@ -603,7 +604,7 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
         </p>
         {upNext && (
           <p className="by">
-            {`Up next, ${nameOf(upNext)}. ${
+            {`Up next, ${nameOf(upNext)} by ${artistOf(upNext)}. ${
               listenFor(song, upNext)
                 ? `Listen for ${listenFor(song, upNext)}.`
                 : 'Its three scores are almost the same as this song\u2019s.'

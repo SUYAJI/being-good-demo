@@ -255,7 +255,10 @@ function Songs({
         event.stopPropagation();
         onPick(event.instanceId);
       }}
-      onPointerMove={(event: ThreeEvent<PointerEvent>) => onHover(event.instanceId ?? null)}
+      // While the land is being dragged, the songs passing under the pointer are not being pointed at.
+      onPointerMove={(event: ThreeEvent<PointerEvent>) =>
+        onHover(event.buttons ? null : (event.instanceId ?? null))
+      }
       onPointerOut={() => onHover(null)}
     >
       <sphereGeometry args={[0.04, 12, 10]} />
@@ -359,6 +362,8 @@ function Names({
     const host = names.current.find((name) => name)?.offsetParent;
     if (!anchor.current || !host || !places.length) return;
     anchor.current.updateWorldMatrix(true, false);
+    // As for every mark placed from a scene: the camera as it is in the frame being drawn.
+    camera.updateMatrixWorld();
     const world = anchor.current.matrixWorld;
     const seen = (place: Place): [number, number] => {
       spot.set(place[0], place[1], place[2]).applyMatrix4(world).project(camera);

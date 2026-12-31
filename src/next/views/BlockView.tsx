@@ -27,6 +27,17 @@ const SHOWINGS: { key: Showing; name: string; full?: true }[] = [
 ];
 const HALF = 2.25;
 const OUT = 0.22;
+/** The twelve edges of the block, as pairs of corners. */
+const EDGES: Place[] = [-HALF, HALF].flatMap((a) =>
+  [-HALF, HALF].flatMap((b): Place[] => [
+    [-HALF, a, b],
+    [HALF, a, b],
+    [a, -HALF, b],
+    [a, HALF, b],
+    [a, b, -HALF],
+    [a, b, HALF],
+  ]),
+);
 /** Where each quality runs along the block, as a line beside one of its edges, and where its name sits. */
 const DIRECTIONS: { key: Quality; from: Place; to: Place; name: Place }[] = [
   {
@@ -84,7 +95,17 @@ function Gathering({
  * stone in focus is lifted away so nothing pale can stand in front of it. A mood can be shown on
  * its own. Hovering names a stone, and the three qualities are marked along the block's edges.
  */
-export function BlockView({ library }: { library: Library }) {
+export function BlockView({
+  library,
+  matched,
+}: {
+  library: Library;
+  /**
+   * Show only these songs' stones, with one of them marked as the song the rest are matched to.
+   * This is the matching set of the Matches view, seen where it lies in the block.
+   */
+  matched?: { songs: number[]; reference: number };
+}) {
   const song = useExplorer((state) => state.song);
   const showing = useExplorer((state) => state.showing);
   const moodShown = useExplorer((state) => state.moodShown);
@@ -105,7 +126,7 @@ export function BlockView({ library }: { library: Library }) {
     useRef<HTMLSpanElement>(null),
   ];
   // Whether to gather is decided once, as the view opens.
-  const [gathering] = useState(() => useExplorer.getState().gather && !calm());
+  const [gathering] = useState(() => !matched && useExplorer.getState().gather && !calm());
   useEffect(() => useExplorer.setState({ gather: false }), []);
   const found = useRef(gathering ? 0 : library.songs.length + 14);
   const spread = useRef(pulled);
@@ -128,8 +149,10 @@ export function BlockView({ library }: { library: Library }) {
 
   const looks = useMemo(() => {
     const beside = new Set(touching(library, song));
+    const only = matched ? new Set(matched.songs) : null;
     return library.songs.map((item, index): Look => {
       const colour = stoneColour(item.mood.id, null);
+      if (only) return { colour, shown: only.has(index) ? 'always' : 'hidden' };
       if (showing === 'slice')
         return { colour, shown: scoreOf(item, sliceBy) <= level ? 'always' : 'hidden' };
       if (showing === 'mood')
@@ -140,7 +163,7 @@ export function BlockView({ library }: { library: Library }) {
         ? { colour: paleOf(colour, PAPER), shown: 'behind' }
         : { colour, shown: 'hidden' };
     });
-  }, [library, song, showing, moodShown, sliceBy, level]);
+  }, [library, song, showing, moodShown, sliceBy, level, matched]);
   const showingStones = useMemo(
     () => library.songs.map((_, index) => index).filter((index) => looks[index].shown !== 'hidden'),
     [library, looks],
@@ -161,7 +184,10 @@ export function BlockView({ library }: { library: Library }) {
   const elsewhere =
     sounding !== null && sounding !== song && looks[sounding].shown !== 'hidden' ? sounding : null;
   useEffect(() => () => useExplorer.setState({ pointed: null }), []);
-  const near = showing === 'neighbours';
+  const near = !matched && showing === 'neighbours';
+  // The song the others are matched to wears the ring, as it does on the panel's scales.
+  const referenceDot = useRef<HTMLElement>(null);
+  const reference = matched ? matched.reference : null;
   const shownCount = showingStones.length;
   const mood = moods.find((item) => item.id === moodShown);
   const says =
@@ -183,7 +209,8 @@ export function BlockView({ library }: { library: Library }) {
         }}
       >
         <Scene
-          units={near ? 3.6 * pulled : 6.6 * (1 + (pulled - 1) * 0.8)}
+          // A matching set is shown with the whole block's outline, which needs more room around it.
+          units={matched ? 8.6 : near ? 3.6 * pulled : 6.6 * (1 + (pulled - 1) * 0.8)}
           still
           touch
           flat={
@@ -214,7 +241,7 @@ export function BlockView({ library }: { library: Library }) {
               arrival={arrival}
               kept={gathering ? song : null}
               spread={spread}
-              openTo={showing === 'open' ? song : null}
+              openTo={!matched && showing === 'open' ? song : null}
               onPick={pick}
               onHover={(index) => {
                 setHovered(index);
@@ -222,11 +249,28 @@ export function BlockView({ library }: { library: Library }) {
               }}
             />
             <Marker at={at} dot={dot} tag={tag} />
+            {reference !== null && (
+              <Marker
+                at={library.middles[reference].map((value) => value * pulled) as Place}
+                dot={referenceDot}
+              />
+            )}
             {elsewhere !== null && (
               <Marker
                 at={library.middles[elsewhere].map((value) => value * pulled) as Place}
                 dot={playingDot}
                 tag={playingTag}
+              />
+            )}
+            {matched && (
+              // The whole block's outline, so the few stones shown are seen in their place in it.
+              <Line
+                points={EDGES}
+                segments
+                color={INK}
+                lineWidth={scale()}
+                transparent
+                opacity={0.4}
               />
             )}
             {!near &&
@@ -251,6 +295,7 @@ export function BlockView({ library }: { library: Library }) {
             </span>
           ))}
         <i className={sounding === song ? 'dot here sounding' : 'dot here'} ref={dot} aria-hidden />
+        {reference !== null && <i className="dot reference" ref={referenceDot} aria-hidden />}
         {elsewhere !== null && (
           <>
             <i className="dot playing sounding" ref={playingDot} aria-hidden />
@@ -275,78 +320,82 @@ export function BlockView({ library }: { library: Library }) {
           )}
         </p>
       </div>
-      <div className="stage-tools">
-        <div className="tabs inline" role="group" aria-label="How much of the block shows">
-          {SHOWINGS.filter((item) => full || !item.full).map((item) => (
-            <button
-              key={item.key}
-              aria-pressed={item.key === showing}
-              onClick={() => setShowing(item.key)}
-            >
-              {item.name}
-            </button>
-          ))}
-        </div>
-        {showing === 'slice' && (
-          <div className="slice" role="group" aria-label="Where the block is sliced">
-            <div className="tabs inline">
-              {QUALITIES.map((quality) => (
-                <button
-                  key={quality.key}
-                  aria-pressed={quality.key === sliceBy}
-                  onClick={() => setSliceBy(quality.key)}
-                >
-                  {quality.name}
-                </button>
-              ))}
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={5}
-              step={0.1}
-              value={level}
-              aria-label={`${QUALITIES.find((quality) => quality.key === sliceBy)?.name} up to`}
-              onChange={(event) => setLevel(Number(event.target.value))}
-            />
+      {!matched && (
+        <div className="stage-tools">
+          <div className="tabs inline" role="group" aria-label="How much of the block shows">
+            {SHOWINGS.filter((item) => full || !item.full).map((item) => (
+              <button
+                key={item.key}
+                aria-pressed={item.key === showing}
+                onClick={() => setShowing(item.key)}
+              >
+                {item.name}
+              </button>
+            ))}
           </div>
-        )}
-        {full && (
-          <label className="pull">
-            Pull apart
-            <input
-              type="range"
-              min={1}
-              max={1.8}
-              step={0.02}
-              value={pulled}
-              onChange={(event) => setPulled(Number(event.target.value))}
-            />
-          </label>
-        )}
-      </div>
-      <div className="stage-foot">
-        <p className="stage-says" role="status">
-          {says}
-        </p>
-        <div className="mood-places" role="group" aria-label="Go to a mood">
-          {moods.map((item) => (
-            <button
-              key={item.id}
-              className="chip"
-              aria-pressed={showing === 'mood' && moodShown === item.id}
-              onClick={() =>
-                showing === 'mood' && moodShown === item.id
-                  ? setShowing('open')
-                  : setShowing('mood', item.id)
-              }
-            >
-              <i style={{ background: stoneColour(item.id, null) }} />
-              {item.label}
-            </button>
-          ))}
+          {showing === 'slice' && (
+            <div className="slice" role="group" aria-label="Where the block is sliced">
+              <div className="tabs inline">
+                {QUALITIES.map((quality) => (
+                  <button
+                    key={quality.key}
+                    aria-pressed={quality.key === sliceBy}
+                    onClick={() => setSliceBy(quality.key)}
+                  >
+                    {quality.name}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={5}
+                step={0.1}
+                value={level}
+                aria-label={`${QUALITIES.find((quality) => quality.key === sliceBy)?.name} up to`}
+                onChange={(event) => setLevel(Number(event.target.value))}
+              />
+            </div>
+          )}
+          {full && (
+            <label className="pull">
+              Pull apart
+              <input
+                type="range"
+                min={1}
+                max={1.8}
+                step={0.02}
+                value={pulled}
+                onChange={(event) => setPulled(Number(event.target.value))}
+              />
+            </label>
+          )}
         </div>
-      </div>
+      )}
+      {!matched && (
+        <div className="stage-foot">
+          <p className="stage-says" role="status">
+            {says}
+          </p>
+          <div className="mood-places" role="group" aria-label="Go to a mood">
+            {moods.map((item) => (
+              <button
+                key={item.id}
+                className="chip"
+                aria-pressed={showing === 'mood' && moodShown === item.id}
+                onClick={() =>
+                  showing === 'mood' && moodShown === item.id
+                    ? setShowing('open')
+                    : setShowing('mood', item.id)
+                }
+              >
+                <i style={{ background: stoneColour(item.id, null) }} />
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

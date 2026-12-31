@@ -46,11 +46,12 @@ const Linked = ({ href, children }: { href: string; children: string }) =>
   );
 
 /** Who made a song, where it comes from and the licence it is used under. */
-export function Credit({ song }: { song: Recording }) {
+export function Credit({ song, lead = '' }: { song: Recording; lead?: string }) {
   const credit = song.credit;
   if (!credit) return <p className="credit">Credit unavailable</p>;
   return (
     <p className="credit">
+      {lead}
       {credit.artist} · <Linked href={credit.source_url}>{credit.source}</Linked>
       {credit.license_name && (
         <>
