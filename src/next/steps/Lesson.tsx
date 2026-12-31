@@ -5,7 +5,9 @@ import {
   lessonSongs,
   nameOf,
   qualityOf,
-  saysOf,
+  listed,
+  measuredFor,
+  readingOf,
   scoreOf,
   voiceOf,
   type Library,
@@ -70,8 +72,12 @@ export function Lesson({ library }: { library: Library }) {
   const goTo = useExplorer((state) => state.goTo);
   const five = useMemo(() => lessonSongs(library.songs, quality), [library, quality]);
   const lesson = qualityOf(quality);
-  const heardIndex = second ?? first;
+  // The readout follows the song that is sounding. With nothing sounding, it stays on the stone pressed last.
+  const pressed = second ?? first;
+  const heardIndex =
+    audible !== null && (audible === first || audible === second) ? audible : pressed;
   const heard = heardIndex === null ? null : library.songs[heardIndex];
+  const others = QUALITIES.filter((item) => item !== lesson).map((item) => item.name);
   const next = QUALITIES[QUALITIES.indexOf(lesson) + 1];
   return (
     <section className="step lesson">
@@ -89,9 +95,9 @@ export function Lesson({ library }: { library: Library }) {
       </div>
       <h1 className="hero ask">{lesson.ask}</h1>
       <p className="blurb">
-        {lesson.note} Five stones stand along one edge of the block, from{' '}
-        {lesson.ends[0].toLowerCase()} to {lesson.ends[1].toLowerCase()}. Press one to set a
-        reference, then press others to hear them against it. {lesson.type}
+        {lesson.means} These five songs are close to one another in {others[0]} and {others[1]}, so{' '}
+        {lesson.name} is most of what changes between them. Press one, then another, and compare.{' '}
+        {lesson.type}
       </p>
       <div className="edge-row">
         <Scene
@@ -135,7 +141,7 @@ export function Lesson({ library }: { library: Library }) {
               className={`stop ${mark}`}
               style={{ left: `${acrossRow(along(song, quality)) * 100}%` }}
               aria-pressed={mark !== ''}
-              aria-label={`${nameOf(song)}, ${lesson.name} ${scoreOf(song, quality).toFixed(1)}${mark === 'first' ? ', the reference' : ''}`}
+              aria-label={`${nameOf(song)}, ${lesson.name} ${scoreOf(song, quality).toFixed(1)}`}
               onClick={() => press(index)}
             >
               <span className="mark" />
@@ -157,46 +163,55 @@ export function Lesson({ library }: { library: Library }) {
               <span className="num">{scoreOf(heard, quality).toFixed(1)}</span>
               <span className="unit">{lesson.name}, out of 5</span>
             </p>
-            <p className="says">{saysOf(quality, scoreOf(heard, quality))}</p>
+            <p className="says">{readingOf(quality, scoreOf(heard, quality))}.</p>
+            {measuredFor(heard, quality).length > 0 && (
+              <p className="measured">
+                The engine also measured{' '}
+                {listed(
+                  measuredFor(heard, quality).map(
+                    (row) =>
+                      `${row.name.toLowerCase()} (${row.value.charAt(0).toLowerCase() + row.value.slice(1)})`,
+                  ),
+                )}
+                .
+              </p>
+            )}
           </>
         ) : (
-          <p className="says">Press a stone to begin.</p>
+          <p className="says">Press a stone to hear it.</p>
         )}
       </div>
       <div className="playing">
         {heard && (
           <>
-            <p className="by">{sound ? 'Playing' : 'Chosen, with sound off'}</p>
+            <p className="by">
+              {audible === heardIndex ? 'Playing' : sound ? 'Paused' : 'Sound is off'}
+            </p>
             <p className="name" style={voiceOf(heard)}>
               {nameOf(heard)}
             </p>
           </>
         )}
         {first !== null && second === null && (
-          <p className="by">Now press another to hear it against this one. {lesson.listen}</p>
+          <p className="by">Now press another stone and compare the two.</p>
         )}
         {first !== null && second !== null && (
-          <div className="ab" role="group" aria-label="Switch between the two">
-            {(
-              [
-                ['Reference', first],
-                ['Comparing', second],
-              ] as const
-            ).map(([role, index]) => (
+          <div className="ab" role="group" aria-label="Hear either of the two again">
+            {[first, second].map((index) => (
               <button
-                key={role}
+                key={index}
                 className="chip"
                 aria-pressed={audible === index}
                 onClick={() => hear(index)}
               >
-                {role}: {nameOf(library.songs[index])}
+                {nameOf(library.songs[index])}
               </button>
             ))}
           </div>
         )}
         {next ? (
           <button className="play quiet" onClick={() => setQuality(next.key)}>
-            Next: {next.ask.toLowerCase().replace('.', '')}
+            Next: {next.name}
           </button>
         ) : (
           <button className="play quiet" onClick={() => goTo(4)}>

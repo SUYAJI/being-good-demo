@@ -7,6 +7,7 @@ import { INK, stoneColour } from '../palette';
 import { Block, type Look } from '../scene/Block';
 import { StonesInPlace } from '../scene/Glyph';
 import { Scene, onScreen, useWorld } from '../scene/Stone';
+import { scale } from '../screen';
 import { cameBefore, useExplorer } from '../store';
 
 /** How far apart the stones stand when they first appear, and once the block has come to rest. 1 is closed. */
@@ -130,7 +131,8 @@ function OpeningBlock({
         y > 70 &&
         y < size.height - 60 &&
         placed.every(
-          ([px, py]) => Math.abs(px - x) > NAME_ROOM[0] || Math.abs(py - y) > NAME_ROOM[1],
+          ([px, py]) =>
+            Math.abs(px - x) > NAME_ROOM[0] * scale() || Math.abs(py - y) > NAME_ROOM[1] * scale(),
         );
       if (shown) placed.push([x, y]);
       label.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
@@ -300,8 +302,9 @@ export function Entrance({ library }: { library: Library }) {
         <span>songs, sorted by how they feel.</span>
       </p>
       <p className="lede">
-        Every song has a place set by its rhythm, texture and pitch. Together they make one solid
-        block. Turn it, then step inside: six steps, about three minutes.
+        Being Good scores every song for its rhythm, texture and pitch, and those three scores give
+        it a place. The {total} places together make this block. Drag to turn it. Going through all
+        six steps takes about three minutes.
       </p>
       <div className="enter">
         <button className="play" disabled={entering} onClick={() => begin(true)}>

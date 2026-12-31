@@ -10,36 +10,45 @@ import { LandView } from '../views/LandView';
 import { LinksView } from '../views/LinksView';
 import { ShelfView } from '../views/ShelfView';
 
-const VIEWS: { key: View; name: string; hero: (count: number) => string[]; hint: string }[] = [
+/**
+ * The ways to look at the library. Each has a plain title and a sentence or two that say what it
+ * shows and what can be done in it, so a view makes sense to someone who arrives at it first.
+ */
+const VIEWS: { key: View; name: string; title: string; hint: (count: number) => string }[] = [
   {
     key: 'poster',
     name: 'Poster',
-    hero: () => ['Yours', 'to keep.'],
-    hint: 'Your playlist as a poster: its stones where they sit in the block, and each song set in its own voice.',
+    title: 'Your poster',
+    hint: () =>
+      'Your playlist as a poster: its stones as they sit in the block, and each song\u2019s name set by its scores.',
   },
   {
     key: 'block',
     name: 'Block',
-    hero: (count) => [`${count} stones.`, 'One block.'],
-    hint: 'Drag to turn it. Pick a stone and it opens to that stone.',
+    title: 'The block',
+    hint: (count) =>
+      `All ${count} songs, each a stone placed by its three scores and coloured by its mood. Songs that score alike sit side by side. Drag to turn the block. Click a stone to open the block at that song.`,
   },
   {
     key: 'land',
     name: 'Land',
-    hero: () => ['The block,', 'as land.'],
-    hint: 'Rhythm runs one way and Texture the other. The ground rises with Pitch, and each line is a level of it.',
+    title: 'The land',
+    hint: () =>
+      'The same songs laid flat. A song\u2019s position is its Rhythm and Texture. The ground is higher where the songs nearby have higher Pitch, and each line marks a level. Drag to turn it. Click a dot to select that song.',
   },
   {
     key: 'shelf',
     name: 'Shelf',
-    hero: () => ['Every stone,', 'on a shelf.'],
-    hint: 'Pick any stone to hear it.',
+    title: 'The shelf',
+    hint: (count) =>
+      `All ${count} songs in rows, grouped by mood. Search by song or artist, or click a stone to select it.`,
   },
   {
     key: 'links',
-    name: 'Links',
-    hero: () => ['What it', 'shares.'],
-    hint: 'Every song is a dot. The ones joined to the middle share one quality with the song in focus.',
+    name: 'Matches',
+    title: 'Matching scores',
+    hint: () =>
+      'Songs that match the selected song on one score, drawn by their other two scores. Click any dot to select that song and compare the two.',
   },
 ];
 
@@ -117,11 +126,11 @@ function PosterSide({
         Back to the playlist
       </button>
       <button className="play quiet" onClick={() => setView('shelf')}>
-        Keep exploring
+        Explore the library
       </button>
       {others.length > 0 && (
         <div className="kept">
-          <h3>Saved in this browser</h3>
+          <h3>Your saved playlists</h3>
           <ul>
             {others.slice(0, 6).map((item) => (
               <li key={item.id}>
@@ -172,7 +181,8 @@ export function LibraryStep({ library, keeping }: { library: Library; keeping: b
           </button>
         ))}
       </div>
-      {showing.key !== 'poster' && (
+      {/* Only the block and the shelf have more to show, so only they offer it. */}
+      {(showing.key === 'block' || showing.key === 'shelf') && (
         <div className="tabs inline detail" role="group" aria-label="How much is shown">
           <button aria-pressed={!full} onClick={() => useExplorer.setState({ full: false })}>
             Simple
@@ -198,12 +208,8 @@ export function LibraryStep({ library, keeping }: { library: Library; keeping: b
         )}
       </div>
       <div className="words">
-        <h1 className="hero">
-          {showing.hero(library.songs.length).map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </h1>
-        <p className="hint">{showing.hint}</p>
+        <h1 className="hero">{showing.title}</h1>
+        <p className="hint">{showing.hint(library.songs.length)}</p>
       </div>
       <div className="beside">
         {showing.key === 'poster' && draft ? (

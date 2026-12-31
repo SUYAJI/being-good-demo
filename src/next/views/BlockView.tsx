@@ -16,6 +16,7 @@ import { Block, type Look } from '../scene/Block';
 import { StonesInPlace } from '../scene/Glyph';
 import { Marker, Turn } from '../scene/Marker';
 import { Scene } from '../scene/Stone';
+import { scale } from '../screen';
 import { useExplorer, type Showing } from '../store';
 
 const SHOWINGS: { key: Showing; name: string; full?: true }[] = [
@@ -217,7 +218,7 @@ export function BlockView({ library }: { library: Library }) {
                   <Line
                     points={[direction.from, direction.to]}
                     color={INK}
-                    lineWidth={1}
+                    lineWidth={scale()}
                     transparent
                     opacity={0.55}
                   />

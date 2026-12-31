@@ -32,37 +32,41 @@ export type Draft = {
 /** How a playlist moves: to another mood, or one of the first explorer's ready shapes from where it starts. */
 export type Shape = 'between' | 'build' | 'rise-settle' | 'wind-down' | 'drift';
 export const SHAPES: { key: Shape; name: string; says: string }[] = [
-  { key: 'between', name: 'To another mood', says: 'It travels from one mood to another.' },
-  { key: 'build', name: 'Build', says: 'It grows livelier: more rhythm, a fuller texture.' },
-  { key: 'rise-settle', name: 'Rise and settle', says: 'It gathers energy, then comes back down.' },
-  { key: 'wind-down', name: 'Wind down', says: 'It eases off: less rhythm, a sparser texture.' },
-  { key: 'drift', name: 'Drift', says: 'It stays close to where it starts and wanders a little.' },
+  {
+    key: 'between',
+    name: 'To another mood',
+    says: 'It goes from where it starts to the mood you choose below.',
+  },
+  { key: 'build', name: 'Build', says: 'Rhythm and Texture rise from the first song to the last.' },
+  {
+    key: 'rise-settle',
+    name: 'Rise and settle',
+    says: 'Rhythm and Texture rise to the middle, then come back down.',
+  },
+  {
+    key: 'wind-down',
+    name: 'Wind down',
+    says: 'Rhythm and Texture fall from the first song to the last.',
+  },
+  { key: 'drift', name: 'Drift', says: 'It stays close to where it starts.' },
 ];
 export const LENGTHS = [5, 7, 9];
 
-/** One plain word for each mood, for naming a playlist by where it goes. */
-const WORDS: Record<string, string> = {
-  sad: 'Low',
-  'cautious-sad': 'Wary',
-  peaceful: 'Calm',
-  'cautious-peaceful': 'Still',
-  'cautious-excited': 'Stirring',
-  excited: 'Bright',
-  happy: 'Glad',
-  manic: 'Wild',
-};
+/** A mood's name as it is written everywhere else, from its id. */
+const moodName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 const ENDINGS: Record<Exclude<Shape, 'between'>, string> = {
   build: 'building',
   'rise-settle': 'rising and settling',
   'wind-down': 'winding down',
   drift: 'drifting',
 };
+/**
+ * The name a playlist is given when it is made. It uses the moods' own names, the ones the
+ * visitor has already met, and it can be changed to anything.
+ */
 export function titleOf(start: string, end: string, shape: Shape = 'between') {
-  const from = WORDS[start] ?? start;
-  if (shape !== 'between') return `${from}, ${ENDINGS[shape]}`;
-  return start === end
-    ? `All ${from.toLowerCase()}`
-    : `${from} to ${(WORDS[end] ?? end).toLowerCase()}`;
+  if (shape !== 'between') return `${moodName(start)}, ${ENDINGS[shape]}`;
+  return start === end ? `All ${moodName(start)}` : `${moodName(start)} to ${moodName(end)}`;
 }
 
 const places = new WeakMap<Library, Map<string, number>>();

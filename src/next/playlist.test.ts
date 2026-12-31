@@ -30,9 +30,9 @@ const between = (start: string, end: string, length = 7): Asked => ({
 
 describe('a playlist', () => {
   it('is named for where it goes', () => {
-    expect(titleOf('excited', 'manic')).toBe('Bright to wild');
-    expect(titleOf('peaceful', 'peaceful')).toBe('All calm');
-    expect(titleOf('peaceful', 'peaceful', 'rise-settle')).toBe('Calm, rising and settling');
+    expect(titleOf('excited', 'manic')).toBe('Excited to Manic');
+    expect(titleOf('peaceful', 'peaceful')).toBe('All Peaceful');
+    expect(titleOf('peaceful', 'peaceful', 'rise-settle')).toBe('Peaceful, rising and settling');
   });
 
   it('is as many different songs as asked for, and starts and ends in the moods asked for', () => {
@@ -59,7 +59,7 @@ describe('a playlist', () => {
       shape: 'build',
       length: 7,
     })!;
-    expect(build.name).toBe('Calm, building');
+    expect(build.name).toBe('Peaceful, building');
     expect(energy(build.songs[6])).toBeGreaterThan(energy(build.songs[0]));
     const down = makePlaylist(library, {
       start: 'manic',
@@ -107,12 +107,12 @@ describe('a playlist', () => {
     // The first explorer reads its saved playlists from this same place.
     const stored = JSON.parse(localStorage.getItem('being-good-demo.playlists.v1') ?? '[]');
     expect(stored).toHaveLength(1);
-    expect(stored[0].name).toBe('Bright to wild');
+    expect(stored[0].name).toBe('Excited to Manic');
     const again = await save(library, swapOne(library, saved, 1));
     expect(again.saved).toEqual({ id: saved.saved?.id, revision: 2 });
     const [listed] = await savedPlaylists();
     expect(open(library, listed)).toMatchObject({
-      name: 'Bright to wild',
+      name: 'Excited to Manic',
       songs: again.songs,
       saved: again.saved,
     });

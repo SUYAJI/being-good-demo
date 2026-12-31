@@ -1,6 +1,6 @@
 import { Line } from '@react-three/drei';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -15,6 +15,7 @@ import { calm } from '../motion';
 import { NIGHT, mineralOf, paleOf } from '../palette';
 import { Marker, Turn } from '../scene/Marker';
 import { Scene } from '../scene/Stone';
+import { scale } from '../screen';
 import { useExplorer } from '../store';
 
 const GRID = 88;
@@ -131,8 +132,47 @@ const onLand = (land: Land, r: number, t: number, lift = 0.04): Place => [
 
 const night = new Color(NIGHT);
 
+/** The room the whole land and its two named edges need, across and up, when it is seen as it first appears. */
+const LAND_BOX: [number, number] = [8.2, 4.1];
+
+/**
+ * The land's two near edges, a little outside it, and what is written along them. The land is
+ * turned a quarter in the scene, so the edges nearest the viewer are these two.
+ */
+const OUT = 2.25 + 0.3;
+const LOW = -0.75;
+const EDGES: Place[][] = [
+  [
+    [-2.25, LOW, OUT],
+    [2.25, LOW, OUT],
+  ],
+  [
+    [-OUT, LOW, -2.25],
+    [-OUT, LOW, 2.25],
+  ],
+];
+const FAR = OUT + 0.36;
+const AXES: { text: string; at: Place; name?: boolean }[] = [
+  { text: 'Rhythm', at: [0, LOW, FAR], name: true },
+  { text: 'still', at: [-2.0, LOW, FAR] },
+  { text: 'driving', at: [2.0, LOW, FAR] },
+  { text: 'Texture', at: [-FAR, LOW, 0], name: true },
+  { text: 'sparse', at: [-FAR, LOW, -2.0] },
+  { text: 'dense', at: [-FAR, LOW, 2.0] },
+];
+
 /** Every song as a small bead on the land, in its mood's colour. */
-function Songs({ library, land, route }: { library: Library; land: Land; route?: number[] }) {
+function Songs({
+  library,
+  land,
+  route,
+  onHover,
+}: {
+  library: Library;
+  land: Land;
+  route?: number[];
+  onHover?: (song: number | null) => void;
+}) {
   const beads = useRef<InstancedMesh>(null);
   const pick = useExplorer((state) => state.pick);
   useLayoutEffect(() => {
@@ -163,6 +203,8 @@ function Songs({ library, land, route }: { library: Library; land: Land; route?:
         event.stopPropagation();
         pick(event.instanceId);
       }}
+      onPointerMove={(event: ThreeEvent<PointerEvent>) => onHover?.(event.instanceId ?? null)}
+      onPointerOut={() => onHover?.(null)}
     >
       <sphereGeometry args={[0.04, 10, 8]} />
       <meshBasicMaterial />
@@ -221,6 +263,18 @@ export function LandView({
   useEffect(() => () => ground.dispose(), [ground]);
   const dot = useRef<HTMLElement>(null);
   const tag = useRef<HTMLParagraphElement>(null);
+  const hoverTag = useRef<HTMLParagraphElement>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const labels = useRef<(HTMLElement | null)[]>([]);
+  const ends = useMemo(
+    () =>
+      AXES.map((_, i) => ({
+        get current() {
+          return labels.current[i] ?? null;
+        },
+      })),
+    [],
+  );
   const song = walk ? walk.songs[walk.at] : focus;
   const here = library.songs[song].raw_rtp;
   const route = walk?.songs ?? draft?.songs ?? null;
@@ -251,9 +305,16 @@ export function LandView({
   }, [route, library, land]);
   const spot = onLand(land, here.R, here.T, 0.08);
   return (
-    <div className="stage">
+    <div
+      className="stage"
+      onPointerMove={(event) => {
+        if (!hoverTag.current) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        hoverTag.current.style.transform = `translate(${event.clientX - box.left + 14 * scale()}px, ${event.clientY - box.top + 14 * scale()}px)`;
+      }}
+    >
       <Scene
-        units={walk ? 2.3 : 5.3}
+        units={walk ? 2.3 : LAND_BOX}
         still
         touch
         flat={
@@ -267,8 +328,21 @@ export function LandView({
         {/* Turned a quarter, so a playlist that climbs in both Rhythm and Texture runs across the screen, not toward it. */}
         <group rotation={[0, Math.PI / 2, 0]}>
           <mesh geometry={land.geometry} material={ground} dispose={null} />
-          <Songs library={library} land={land} route={walk?.songs} />
-          {path && <Line points={path} color="#f3f1eb" lineWidth={walk ? 2.5 : 3.5} />}
+          <Songs library={library} land={land} route={walk?.songs} onHover={setHovered} />
+          {/* The two directions the land is laid out in, drawn along its near edges and named at both ends. */}
+          {!walk &&
+            EDGES.map((edge, i) => (
+              <Line
+                key={i}
+                points={edge}
+                color="#f3f1eb"
+                lineWidth={scale()}
+                transparent
+                opacity={0.55}
+              />
+            ))}
+          {!walk && AXES.map((axis, i) => <Marker key={axis.text} at={axis.at} dot={ends[i]} />)}
+          {path && <Line points={path} color="#f3f1eb" lineWidth={(walk ? 2.5 : 3.5) * scale()} />}
           {stops.map((stop, i) => (
             <mesh key={i} position={stop}>
               <sphereGeometry args={[walk ? 0.036 : 0.075, 14, 10]} />
@@ -283,10 +357,35 @@ export function LandView({
           <Marker at={spot} dot={dot} tag={tag} under={!!walk} />
         </group>
       </Scene>
+      {!walk &&
+        AXES.map((axis, i) => (
+          <span
+            key={axis.text}
+            className={axis.name ? 'direction' : 'direction end'}
+            ref={(element) => {
+              labels.current[i] = element;
+            }}
+            aria-hidden
+          >
+            {axis.text}
+          </span>
+        ))}
       <i className="dot here" ref={dot} aria-hidden />
       <p className="tag" ref={tag} aria-hidden>
         {walk ? `${String(walk.at + 1).padStart(2, '0')} · ` : ''}
         {nameOf(library.songs[song])}
+      </p>
+      <p
+        className="tag hover-tag"
+        ref={hoverTag}
+        aria-hidden
+        hidden={hovered === null || hovered === song}
+      >
+        {hovered !== null && (
+          <>
+            {nameOf(library.songs[hovered])} · {library.songs[hovered].mood.label}
+          </>
+        )}
       </p>
     </div>
   );

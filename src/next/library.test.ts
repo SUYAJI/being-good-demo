@@ -8,16 +8,21 @@ import {
   assemble,
   between,
   changed,
+  compared,
   lessonSongs,
   listenFor,
+  nameOf,
   nearestSong,
   nextMood,
-  spelled,
+  type Quality,
+  readingOf,
+  SAME,
   scoreOf,
   sharing,
-  touching,
-  type Quality,
+  spelled,
   type Stone,
+  stoneFacts,
+  touching,
 } from './library';
 
 const scene = JSON.parse(sceneText) as SceneData;
@@ -103,7 +108,7 @@ describe('the library', () => {
     const gaps = same.map((other) =>
       Math.abs(scoreOf(library.songs[other], 'R') - scoreOf(library.songs[0], 'R')),
     );
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(0.12);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(SAME);
     expect([...gaps].sort((a, b) => a - b)).toEqual(gaps);
   });
 
@@ -133,9 +138,39 @@ describe('the library', () => {
 
   it('says what to listen for in the song that comes next', () => {
     const [a] = library.songs;
-    expect(listenFor(a, a)).toBe('how little changes');
+    expect(listenFor(a, a)).toBeNull();
     const livelier = { ...a, raw_rtp: { R: a.raw_rtp.R + 1, T: a.raw_rtp.T + 1, P: a.raw_rtp.P } };
     expect(listenFor(a, livelier)).toBe('more movement and a fuller sound');
+  });
+
+  it('reads a score off its own scale and no further', () => {
+    expect(readingOf('R', 1.2)).toBe('Still');
+    expect(readingOf('R', 2.2)).toBe('Fairly still');
+    expect(readingOf('T', 3.0)).toBe('Between sparse and dense');
+    expect(readingOf('P', 3.9)).toBe('Fairly high');
+    expect(readingOf('P', 4.8)).toBe('High');
+  });
+
+  it('says how two songs differ from their scores and moods alone', () => {
+    const find = (name: string) => library.songs.find((song) => nameOf(song) === name)!;
+    // Almost the same Pitch, far apart in Rhythm and Texture, and so in different moods.
+    expect(compared(find('Black Swan'), find('Love Song'))).toBe(
+      'Black Swan has the same Pitch as Love Song, with much less Rhythm and much less Texture. It is Peaceful, and Love Song is Happy.',
+    );
+    // Neighbours in the block, 22 beats a minute apart: Rhythm is not tempo.
+    expect(compared(find('Surprise Me'), find('Time 2 Move Along (featuring pneuman)'))).toBe(
+      'Surprise Me and Time 2 Move Along (featuring pneuman) have almost the same three scores. Both are Peaceful.',
+    );
+    const [a] = library.songs;
+    const higher = { ...a, raw_rtp: { ...a.raw_rtp, P: a.raw_rtp.P + 0.4 } };
+    expect(compared(higher, a)).toMatch(
+      /has the same Rhythm and Texture as .+, with a little higher Pitch\./,
+    );
+  });
+
+  it('counts a stone\u2019s neighbours and how many are in another mood', () => {
+    const index = library.songs.findIndex((song) => nameOf(song) === 'Surprise Me');
+    expect(stoneFacts(library, index)).toEqual({ touching: 17, elsewhere: 4, otherMoods: 2 });
   });
 
   it('runs a vein between any two songs through stones that touch', () => {

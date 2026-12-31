@@ -66,17 +66,19 @@ export function goBack(now: Listening): { listening: Listening; time: number } {
 }
 
 /**
- * The playlist was edited. If the song that is playing kept its place in the new order, or moved,
- * the new order follows it. If it was taken out, the playlist stops, so the old order never keeps
- * playing unannounced.
+ * The playlist was edited. If the song that is loaded kept its place in the new order, or moved,
+ * the new order follows it. If it was replaced, the song that took its place is loaded instead,
+ * playing if the old one was playing, so the player never holds a song the playlist has dropped.
  */
 export function follow(now: Listening, songs: number[]): Listening {
-  const align = <Q extends Queue>(queue: Q): Q | null => {
-    const at = songs.indexOf(queue.songs[queue.at]);
-    return at < 0 ? null : { ...queue, songs: [...songs], at };
+  const align = <Q extends Queue>(queue: Q): Q => {
+    const kept = songs.indexOf(queue.songs[queue.at]);
+    const at = kept < 0 ? Math.min(queue.at, songs.length - 1) : kept;
+    return { ...queue, songs: [...songs], at };
   };
+  if (!songs.length)
+    return { ...now, queue: null, aside: null, playing: now.queue ? false : now.playing };
   const queue = now.queue ? align(now.queue) : null;
   const aside = now.aside ? align(now.aside) : null;
-  if (now.queue && !queue) return { song: now.song, playing: false, queue: null, aside };
-  return { ...now, queue, aside };
+  return { ...now, song: queue ? queue.songs[queue.at] : now.song, queue, aside };
 }

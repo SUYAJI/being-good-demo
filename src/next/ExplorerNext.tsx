@@ -5,6 +5,7 @@ import { loadOutline } from '../waveform';
 import { Credits } from './Credits';
 import { Making } from './Making';
 import { Playbar } from './Playbar';
+import { useScale } from './screen';
 import { typicalStart } from './starts';
 import { loadLibrary, nameOf, type Library } from './library';
 import { calm } from './motion';
@@ -64,6 +65,8 @@ export function ExplorerNext() {
   const playing = useExplorer((state) => state.listening.playing);
   const from = useExplorer((state) => state.from);
   const trouble = useExplorer((state) => state.trouble);
+  const root = useRef<HTMLDivElement>(null);
+  useScale(root);
   const goTo = useExplorer((state) => state.goTo);
   const setSound = useExplorer((state) => state.setSound);
   const colours = useGround(library);
@@ -124,6 +127,7 @@ export function ExplorerNext() {
   const barred = library !== null && loaded !== null && step > 1;
   return (
     <div
+      ref={root}
       className={barred ? 'explorer-next with-bar' : 'explorer-next'}
       style={{ '--ground': colours.ground, '--type': colours.type } as CSSProperties}
     >

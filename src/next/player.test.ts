@@ -37,7 +37,7 @@ describe('listening', () => {
     expect(ended(tryOne(silent, 5))).toMatchObject({ song: 5, playing: false });
   });
 
-  it('follows the playing song through an edit, and stops if that song was taken out', () => {
+  it('follows the playing song through an edit, and takes up its replacement if it was swapped out', () => {
     const playing = move(playAll([10, 20, 30]), 1);
     const reordered = follow(playing, [20, 10, 30]);
     expect(reordered).toMatchObject({
@@ -45,7 +45,13 @@ describe('listening', () => {
       playing: true,
       queue: { songs: [20, 10, 30], at: 0 },
     });
+    // The song that was playing has been replaced: the one now in its place plays, so the player
+    // never holds a song the playlist no longer has.
     const replaced = follow(playing, [10, 55, 30]);
-    expect(replaced).toMatchObject({ song: 20, playing: false, queue: null });
+    expect(replaced).toMatchObject({
+      song: 55,
+      playing: true,
+      queue: { songs: [10, 55, 30], at: 1 },
+    });
   });
 });

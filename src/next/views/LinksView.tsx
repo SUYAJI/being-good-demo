@@ -1,149 +1,182 @@
 import { useMemo } from 'react';
-import { QUALITIES, nameOf, sharing, voiceOf, type Library, type Quality } from '../library';
-import { seen } from '../scene/flatStones';
+import {
+  QUALITIES,
+  SAME,
+  nameOf,
+  qualityOf,
+  scoreOf,
+  sharing,
+  spelled,
+  voiceOf,
+  type Library,
+  type Quality,
+} from '../library';
+import { stoneColour } from '../palette';
 import { useExplorer } from '../store';
 
-/** How each quality is spoken of when songs share it: for one song, for several, and how the map draws its lines. */
-export const SHARES: Record<
-  Quality,
-  { one: string; many: string; line: string | undefined; differs: string }
-> = {
-  R: {
-    one: 'moves like it',
-    many: 'move like it',
-    line: undefined,
-    differs: 'how full they sound and where they sit',
-  },
-  T: {
-    one: 'sounds as full',
-    many: 'sound as full',
-    line: '1.6 1.1',
-    differs: 'how they move and where they sit',
-  },
-  P: {
-    one: 'sits as high',
-    many: 'sit as high',
-    line: '0.2 1',
-    differs: 'how they move and how full they sound',
-  },
-};
-
-/** How many of the joined songs are named on the map. The rest are dots. */
-const NAMED = 9;
+/** How many of the matching songs are named on the chart. The rest are dots that can be clicked. */
+const NAMED = 7;
+/** The chart's drawing area, inside a square of 100: room is left for the two scales. */
+const LEFT = 11;
+const RIGHT = 97;
+const TOP = 4;
+const BOTTOM = 89;
+const across = (score: number) => LEFT + ((score - 1) / 4) * (RIGHT - LEFT);
+const up = (score: number) => BOTTOM - ((score - 1) / 4) * (BOTTOM - TOP);
+const POINTS = [1, 2, 3, 4, 5];
 
 /**
- * A map with the song in focus at its middle. Every song is a dot, placed by how far it is from
- * this one. The songs that share one quality with it are joined to it by lines.
+ * The songs that match the selected song on one score, charted by their other two scores. It
+ * shows what one score alone does not settle: songs with the same Rhythm can sit far apart in
+ * Texture and Pitch, and so in different moods. Every song is a faint dot, the matches are
+ * coloured by mood, and the selected song is the orange dot.
  */
 export function LinksView({ library }: { library: Library }) {
   const song = useExplorer((state) => state.song);
   const linkedBy = useExplorer((state) => state.linkedBy);
   const pick = useExplorer((state) => state.pick);
   const setView = useExplorer((state) => state.setView);
-  const places = useMemo(() => {
-    const here = library.songs[song].raw_rtp;
-    const flat = library.songs.map(({ raw_rtp }) =>
-      seen(raw_rtp.R - here.R, raw_rtp.P - here.P, raw_rtp.T - here.T),
-    );
-    const reach = Math.max(...flat.map(([x, y]) => Math.hypot(x, y)), 0.01);
-    return flat.map(([x, y]): [number, number] => [50 + (x / reach) * 46, 50 + (y / reach) * 46]);
-  }, [library, song]);
-  const linked = useMemo(() => sharing(library, song, linkedBy), [library, song, linkedBy]);
-  // Name the joined songs that have room to be read: each new name must stand clear of the others.
+  const [first, second] = QUALITIES.filter((quality) => quality.key !== linkedBy);
+  const here = library.songs[song];
+  const places = useMemo(
+    () =>
+      library.songs.map((item): [number, number] => [
+        across(scoreOf(item, first.key)),
+        up(scoreOf(item, second.key)),
+      ]),
+    [library, first.key, second.key],
+  );
+  const matches = useMemo(() => sharing(library, song, linkedBy), [library, song, linkedBy]);
+  // Name the matches that have room to be read: each new name must stand clear of the others.
   const named = useMemo(() => {
     const chosen: number[] = [];
-    for (const other of linked) {
+    for (const other of matches) {
       const [x, y] = places[other];
       const clear =
-        Math.hypot(x - 50, y - 50) > 9 &&
+        (Math.abs(x - places[song][0]) > 24 || Math.abs(y - places[song][1]) > 6) &&
         chosen.every(
-          (taken) => Math.abs(places[taken][0] - x) > 17 || Math.abs(places[taken][1] - y) > 5,
+          (taken) => Math.abs(places[taken][0] - x) > 26 || Math.abs(places[taken][1] - y) > 6,
         );
       if (clear) chosen.push(other);
       if (chosen.length === NAMED) break;
     }
     return chosen;
-  }, [linked, places]);
-  const share = SHARES[linkedBy];
+  }, [matches, places, song]);
+  const moods = new Set(matches.map((other) => library.songs[other].mood.id)).size;
+  const matched = qualityOf(linkedBy);
   return (
     <div className="links-view">
-      <div className="links-keys" role="group" aria-label="Which quality the joined songs share">
+      <div className="links-keys" role="group" aria-label="Which score the songs match on">
+        <span className="by">Match on</span>
         {QUALITIES.map((quality) => (
           <button
             key={quality.key}
             className="chip"
             aria-pressed={quality.key === linkedBy}
-            onClick={() => setView('links', quality.key)}
+            onClick={() => setView('links', quality.key as Quality)}
           >
-            Same {quality.name.toLowerCase()}
+            {quality.name}
           </button>
         ))}
       </div>
-      <div className="links-map">
-        <svg viewBox="0 0 100 100" aria-hidden>
-          <circle
-            cx="50"
-            cy="50"
-            r="46"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.25"
-            strokeWidth="0.2"
-          />
-          <path
-            d="M4 50H96M50 4V96"
-            stroke="currentColor"
-            strokeOpacity="0.18"
-            strokeWidth="0.15"
-          />
-          {places.map(([x, y], index) => (
-            <circle key={index} cx={x} cy={y} r="0.55" fill="currentColor" fillOpacity="0.26" />
-          ))}
-          {named.map((other) => (
-            <line
-              key={other}
-              x1="50"
-              y1="50"
-              x2={places[other][0]}
-              y2={places[other][1]}
+      <div className="links-cell">
+        <div className="links-map">
+          <svg
+            viewBox="0 0 100 100"
+            role="img"
+            aria-label={`Songs with the same ${matched.name} as ${nameOf(here)}, charted by ${first.name} and ${second.name}`}
+          >
+            <path
+              d={`M${LEFT} ${TOP}V${BOTTOM}H${RIGHT}`}
+              fill="none"
               stroke="currentColor"
-              strokeWidth="0.28"
-              strokeDasharray={share.line}
-              strokeLinecap="round"
+              strokeOpacity="0.55"
+              strokeWidth="0.22"
             />
-          ))}
-          {linked.map((other) => (
+            {POINTS.map((point) => (
+              <g key={point} fill="currentColor" fontSize="2.3" fontWeight="600">
+                <path
+                  d={`M${across(point)} ${BOTTOM}v1.2M${LEFT} ${up(point)}h-1.2`}
+                  stroke="currentColor"
+                  strokeOpacity="0.55"
+                  strokeWidth="0.22"
+                />
+                <text x={across(point)} y={BOTTOM + 4.2} textAnchor="middle">
+                  {point}
+                </text>
+                <text x={LEFT - 2.4} y={up(point) + 0.8} textAnchor="end">
+                  {point}
+                </text>
+              </g>
+            ))}
+            {places.map(([x, y], index) => (
+              <circle key={index} cx={x} cy={y} r="0.5" fill="currentColor" fillOpacity="0.2" />
+            ))}
+            {matches.map((other) => (
+              <circle
+                key={other}
+                className="match"
+                cx={places[other][0]}
+                cy={places[other][1]}
+                r="1.25"
+                fill={stoneColour(library.songs[other].mood.id, here.mood.id)}
+                stroke="currentColor"
+                strokeWidth="0.25"
+                onClick={() => pick(other)}
+              >
+                <title>
+                  {nameOf(library.songs[other])} · {library.songs[other].mood.label}
+                </title>
+              </circle>
+            ))}
             <circle
-              key={other}
-              cx={places[other][0]}
-              cy={places[other][1]}
-              r="0.9"
-              fill="currentColor"
+              cx={places[song][0]}
+              cy={places[song][1]}
+              r="1.9"
+              fill="#e2471b"
+              stroke="#f3f1eb"
+              strokeWidth="0.6"
             />
+          </svg>
+          <p className="axis across" aria-hidden>
+            {first.name}: {first.ends[0].toLowerCase()} to {first.ends[1].toLowerCase()}
+          </p>
+          <p className="axis upward" aria-hidden>
+            {second.name}: {second.ends[0].toLowerCase()} to {second.ends[1].toLowerCase()}
+          </p>
+          {named.map((other) => (
+            <button
+              key={other}
+              className={places[other][0] > 70 ? 'linked left' : 'linked'}
+              style={{
+                left: `${places[other][0]}%`,
+                top: `${places[other][1]}%`,
+                ...voiceOf(library.songs[other]),
+              }}
+              onClick={() => pick(other)}
+            >
+              {nameOf(library.songs[other])}
+            </button>
           ))}
-          <circle cx="50" cy="50" r="1.9" fill="#e2471b" stroke="#f3f1eb" strokeWidth="0.6" />
-        </svg>
-        {named.map((other) => (
-          <button
-            key={other}
-            className={places[other][0] < 50 ? 'linked left' : 'linked'}
-            style={{
-              left: `${places[other][0]}%`,
-              top: `${places[other][1]}%`,
-              ...voiceOf(library.songs[other]),
-            }}
-            onClick={() => pick(other)}
+          <p
+            className={places[song][0] > 70 ? 'tag here-tag left' : 'tag here-tag'}
+            style={{ left: `${places[song][0]}%`, top: `${places[song][1]}%` }}
+            aria-hidden
           >
-            {nameOf(library.songs[other])}
-          </button>
-        ))}
-        <p className="tag centre" aria-hidden>
-          {nameOf(library.songs[song])}
-        </p>
+            {nameOf(here)}
+          </p>
+        </div>
       </div>
-      <p className="links-say">
-        {linked.length} {linked.length === 1 ? 'song shares' : 'songs share'} this with it. Among
-        themselves they differ in {share.differs}.
+      <p className="links-say" role="status">
+        {matches.length === 0
+          ? `No other song has the same ${matched.name} as ${nameOf(here)}.`
+          : `${matches.length === 1 ? 'One song has' : `${matches.length} songs have`} the same ${matched.name} as ${nameOf(here)}, ${scoreOf(here, linkedBy).toFixed(1)}, to within ${SAME}. ${
+              matches.length === 1
+                ? ''
+                : `They are spread across ${first.name} and ${second.name}, and fall in ${
+                    moods === 1 ? 'one mood' : `${spelled(moods)} moods`
+                  }.`
+            }`}
       </p>
     </div>
   );

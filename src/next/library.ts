@@ -84,66 +84,65 @@ export const voiceOf = (song: Recording): CSSProperties => ({
 export const QUALITIES: {
   key: Quality;
   name: string;
+  /** The question the score answers. It heads the score's lesson. */
   ask: string;
-  /** The first explorer's own words for what the quality is, and what it is not. */
-  note: string;
-  /** What to listen for when two songs are heard against each other. */
-  listen: string;
-  /** What the song names show about this quality, when their type shows it at all. */
+  /** What the score describes, with what it is not where that is often assumed. */
+  means: string;
+  /** What the song names show about this score, when their type shows it at all. */
   type: string;
+  /** The two ends of the scale, at 1 and at 5. */
   ends: [string, string];
-  says: [string, string, string, string];
+  /** Which of the engine's published observations about a song are shown beside this score. */
+  measured: string[];
 }[] = [
   {
     key: 'R',
     name: 'Rhythm',
     ask: 'How it moves.',
-    note: 'Driving or still, regular or loose. It is not simply tempo.',
-    listen: 'Listen for the pulse.',
-    type: 'Each name is set by its own song: wide when it is still, narrow when it drives.',
+    means:
+      'Rhythm is how a song moves: driving or still, regular or loose. It is not the same as tempo.',
+    type: 'Their names are set wider for a stiller song and narrower for a more driving one.',
     ends: ['Still', 'Driving'],
-    says: [
-      'Still. It hardly moves.',
-      'Unhurried. It walks.',
-      'Moving. A steady push.',
-      'Driving. It will not let up.',
-    ],
+    measured: ['Pace', 'Note starts'],
   },
   {
     key: 'T',
     name: 'Texture',
     ask: 'How full it sounds.',
-    note: 'Sparse and airy at one end, dense and layered at the other.',
-    listen: 'Listen for how much is going on at once.',
-    type: 'Each name is set by its own song: light when it is sparse, heavy when it is dense.',
+    means: 'Texture is how full a song sounds, from sparse and airy to dense and layered.',
+    type: 'Their names are set lighter for a sparser song and heavier for a denser one.',
     ends: ['Sparse', 'Dense'],
-    says: [
-      'Sparse. You can hear the room.',
-      'Open. A few parts, with air.',
-      'Full. Most of the space is taken.',
-      'Dense. Wall to wall.',
-    ],
+    measured: ['Fullness', 'Loudness'],
   },
   {
     key: 'P',
     name: 'Pitch',
-    ask: 'Where it sits.',
-    note: 'Low and dark through bright and high. It is not the musical key.',
-    listen: 'Listen for how high the sound sits.',
+    ask: 'How high it sits.',
+    means:
+      'Pitch is how high or low a song sits, and how bright or dark it sounds. It is not the musical key.',
     type: '',
     ends: ['Low', 'High'],
-    says: [
-      'Low. It sits in the chest.',
-      'Middle. About where a voice speaks.',
-      'High. Up where it is bright.',
-      'Very high. Right at the top.',
-    ],
+    measured: ['Notes sit', 'Brightness'],
   },
 ];
 export const qualityOf = (key: Quality) => QUALITIES.find((q) => q.key === key)!;
-/** The plain sentence for a score on one quality. */
-export const saysOf = (key: Quality, score: number) =>
-  qualityOf(key).says[score < 2 ? 0 : score < 3 ? 1 : score < 4 ? 2 : 3];
+
+/**
+ * Where a score falls on its scale, in the scale's own two words. This reads the number and
+ * nothing more: it makes no claim about what the song sounds like beyond the score itself.
+ */
+export function readingOf(key: Quality, score: number) {
+  const [low, high] = qualityOf(key).ends;
+  if (score < 1.8) return low;
+  if (score < 2.6) return `Fairly ${low.toLowerCase()}`;
+  if (score < 3.4) return `Between ${low.toLowerCase()} and ${high.toLowerCase()}`;
+  if (score < 4.2) return `Fairly ${high.toLowerCase()}`;
+  return high;
+}
+
+/** What the engine published about a song that is shown beside one score, as "name: value" pairs. */
+export const measuredFor = (song: Recording, key: Quality) =>
+  (song.heard ?? []).filter((row) => qualityOf(key).measured.includes(row.name));
 
 const isPlain = (song: Recording) => /^[A-Za-z' ]{1,16}$/.test(nameOf(song));
 
@@ -201,23 +200,27 @@ export function nearestSong(songs: Recording[], r: number, t: number, p: number)
   return nearest;
 }
 
-/** What a stone is, in plain counts from the cut itself. */
+/** A stone's neighbours, counted: how many stones it touches, and how many of those are in another mood. */
 export function stoneFacts(library: Library, index: number) {
-  const stone = library.stones[index];
-  const touching = stone.beyond.filter((other) => other >= 0);
+  const beside = library.stones[index].beyond.filter((other) => other >= 0);
   const own = library.songs[index].mood.id;
-  const otherMoods = new Set(
-    touching.map((other) => library.songs[other].mood.id).filter((mood) => mood !== own),
-  );
-  return { faces: stone.faces.length, touching: touching.length, otherMoods: otherMoods.size };
+  const elsewhere = beside.filter((other) => library.songs[other].mood.id !== own);
+  return {
+    touching: beside.length,
+    elsewhere: elsewhere.length,
+    otherMoods: new Set(elsewhere.map((other) => library.songs[other].mood.id)).size,
+  };
 }
 
 /** The songs whose stones share a face with this one. */
 export const touching = (library: Library, index: number) =>
   library.stones[index].beyond.filter((other) => other >= 0);
 
-/** How close two scores must be to count as the same on one quality. */
-const SAME = 0.12;
+/**
+ * How close two scores must be to count as the same. One measure, used everywhere the explorer
+ * says "the same": in the songs that match on a score, and in what changes between two songs.
+ */
+export const SAME = 0.15;
 /** Songs that match this one closely on one quality, whatever the other two do. Nearest first. */
 export function sharing(library: Library, index: number, quality: Quality): number[] {
   const score = scoreOf(library.songs[index], quality);
@@ -232,7 +235,7 @@ export function sharing(library: Library, index: number, quality: Quality): numb
 export function changed(before: Recording, song: Recording) {
   const say = (quality: Quality, more: string, less: string) => {
     const step = scoreOf(song, quality) - scoreOf(before, quality);
-    return `${Math.abs(step) < 0.2 ? 'same' : step > 0 ? more : less} ${qualityOf(quality).name.toLowerCase()}`;
+    return `${Math.abs(step) <= SAME ? 'same' : step > 0 ? more : less} ${qualityOf(quality).name.toLowerCase()}`;
   };
   const line = `${say('R', 'more', 'less')} · ${say('T', 'fuller', 'sparser')} · ${say('P', 'higher', 'lower')}`;
   return line[0].toUpperCase() + line.slice(1);
@@ -241,7 +244,7 @@ export function changed(before: Recording, song: Recording) {
 /** How deep a song sits in its mood, from 1 at the very edge to 10 at the heart of it. */
 export const depthOf = (song: Recording) => song.mood.intensity;
 export const depthSays = (depth: number) =>
-  depth < 3 ? 'At the edge of' : depth < 6 ? 'Well inside' : 'Deep in';
+  depth < 3 ? 'Near the edge of' : depth < 6 ? 'Well inside' : 'Deep inside';
 
 const apart = (a: Recording, b: Recording) =>
   Math.hypot(a.raw_rtp.R - b.raw_rtp.R, a.raw_rtp.T - b.raw_rtp.T, a.raw_rtp.P - b.raw_rtp.P);
@@ -292,15 +295,49 @@ export function nextMood(library: Library, song: Recording) {
   return found;
 }
 
-/** What to listen for in the song that comes next: the qualities that change, in plain words. */
+/**
+ * What to listen for in the song that comes next: the scores that change, in plain words. Null
+ * when all three stay the same.
+ */
 export function listenFor(before: Recording, next: Recording) {
   const heard: string[] = [];
   const step = (quality: Quality) => scoreOf(next, quality) - scoreOf(before, quality);
-  if (Math.abs(step('R')) >= 0.2) heard.push(step('R') > 0 ? 'more movement' : 'less movement');
-  if (Math.abs(step('T')) >= 0.2) heard.push(step('T') > 0 ? 'a fuller sound' : 'a sparser sound');
-  if (Math.abs(step('P')) >= 0.2) heard.push(step('P') > 0 ? 'a higher sound' : 'a lower sound');
-  if (!heard.length) return 'how little changes';
-  return heard.length === 1 ? heard[0] : `${heard.slice(0, -1).join(', ')} and ${heard.at(-1)}`;
+  if (Math.abs(step('R')) > SAME) heard.push(step('R') > 0 ? 'more movement' : 'less movement');
+  if (Math.abs(step('T')) > SAME) heard.push(step('T') > 0 ? 'a fuller sound' : 'a sparser sound');
+  if (Math.abs(step('P')) > SAME) heard.push(step('P') > 0 ? 'a higher sound' : 'a lower sound');
+  return heard.length ? listed(heard) : null;
+}
+
+/** Several things as one phrase: "a", "a and b", "a, b and c". */
+export const listed = (things: string[]) =>
+  things.length < 2 ? (things[0] ?? '') : `${things.slice(0, -1).join(', ')} and ${things.at(-1)}`;
+
+/**
+ * How one song differs from another, from their scores and moods alone: which scores they
+ * share, which way the others differ and by how much, and whether the mood is the same.
+ */
+export function compared(song: Recording, other: Recording) {
+  const same: string[] = [];
+  const differs: string[] = [];
+  for (const quality of QUALITIES) {
+    const step = scoreOf(song, quality.key) - scoreOf(other, quality.key);
+    if (Math.abs(step) <= SAME) {
+      same.push(quality.name);
+      continue;
+    }
+    const size = Math.abs(step) < 0.6 ? 'a little ' : Math.abs(step) < 1.3 ? '' : 'much ';
+    const way = quality.key === 'P' ? (step > 0 ? 'higher' : 'lower') : step > 0 ? 'more' : 'less';
+    differs.push(`${size}${way} ${quality.name}`);
+  }
+  const moods =
+    song.mood.id === other.mood.id
+      ? `Both are ${song.mood.label}.`
+      : `It is ${song.mood.label}, and ${nameOf(other)} is ${other.mood.label}.`;
+  if (!differs.length)
+    return `${nameOf(song)} and ${nameOf(other)} have almost the same three scores. ${moods}`;
+  const shares = same.length ? `the same ${listed(same)} as ${nameOf(other)}, with ` : '';
+  const than = same.length ? '' : ` than ${nameOf(other)}`;
+  return `${nameOf(song)} has ${shares}${listed(differs)}${than}. ${moods}`;
 }
 
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];

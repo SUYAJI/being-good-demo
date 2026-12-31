@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Group } from 'three';
 import type { Playlist as Saved } from '../../playlists';
 import {
@@ -59,11 +59,24 @@ function Choosing({ library }: { library: Library }) {
     savedPlaylists().then(setSaved, () => setSaved([]));
   }, []);
   const begin = (draft: Draft | null) => {
-    if (!draft) return setSaid('The library could not fill that playlist. Try another choice.');
+    if (!draft)
+      return setSaid('There are not enough songs along that route. Try a different choice.');
     startDraft(draft);
     playDraft(0);
   };
   const ready = start !== null && (shape !== 'between' || end !== null);
+  const startMood = fromSong ? library.songs[song].mood.id : start;
+  const labelOf = (id: string | null) => moods.find((mood) => mood.id === id)?.label ?? '';
+  // What will be made, said back before it is made. When something is still to be chosen, it says what.
+  const summary = !ready
+    ? 'Choose where it ends, and the playlist can be made.'
+    : `${length} songs, starting ${fromSong ? `with ${nameOf(library.songs[song])}` : `in ${labelOf(start)}`}${
+        shape === 'between'
+          ? end === startMood
+            ? ` and staying in ${labelOf(end)}.`
+            : ` and ending in ${labelOf(end)}.`
+          : `. ${SHAPES.find((item) => item.key === shape)?.says}`
+      }`;
   const row = (legend: string, chosen: string | null, choose: (mood: string) => void) => (
     <fieldset className="mood-row">
       <legend>{legend}</legend>
@@ -85,26 +98,27 @@ function Choosing({ library }: { library: Library }) {
   );
   return (
     <section className="step choosing">
-      <h1 className="hero ask">From where, to where?</h1>
+      <h1 className="hero ask">Make a playlist</h1>
       <p className="blurb">
-        Choose where a playlist starts and how it moves. The explorer draws that as a line through
-        the block and picks the song nearest each point along it, using every song only once.
+        Choose where it starts, how it moves and how long it is. The explorer draws that route as a
+        line through the block and picks the song nearest each point along it. No song is used
+        twice, and you can change any of them afterwards.
       </p>
       <div className="mood-rows">
         <fieldset className="mood-row">
-          <legend>It starts</legend>
+          <legend>Where it starts</legend>
           <div className="choices">
             <button className="chip" aria-pressed={fromSong} onClick={() => setFromSong(true)}>
               With {nameOf(library.songs[song])}
             </button>
             <button className="chip" aria-pressed={!fromSong} onClick={() => setFromSong(false)}>
-              Anywhere in a mood
+              In a mood
             </button>
           </div>
         </fieldset>
-        {!fromSong && row('In which mood', start, setStart)}
+        {!fromSong && row('Which mood', start, setStart)}
         <fieldset className="mood-row">
-          <legend>It moves</legend>
+          <legend>How it moves</legend>
           <div className="choices">
             {SHAPES.map((item) => (
               <button
@@ -117,15 +131,29 @@ function Choosing({ library }: { library: Library }) {
                 {item.name}
               </button>
             ))}
-            <span className="by">{SHAPES.find((item) => item.key === shape)?.says}</span>
           </div>
         </fieldset>
-        {shape === 'between' && row('It ends', end, setEnd)}
+        {shape === 'between' && row('Where it ends', end, setEnd)}
+        <fieldset className="mood-row">
+          <legend>How long</legend>
+          <div className="choices">
+            {LENGTHS.map((count) => (
+              <button
+                key={count}
+                className="chip"
+                aria-pressed={count === length}
+                onClick={() => setLength(count)}
+              >
+                {count} songs
+              </button>
+            ))}
+          </div>
+        </fieldset>
       </div>
       <div className="choose-foot">
         {saved.length > 0 && (
           <div className="kept">
-            <h3>Saved in this browser</h3>
+            <h3>Your saved playlists</h3>
             <ul>
               {saved.slice(0, 4).map((item) => (
                 <li key={item.id}>
@@ -136,21 +164,9 @@ function Choosing({ library }: { library: Library }) {
             </ul>
           </div>
         )}
-        <p className="by" role="status">
-          {said}
+        <p className="summary" role="status">
+          {said || summary}
         </p>
-        <div className="choices" role="group" aria-label="How many songs">
-          {LENGTHS.map((count) => (
-            <button
-              key={count}
-              className="chip"
-              aria-pressed={count === length}
-              onClick={() => setLength(count)}
-            >
-              {count} songs
-            </button>
-          ))}
-        </div>
         <button
           className="play"
           disabled={!ready}
@@ -426,6 +442,9 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
   const song = library.songs[draft.songs[at]];
   const pins = draft.pinned.filter(Boolean).length;
   const upNext = at + 1 < draft.songs.length ? library.songs[draft.songs[at + 1]] : null;
+  const changedSince = useExplorer(
+    (state) => state.past.length > 0 && state.past[0].songs.join() !== draft.songs.join(),
+  );
   const moodsPassed = new Set(draft.songs.map((index) => library.songs[index].mood.id)).size;
   const first = library.songs[draft.songs[0]];
   const last = library.songs[draft.songs[draft.songs.length - 1]];
@@ -454,9 +473,9 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
       <div className="tabs" role="tablist" aria-label="Ways to see the playlist">
         {(
           [
-            ['vein', 'Vein'],
-            ['row', 'Row'],
-            ['land', 'Land'],
+            ['vein', 'In the block'],
+            ['row', 'In a row'],
+            ['land', 'On the land'],
           ] as const
         ).map(([key, name]) => (
           <button
@@ -489,7 +508,12 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
           <button className="chip">Done</button>
         </form>
       ) : (
-        <h1 className="hero">{draft.name}</h1>
+        <h1
+          className="hero"
+          style={{ '--letters': Math.max(10, draft.name.length) } as CSSProperties}
+        >
+          {draft.name}
+        </h1>
       )}
       <p className="blurb">
         {first.mood.label} → {last.mood.label} · {draft.songs.length} songs.{' '}
@@ -499,8 +523,12 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
         <br />
         {moodsPassed === 1
           ? 'It stays in one mood.'
-          : `It travels through ${spelled(moodsPassed)} moods.`}{' '}
-        Each song is the one nearest a line drawn through the block.
+          : `It passes through ${spelled(moodsPassed)} moods.`}{' '}
+        {changedSince
+          ? 'It began as the songs nearest a line drawn through the block, and you have changed it since.'
+          : draft.saved && !canUndo
+            ? ''
+            : 'The explorer picked each song as the one nearest a line drawn through the block, from the first song to the last.'}
       </p>
       <div className="view">
         {listView === 'row' ? (
@@ -582,7 +610,11 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
         </p>
         {upNext && (
           <p className="by">
-            Up next, {nameOf(upNext)}. Listen for {listenFor(song, upNext)}.
+            {`Up next, ${nameOf(upNext)}. ${
+              listenFor(song, upNext)
+                ? `Listen for ${listenFor(song, upNext)}.`
+                : 'Its three scores are almost the same as this song\u2019s.'
+            }`}
           </p>
         )}
       </div>
@@ -609,7 +641,7 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
             Redo
           </button>
           <button className="text" onClick={() => startDraft(null)}>
-            Start again
+            Start a new playlist
           </button>
         </p>
       </div>

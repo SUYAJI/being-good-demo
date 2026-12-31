@@ -32,16 +32,16 @@ const flat = (x: number, y: number, z: number): [number, number] => {
 };
 
 const STAGES = [
-  'It starts as sound.',
-  'The engine listens for things you can hear.',
-  'It gives the song three scores.',
-  'The three scores are a place.',
-  'Its stone is everything nearest to it.',
-  'Every song is cut the same way.',
+  'A song starts as sound',
+  'The engine measures the sound',
+  'From the measurements, three scores',
+  'The three scores give the song a place',
+  'Each song gets the part of the block nearest to it',
+  'Together the stones fill the block',
 ];
 
 /**
- * How a recording becomes a stone, a stage at a time, for the song in focus. Everything shown is
+ * How a song becomes a stone, a stage at a time, for the song in focus. Everything shown is
  * that song's own published data: its loudness outline, what the engine reported hearing, its
  * three scores, where those put it, and the stone that was cut for it.
  */
@@ -84,7 +84,7 @@ export function Making({ library }: { library: Library }) {
     <dialog ref={dialog} className="making" aria-labelledby="making-title" onClose={close}>
       <header>
         <p className="by">
-          How a recording becomes a stone · {stage + 1} of {STAGES.length}
+          How a song becomes a stone · {stage + 1} of {STAGES.length}
         </p>
         <button className="chip" onClick={close}>
           Close
@@ -228,45 +228,47 @@ export function Making({ library }: { library: Library }) {
         <div className="making-words">
           {stage === 0 && (
             <p>
-              This is <b>{nameOf(song)}</b>: how loud it is from its first second to its last. The
+              This is the loudness of <b>{nameOf(song)}</b> from its first second to its last. The
               Being Good engine analysed the whole recording ahead of time. Nothing is analysed in
               your browser.
             </p>
           )}
           {stage === 1 && (
             <p>
-              These are some of the things the engine reported about this recording, in plain words.
-              They describe the sound itself, not its genre or its tags.
+              The engine takes many measurements of a recording. These are a few of them for this
+              song, in plain words. They describe the sound itself, not its genre or its tags.
             </p>
           )}
           {stage === 2 && (
             <p>
-              From many measurements of the sound taken together, the engine estimates three scores
-              from 1 to 5: Rhythm, Texture and Pitch. People scored a reference set of recordings
-              first, and the engine's estimates are fitted to those.
+              From those measurements the engine estimates three scores from 1 to 5. Each score sums
+              up several things a listener notices at once. Rhythm is how the song moves, Texture is
+              how full it sounds, and Pitch is how high and how bright it sits. People scored a
+              reference set of songs by ear first, and the engine&rsquo;s estimates are fitted to
+              their scores.
             </p>
           )}
           {stage === 3 && (
             <p>
-              Rhythm runs across, Texture runs back and Pitch runs up. That gives this song one
-              point in the block, among the points of all {library.songs.length} songs. Its mood,{' '}
-              <b>{song.mood.label}</b>, is read from where that point falls on the original Being
-              Good mood map.
+              Rhythm runs across the block, Texture runs back and Pitch runs up, so the three scores
+              make one point among the points of all {library.songs.length} songs. This song&rsquo;s
+              mood, <b>{song.mood.label}</b>, is read from where its point falls on the Being Good
+              mood map, which divides the block into eight moods.
             </p>
           )}
           {stage === 4 && (
             <p>
               The block is divided so that each song gets the part of it that is closer to that song
-              than to any other. That part is its stone. This one touches {beside.length} other
-              stones: the songs it sits nearest to. Where songs crowd together the stones are small,
-              and where a song stands alone its stone is large.
+              than to any other. That part is its stone. This one touches {beside.length} others,
+              which are the songs nearest to it. A stone&rsquo;s shape comes from where the other
+              songs in this library happen to sit. It is not a property of the song&rsquo;s sound.
             </p>
           )}
           {stage === 5 && (
             <p>
-              Cut this way, the {library.songs.length} stones fill the block with no gaps and no
-              overlap. A mood is a run of stones in one colour. A playlist is a path from stone to
-              stone.
+              Divided this way, the {library.songs.length} stones fill the block with no gaps and no
+              overlap. Stones of one colour belong to one mood. A playlist is a route from one stone
+              to another.
             </p>
           )}
         </div>

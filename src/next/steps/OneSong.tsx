@@ -6,8 +6,9 @@ import {
   QUALITIES,
   nameOf,
   nearestSong,
-  saysOf,
+  readingOf,
   scoreOf,
+  spelled,
   stoneFacts,
   voiceOf,
   type Library,
@@ -93,7 +94,7 @@ function Pad({ library, song }: { library: Library; song: Recording }) {
       className="pad"
       role="group"
       tabIndex={0}
-      aria-label="Mood pad. Rhythm runs across and Texture runs up."
+      aria-label="Mood pad. Rhythm runs across and Texture runs up. Arrow keys move to the next song."
       aria-describedby="pad-hint"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -118,6 +119,8 @@ function Pad({ library, song }: { library: Library; song: Recording }) {
   );
 }
 
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
 /** Step 2. One song: its stone fills the screen, and its mood is the colour of everything. */
 export function OneSong({ library }: { library: Library }) {
   const index = useExplorer((state) => state.song);
@@ -130,10 +133,6 @@ export function OneSong({ library }: { library: Library }) {
   const song = library.songs[index];
   const mineral = mineralOf(song.mood.id);
   const facts = stoneFacts(library, index);
-  // On a screen with room, what the engine heard is shown without being asked.
-  const wide =
-    typeof matchMedia === 'function' &&
-    matchMedia('(min-width: 761px) and (min-height: 820px)').matches;
   return (
     <section className="step one-song">
       <Scene
@@ -143,41 +142,54 @@ export function OneSong({ library }: { library: Library }) {
         <Turning stone={library.stones[index]} colour={mineral.stone} edge={mineral.type} />
       </Scene>
       <h1 className="hero">{song.mood.label}</h1>
-      <dl className="lines">
-        {QUALITIES.map((quality) => (
-          <div key={quality.key}>
-            <dt>{quality.name}</dt>
-            <dd>
-              <b>{scoreOf(song, quality.key).toFixed(1)}</b>
-              <span className="scale-line" title="On a scale from 1 to 5" aria-hidden>
-                <i style={{ left: `${((scoreOf(song, quality.key) - 1) / 4) * 100}%` }} />
-              </span>
-              <span className="sr-only">out of 5.</span>{' '}
-              {saysOf(quality.key, scoreOf(song, quality.key))}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <div className="reading">
+        <dl className="lines">
+          {QUALITIES.map((quality) => (
+            <div key={quality.key}>
+              <dt>{quality.name}</dt>
+              <dd>
+                <b>{scoreOf(song, quality.key).toFixed(1)}</b>
+                <span className="named-scale" aria-hidden>
+                  {quality.ends[0]}
+                  <span className="scale-line">
+                    <i style={{ left: `${((scoreOf(song, quality.key) - 1) / 4) * 100}%` }} />
+                  </span>
+                  {quality.ends[1]}
+                </span>
+                <span className="sr-only">
+                  out of 5. {readingOf(quality.key, scoreOf(song, quality.key))}.
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="lines-say">
+          Being Good scores every song from 1 to 5 on these three, and reads its mood from the three
+          together. For this song that mood is {song.mood.label}.
+        </p>
+        <div className="engine-heard">
+          <h2>What the engine heard</h2>
+          <Heard song={song} feeling={false} />
+        </div>
+      </div>
       <div className="fact">
         <p>
-          A stone with {facts.faces} faces. It touches {facts.touching} songs,{' '}
-          {facts.otherMoods === 0
-            ? 'all in its own mood'
-            : `in ${facts.otherMoods} other ${facts.otherMoods === 1 ? 'mood' : 'moods'}`}
-          .
+          In the block, this song&rsquo;s stone touches {facts.touching} others. They are the songs
+          nearest to it.{' '}
+          {facts.elsewhere === 0
+            ? `All of them are ${song.mood.label} too.`
+            : `${capital(spelled(facts.elsewhere))} of them ${facts.elsewhere === 1 ? 'is' : 'are'} in ${
+                facts.otherMoods === 1 ? 'another mood' : 'other moods'
+              }.`}
         </p>
         <p className="fact-links">
           <button className="text" onClick={seeAmong}>
-            See it among them
+            See its neighbours
           </button>
           <button className="text" onClick={() => useExplorer.setState({ making: true })}>
-            How this stone was made
+            How a song becomes a stone
           </button>
         </p>
-        <details open={wide}>
-          <summary>What the engine heard</summary>
-          <Heard song={song} />
-        </details>
       </div>
       <div className="name-block">
         <Credit song={song} />
@@ -189,16 +201,16 @@ export function OneSong({ library }: { library: Library }) {
         <figure className="pad-frame">
           <Pad library={library} song={song} />
           <figcaption className="pad-up" aria-hidden>
-            Sparse → Dense
+            Texture<span className="long">: sparse to dense</span>
           </figcaption>
           <figcaption className="pad-across" aria-hidden>
-            Still → Driving
+            Rhythm<span className="long">: still to driving</span>
           </figcaption>
         </figure>
         <div className="side">
           <p className="hint" id="pad-hint">
-            Move the dot across the block. The song, the colour and the mood change with it. The pad
-            is one level of the block, at this song's Pitch.
+            Drag the dot to go to another song. Each square is coloured by the mood found there,
+            among songs at about this song&rsquo;s Pitch.
           </p>
           <button className="play" onClick={togglePlay}>
             <i className="dot" />

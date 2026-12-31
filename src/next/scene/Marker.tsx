@@ -3,12 +3,13 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { Vector3, type Group } from 'three';
 import type { Place } from '../library';
+import { scale } from '../screen';
 import { useFittedZoom } from './Stone';
 
 type Mark = RefObject<HTMLElement | null>;
 
 /** How far a tag stands from its dot, and how near it may come to the edge of the scene, in pixels. */
-const GAP = 20;
+const FROM_DOT = 20;
 const EDGE = 6;
 
 /**
@@ -43,6 +44,8 @@ export function Marker({
     // The tag stands to the right of the dot, or to its left when there is no room on the right.
     // A name too long for either side is kept on screen and dropped below the dot.
     const width = tag.current.offsetWidth;
+    // The tag's own margin is in the stylesheet, which draws everything larger on a large display.
+    const GAP = FROM_DOT * scale();
     const fitsRight = !under && x + GAP + width + EDGE <= size.width;
     const fitsLeft = !under && x - GAP - width >= EDGE;
     const left = fitsRight ? x + GAP : fitsLeft ? x - GAP - width : x - width / 2;

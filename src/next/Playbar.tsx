@@ -102,16 +102,20 @@ export function Playbar({ library }: { library: Library }) {
       <button
         className="playbar-stone"
         style={{ background: colours.ground }}
-        aria-label={`Show ${nameOf(record)}`}
-        title="Show this song"
+        aria-label={`Select ${nameOf(record)}`}
+        title="Select this song"
         onClick={() => useExplorer.setState({ song: loaded })}
       >
         <Glyph stone={library.stones[loaded]} colour={colours.stone} edge={colours.type} />
       </button>
       <div className="playbar-what">
         <p className="playbar-kind">
-          {queue ? `Playlist · ${queue.at + 1} of ${queue.songs.length}` : 'Trying a song'} ·{' '}
-          {record.mood.label}
+          {queue
+            ? `Playlist · ${queue.at + 1} of ${queue.songs.length}`
+            : aside
+              ? 'One song · playlist paused'
+              : 'One song'}{' '}
+          · {record.mood.label}
         </p>
         <p className="playbar-name" style={voiceOf(record)}>
           {nameOf(record)}

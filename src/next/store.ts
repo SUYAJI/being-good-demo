@@ -40,6 +40,8 @@ type State = {
   from: number;
   /** Said to the visitor when a song could not play. */
   trouble: string | null;
+  /** The song that was in focus before this one, so the two can be compared. Null when there is none. */
+  before: number | null;
   quality: Quality;
   /** In a lesson: the stone pressed first, which the others are heard against, and the one pressed after it. */
   first: number | null;
@@ -96,6 +98,7 @@ export const useExplorer = create<State>((set, get) => ({
   listening: player.silent,
   from: 0,
   trouble: null,
+  before: null,
   quality: 'R',
   first: null,
   second: null,
@@ -136,6 +139,7 @@ export const useExplorer = create<State>((set, get) => ({
       first: null,
       second: null,
       trouble: null,
+      before: null,
       entering: false,
       showing: 'open',
       moodShown: null,
@@ -158,9 +162,10 @@ export const useExplorer = create<State>((set, get) => ({
   // ear. While a playlist is playing, picking only looks: the playlist carries on, and pressing
   // Play on the stone is what sets it aside.
   pick: (song) => {
-    const { listening, sound } = get();
+    const { listening, sound, song: was, before } = get();
     const busy = listening.queue !== null && listening.playing;
     set({
+      before: song === was ? before : was,
       song,
       from: 0,
       trouble: null,

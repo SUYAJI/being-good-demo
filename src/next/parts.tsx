@@ -1,12 +1,12 @@
 import type { Recording } from '../types';
 
 /**
- * What the engine heard in a song, in its own plain words. Its last line is of a different kind
- * from the rest: it says which feelings this song shows more of than most other songs in the
- * library. That is a second reading, apart from the song's mood, which comes only from its three
- * scores. The two are shown apart so that one is never taken for the other.
+ * What the engine heard in a song: the observations it publishes about each recording. The last
+ * of them is of a different kind from the rest. It says which feelings this song shows more of
+ * than most other songs in the library, and it is measured separately from the song's mood,
+ * which comes only from the three scores. The two are kept apart so one is never taken for the other.
  */
-export function Heard({ song }: { song: Recording }) {
+export function Heard({ song, feeling = true }: { song: Recording; feeling?: boolean }) {
   if (!song.heard?.length) return null;
   const facts = song.heard.filter((row) => row.name !== 'Feels');
   const feels = song.heard.find((row) => row.name === 'Feels')?.value;
@@ -20,12 +20,13 @@ export function Heard({ song }: { song: Recording }) {
           </div>
         ))}
       </dl>
-      {feels && (
+      {feeling && feels && (
         <p className="stands-out">
           {feels === 'nothing stands out'
-            ? 'Beside the other songs here, no feeling stands out in it.'
-            : `Beside the other songs here, it stands out as ${feels}.`}{' '}
-          Its mood, {song.mood.label}, is a separate reading: it comes from the three scores alone.
+            ? 'No feeling shows more strongly in it than in most of the other songs here.'
+            : `Compared with the other songs here, it reads as more ${feels} than most.`}{' '}
+          That is measured separately from its mood. {song.mood.label} comes from the three scores
+          alone.
         </p>
       )}
     </>

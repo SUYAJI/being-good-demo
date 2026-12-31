@@ -47,7 +47,7 @@ export function Credits({ library }: { library: Library }) {
             useExplorer.setState({ making: true });
           }}
         >
-          See how a recording becomes a stone
+          See how a song becomes a stone
         </button>
         <h3>What it cannot tell you</h3>
         <p>

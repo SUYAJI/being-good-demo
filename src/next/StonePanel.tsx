@@ -2,10 +2,13 @@ import { timeLabel } from '../types';
 import {
   QUALITIES,
   artistOf,
+  compared,
   depthOf,
   depthSays,
+  listed,
   nameOf,
   nextMood,
+  qualityOf,
   sharing,
   spelled,
   touching,
@@ -14,20 +17,19 @@ import {
 } from './library';
 import { Credit, Heard } from './parts';
 import { useExplorer } from './store';
-import { SHARES } from './views/LinksView';
 
 const isPlain = (name: string) => /^[A-Za-z' ]{1,18}$/.test(name);
 
 /**
- * The song in focus: what it is, how deep it sits in its mood, the songs that share a quality
- * with it, the stones touching it, what the engine heard, and the credit it is owed.
+ * The selected song: what it is, its mood and how far inside that mood it sits, how it compares
+ * with the song selected before it, its three scores and the songs that match each one, its
+ * neighbours in the block, what the engine heard, and the credit it is owed.
  */
-const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
-
 export function StonePanel({ library }: { library: Library }) {
   const index = useExplorer((state) => state.song);
-  const playing = useExplorer(
-    (state) => state.sound && state.listening.playing && state.listening.song === state.song,
+  const before = useExplorer((state) => state.before);
+  const sounding = useExplorer((state) =>
+    state.sound && state.listening.playing ? state.listening.song : null,
   );
   const linkedBy = useExplorer((state) => state.linkedBy);
   const togglePlay = useExplorer((state) => state.togglePlay);
@@ -37,14 +39,18 @@ export function StonePanel({ library }: { library: Library }) {
   const depth = depthOf(song);
   const beside = touching(library, index);
   const next = nextMood(library, song);
-  const shared = sharing(library, index, linkedBy);
-  const touched = shared.filter((other) => beside.includes(other)).length;
+  const matches = sharing(library, index, linkedBy);
+  const near = matches.filter((other) => beside.includes(other)).length;
+  const matched = qualityOf(linkedBy);
+  const rest = QUALITIES.filter((quality) => quality.key !== linkedBy).map(
+    (quality) => quality.name,
+  );
   return (
-    <aside className="panel" aria-label="The song in focus">
+    <aside className="panel" aria-label="The selected song">
       <p className="by">
         {artistOf(song)} · {timeLabel(song.duration_seconds)}
       </p>
-      <h2 className="name" style={voiceOf(song)}>
+      <h2 className={nameOf(song).length > 20 ? 'name long' : 'name'} style={voiceOf(song)}>
         {nameOf(song)}
       </h2>
       <p className="mood">
@@ -62,29 +68,52 @@ export function StonePanel({ library }: { library: Library }) {
       )}
       {next && (
         <p className="why">
-          {next.steps === 1 ? 'A little' : next.steps === 2 ? 'Somewhat' : 'Much'}{' '}
-          {next.more ? 'more' : 'less'}{' '}
-          {QUALITIES.find((quality) => quality.key === next.quality)?.name} and it would be{' '}
+          With {next.steps === 1 ? 'a little' : next.steps === 2 ? 'somewhat' : 'much'}{' '}
+          {next.more ? 'more' : 'less'} {qualityOf(next.quality).name} it would be{' '}
           {library.scene.categories?.find((mood) => mood.id === next.mood)?.label ?? next.mood}.
         </p>
       )}
       <button className="play" onClick={togglePlay}>
         <i className="dot" />
-        {playing ? 'Pause' : 'Play this song'}
+        {sounding === index ? 'Pause' : 'Play this song'}
       </button>
+      {/* What is sounding and what is selected can differ. When they do, the panel says so. */}
+      {sounding !== null && sounding !== index && (
+        <p className="now-playing">
+          Playing now: {nameOf(library.songs[sounding])}.{' '}
+          <button className="text" onClick={() => pick(sounding)}>
+            Select it
+          </button>
+        </p>
+      )}
+      {before !== null && before !== index && (
+        <div className="compare">
+          <h3>Compared with {nameOf(library.songs[before])}</h3>
+          <p>{compared(song, library.songs[before])}</p>
+          <button className="text" onClick={() => pick(before)}>
+            Go back to {nameOf(library.songs[before])}
+          </button>
+        </div>
+      )}
       <ul className="bars">
         {QUALITIES.map((quality) => {
           const same = sharing(library, index, quality.key);
-          const share = SHARES[quality.key];
           return (
             <li key={quality.key}>
-              <button className="bar" onClick={() => setView('links', quality.key)}>
+              <button
+                className="bar"
+                aria-pressed={quality.key === linkedBy}
+                onClick={() => setView('links', quality.key)}
+              >
                 <span>
-                  <b>{quality.name}</b> · {same.length} {same.length === 1 ? share.one : share.many}
+                  <b>
+                    {quality.name} {song.raw_rtp[quality.key].toFixed(1)}
+                  </b>{' '}
+                  · {same.length === 1 ? '1 song matches' : `${same.length} songs match`}
                 </span>
                 <span aria-hidden>→</span>
               </button>
-              {quality.key === linkedBy && (
+              {quality.key === linkedBy && same.length > 0 && (
                 <p className="like">
                   {same
                     .filter((other) => isPlain(nameOf(library.songs[other])))
@@ -101,22 +130,25 @@ export function StonePanel({ library }: { library: Library }) {
         })}
       </ul>
       <p className="answers" role="status">
-        {shared.length === 0
-          ? `No other song ${SHARES[linkedBy].one}.`
-          : `${shared.length === 1 ? 'One song' : `${shared.length} songs`} ${SHARES[linkedBy][shared.length === 1 ? 'one' : 'many']}. ${
-              touched === 0
-                ? 'None of them touches it'
-                : touched === 1
-                  ? shared.length === 1
-                    ? 'It touches it too'
-                    : 'One of them touches it'
-                  : `${capital(spelled(touched))} of them touch it`
-            }.`}{' '}
-        Sharing one quality is not the same as sitting near.
+        {matches.length === 0
+          ? `No other song matches its ${matched.name}.`
+          : `${matches.length === 1 ? 'One song matches' : `${matches.length} songs match`} its ${matched.name}. ${
+              near === matches.length
+                ? matches.length === 1
+                  ? 'It is also a neighbour in the block.'
+                  : 'All of them are also its neighbours in the block.'
+                : `${
+                    near === 0
+                      ? 'None of them is a neighbour in the block'
+                      : near === 1
+                        ? 'Only one of them is a neighbour in the block'
+                        : `Only ${spelled(near)} of them are neighbours in the block`
+                  }. The others differ from it in ${listed(rest)}, which places them elsewhere.`
+            }`}
       </p>
       <details className="engine">
         <summary>
-          Touches {beside.length} {beside.length === 1 ? 'stone' : 'stones'}
+          {beside.length === 1 ? 'Its 1 neighbour' : `Its ${beside.length} neighbours`} in the block
         </summary>
         <p className="like">
           {beside.map((other) => (
@@ -129,16 +161,9 @@ export function StonePanel({ library }: { library: Library }) {
       <details className="engine">
         <summary>What the engine heard</summary>
         <Heard song={song} />
-        <p className="scores">
-          {QUALITIES.map((quality) => (
-            <span key={quality.key}>
-              {quality.name} {song.raw_rtp[quality.key].toFixed(1)}
-            </span>
-          ))}
-        </p>
       </details>
       <button className="text" onClick={() => useExplorer.setState({ making: true })}>
-        How this stone was made
+        How a song becomes a stone
       </button>
       <Credit song={song} />
     </aside>

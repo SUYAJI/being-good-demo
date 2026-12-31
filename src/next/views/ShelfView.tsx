@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { postJSON } from '../../api';
 import {
   clearFilters,
@@ -87,6 +87,13 @@ export function ShelfView({ library }: { library: Library }) {
           : pair,
       ),
     });
+  // The selected song's stone is brought into view when the shelf opens and when the selection changes.
+  const shelf = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    shelf.current
+      ?.querySelector('.shelf-stone[aria-pressed="true"]')
+      ?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+  }, [song]);
   const stone = ({ item, index }: Shelved) => (
     <li key={index}>
       <button
@@ -111,7 +118,7 @@ export function ShelfView({ library }: { library: Library }) {
   );
   const shown = moods.find((column) => column.id === mood) ?? moods[0];
   return (
-    <div className="shelf-view">
+    <div className="shelf-view" ref={shelf}>
       <div className="shelf-tools">
         <input
           type="search"
