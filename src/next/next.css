@@ -788,6 +788,25 @@
   gap: calc(8px * var(--s));
   margin-top: auto;
 }
+/* On a screen that does not scroll as a page, the panel scrolls within its column and the way
+   onward stays in view beneath it, however much the panel has to say. */
+@media (min-width: 761px) {
+  .explorer-next .beside {
+    overflow: hidden;
+  }
+  .explorer-next .beside > .panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-right: calc(4px * var(--s));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--type) 45%, transparent) transparent;
+  }
+  .explorer-next .onward {
+    flex: none;
+    margin-top: 0;
+  }
+}
 .explorer-next .panel .name {
   margin: calc(6px * var(--s)) 0 calc(10px * var(--s));
   font-size: clamp(calc(38px * var(--s)), 4.6vw, calc(64px * var(--s)));
