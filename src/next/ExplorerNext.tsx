@@ -27,7 +27,7 @@ const STEPS = [
   'Explore and keep',
 ];
 /** The song the visitor meets first. */
-const FIRST_SONG = 'Surprise Me';
+const FIRST_SONG = 'Whale Watcher';
 
 const ON_PAPER = { ground: PAPER, type: INK };
 const AT_NIGHT = { ground: NIGHT, type: PAPER };
