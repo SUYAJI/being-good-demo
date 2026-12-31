@@ -1,6 +1,6 @@
 # Being Good Explorer
 
-[Open the Explorer](https://suyaji.github.io/being-good-demo/) and choose **Enter with sound**. It takes you through six steps, from one recording to a playlist you can keep.
+[Open the Explorer](https://suyaji.github.io/being-good-demo/) and choose **Enter with sound**. It takes you through six steps, from one recording to a playlist you can keep, in about three minutes.
 
 Being Good describes music by how it sounds. Every recording gets three scores from 1 to 5, for Rhythm, Texture, and Pitch (RTP), which place it in a shared space. Recordings that sit near each other share those qualities, so a playlist that moves through the space changes gradually from one track to the next.
 
@@ -10,12 +10,12 @@ In the Explorer that space is a solid block, and every recording is a stone cut 
 
 - **One song** : meet a single recording. Its mood fills the screen, with its three scores, what the engine heard in it, and its credit. Move across the block and the song, the colour and the mood change together.
 - **Three lessons** : learn Rhythm, Texture and Pitch by ear. Five recordings differ in one quality while the other two stay nearly the same. Press one as a reference and hear the others against it.
-- **The whole block** : turn the block of 431 stones and pick any one. It opens to that stone and shows the recordings that share a quality with it. Pull the block apart, slice it by a quality, or cut it down to one stone's neighbours. The same library can also be seen as land, on a shelf with search and filters, or as a map of links.
-- **A playlist** : choose the mood a playlist starts in and how it moves: to another mood, or along a ready shape. The Explorer picks the recordings. Pin the ones you like, swap one, try different ones for the rest, reorder, rename, undo, and save the playlist in your browser.
+- **The whole block** : the block gathers around the recording you came with. Turn it and pick any stone: it opens to that stone, shows the recordings that share a quality with it, and says what small change in a score would give it the next mood. Each of the eight moods is a place you can go to. Switch from Simple to Full to pull the block apart, slice it by a quality, or filter the shelf. The same library can also be seen as land, on a shelf with search, or as a map of links.
+- **A playlist** : start with the recording you are on, or in a mood, and choose how the playlist moves: to another mood, or along a ready shape. The Explorer picks the recordings. See it as a vein through the block, as a row of its stones that turns as it plays, or walk it across the land. Pin the ones you like, swap one, try different ones for the rest, reorder, rename, undo, and save the playlist in your browser.
 - **Explore and keep** : a playlist becomes a poster you can download.
 - **How a recording becomes a stone** : a six-stage walk for any recording, from its sound to its scores, its place in the block and the stone cut for it.
 
-A player stays with you from step to step. Its line is the recording's own loudness outline. A score describes a whole recording, and an opening is often its least typical part, so each recording starts at the first stretch that is typical of it, with the beginning one press away.
+A player stays with you from step to step. Its line is the recording's own loudness outline. A score describes a whole recording, and an opening is often its least typical part, so each recording starts at the first stretch that is typical of it, never far in, with the beginning one press away. A playlist moves past a recording that cannot play.
 
 The block is drawn with Three.js through React Three Fiber (`src/next/`). All 431 stones are drawn together, and only when something moves. If WebGL isn't available, flat drawings of the same stones take their place.
 
