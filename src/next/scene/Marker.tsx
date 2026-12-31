@@ -7,12 +7,27 @@ import { useFittedZoom } from './Stone';
 
 type Mark = RefObject<HTMLElement | null>;
 
+/** How far a tag stands from its dot, and how near it may come to the edge of the scene, in pixels. */
+const GAP = 20;
+const EDGE = 6;
+
 /**
  * Keeps ordinary page elements on top of a place in a 3D scene: the dot that means "where you
  * are" and the tag that names it. They are moved to the place each time the scene is drawn. The
  * tag sits to the right of the dot, and moves to its left when it would run off the screen.
  */
-export function Marker({ at, dot, tag }: { at: Place; dot: Mark; tag?: Mark }) {
+export function Marker({
+  at,
+  dot,
+  tag,
+  under = false,
+}: {
+  at: Place;
+  dot: Mark;
+  tag?: Mark;
+  /** Stand the tag below the dot. For a scene with something lying over one of its sides. */
+  under?: boolean;
+}) {
   const anchor = useRef<Group>(null);
   const spot = useMemo(() => new Vector3(), []);
   const invalidate = useThree((state) => state.invalidate);
@@ -25,9 +40,15 @@ export function Marker({ at, dot, tag }: { at: Place; dot: Mark; tag?: Mark }) {
     const y = ((1 - spot.y) / 2) * size.height;
     if (dot.current) dot.current.style.transform = `translate(${x}px, ${y}px)`;
     if (!tag?.current) return;
-    const flipped = x + tag.current.offsetWidth + 34 > size.width;
-    const within = Math.min(size.height - 22, Math.max(22, y));
-    tag.current.style.transform = `translate(${x}px, ${within}px)${flipped ? ' translate(calc(-100% - 40px), 0)' : ''}`;
+    // The tag stands to the right of the dot, or to its left when there is no room on the right.
+    // A name too long for either side is kept on screen and dropped below the dot.
+    const width = tag.current.offsetWidth;
+    const fitsRight = !under && x + GAP + width + EDGE <= size.width;
+    const fitsLeft = !under && x - GAP - width >= EDGE;
+    const left = fitsRight ? x + GAP : fitsLeft ? x - GAP - width : x - width / 2;
+    const kept = Math.min(size.width - width - EDGE, Math.max(EDGE, left));
+    const within = Math.min(size.height - 22, Math.max(22, y)) + (fitsRight || fitsLeft ? 0 : 34);
+    tag.current.style.transform = `translate(${kept - GAP}px, ${within}px)`;
   });
   return <group ref={anchor} />;
 }

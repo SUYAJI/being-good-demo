@@ -635,6 +635,7 @@
   box-shadow: 0 0 0 4px #f3f1eb;
 }
 .explorer-next .tag {
+  max-width: calc(100% - 12px);
   margin: -17px 0 0 20px;
   padding: 6px 11px;
   border: 1.5px solid #141619;
@@ -642,11 +643,11 @@
   color: #141619;
   font-size: 15px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .explorer-next .stage-tools {
-  position: absolute;
-  left: 0;
-  top: 0;
+  order: -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -891,16 +892,18 @@
   font-weight: 700;
   pointer-events: none;
 }
-/* In the block view the drawing keeps clear of the tools above it and the moods below it. */
+/* The block view is a column: its tools, then the drawing in whatever room is left, then the moods. */
+.explorer-next .stage:has(> .stage-view) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .explorer-next .stage-view {
-  position: absolute;
-  inset: 44px 0 96px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 .explorer-next .stage-foot {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
   display: grid;
   gap: 8px;
 }
@@ -1259,12 +1262,50 @@
 }
 .explorer-next .playlist .blurb {
   grid-column: 1;
+  grid-row: 2;
+  align-self: start;
   max-width: 22em;
 }
 .explorer-next .playlist .view {
   grid-column: 1;
-  grid-row: 3;
+  grid-row: 2 / 4;
+  z-index: 0;
   min-height: 140px;
+}
+/* The vein stands to the right of the words at the top left, as on the board. */
+.explorer-next .playlist .view .stage:not(.row-stage) {
+  left: 46%;
+}
+/* The land is not a picture in a box. It lies under the whole step, and runs off its edges. */
+.explorer-next .playlist.on-land .view {
+  position: absolute;
+  /* Taken out of its place in the grid, so it is measured against the whole step and not one cell. */
+  grid-area: auto;
+  inset: 0 0 var(--bar) calc(-1 * clamp(300px, 31vw, 420px));
+}
+.explorer-next .playlist.on-land .view .stage {
+  left: 0;
+}
+.explorer-next .playlist.on-land .hero,
+.explorer-next .playlist.on-land .blurb,
+.explorer-next .playlist.on-land .at-now {
+  pointer-events: none;
+}
+.explorer-next .playlist.on-land .blurb button {
+  pointer-events: auto;
+}
+.explorer-next .playlist.on-land .log {
+  padding-inline: 10px;
+  background: color-mix(in oklab, var(--ground) 80%, transparent);
+}
+/* With a narrower column there is no room beside the words, so the picture goes below them. */
+@media (max-width: 1180px) {
+  .explorer-next .playlist:not(.on-land) .view {
+    grid-row: 3;
+  }
+  .explorer-next .playlist .view .stage:not(.row-stage) {
+    left: 0;
+  }
 }
 .explorer-next .log {
   grid-column: 2;
@@ -1533,10 +1574,6 @@
   .explorer-next .tabs.detail {
     top: calc(var(--pad) + 44px);
   }
-  /* The moods below the block take three rows here, and the tools above it take two. */
-  .explorer-next .stage-view {
-    inset: 62px 0 128px;
-  }
   .explorer-next .lesson {
     grid-template-rows: auto auto auto 1fr auto auto;
   }
@@ -1602,6 +1639,18 @@
   .explorer-next .playlist .view {
     height: 52vh;
     margin-bottom: 12px;
+  }
+  .explorer-next .playlist .view .stage:not(.row-stage) {
+    left: 0;
+  }
+  .explorer-next .playlist.on-land .view {
+    position: relative;
+    inset: auto;
+    overflow: hidden;
+  }
+  .explorer-next .playlist.on-land .log {
+    padding-inline: 0;
+    background: none;
   }
   .explorer-next .library.view-shelf .view,
   .explorer-next .library.view-poster .view {

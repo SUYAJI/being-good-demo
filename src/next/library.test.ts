@@ -12,6 +12,7 @@ import {
   listenFor,
   nearestSong,
   nextMood,
+  spelled,
   scoreOf,
   sharing,
   touching,
@@ -124,6 +125,10 @@ describe('the library', () => {
       moved[next.quality] += (next.more ? 0.5 : -0.5) * next.steps;
       expect(library.moodAt(moved.R, moved.T, moved.P)).toBe(next.mood);
     }
+  });
+
+  it('says a small count as a word and leaves a large one as figures', () => {
+    expect([0, 1, 4, 9, 10, 26].map(spelled)).toEqual(['no', 'one', 'four', 'nine', '10', '26']);
   });
 
   it('says what to listen for in the song that comes next', () => {

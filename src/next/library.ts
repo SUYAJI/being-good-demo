@@ -302,3 +302,7 @@ export function listenFor(before: Recording, next: Recording) {
   if (!heard.length) return 'how little changes';
   return heard.length === 1 ? heard[0] : `${heard.slice(0, -1).join(', ')} and ${heard.at(-1)}`;
 }
+
+const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+/** A small count as a word, the way a sentence says it. Ten and over stay as figures. */
+export const spelled = (count: number) => NUMBERS[count] ?? String(count);

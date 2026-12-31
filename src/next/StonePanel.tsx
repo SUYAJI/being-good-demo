@@ -7,6 +7,7 @@ import {
   nameOf,
   nextMood,
   sharing,
+  spelled,
   touching,
   voiceOf,
   type Library,
@@ -21,6 +22,8 @@ const isPlain = (name: string) => /^[A-Za-z' ]{1,18}$/.test(name);
  * The song in focus: what it is, how deep it sits in its mood, the songs that share a quality
  * with it, the stones touching it, what the engine heard, and the credit it is owed.
  */
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
 export function StonePanel({ library }: { library: Library }) {
   const index = useExplorer((state) => state.song);
   const playing = useExplorer(
@@ -35,6 +38,7 @@ export function StonePanel({ library }: { library: Library }) {
   const beside = touching(library, index);
   const next = nextMood(library, song);
   const shared = sharing(library, index, linkedBy);
+  const touched = shared.filter((other) => beside.includes(other)).length;
   return (
     <aside className="panel" aria-label="The song in focus">
       <p className="by">
@@ -97,10 +101,18 @@ export function StonePanel({ library }: { library: Library }) {
         })}
       </ul>
       <p className="answers" role="status">
-        {shared.length}{' '}
-        {shared.length === 1 ? `song ${SHARES[linkedBy].one}` : `songs ${SHARES[linkedBy].many}`}.{' '}
-        {shared.filter((other) => beside.includes(other)).length} of them touch it. Sharing one
-        quality is not the same as sitting near.
+        {shared.length === 0
+          ? `No other song ${SHARES[linkedBy].one}.`
+          : `${shared.length === 1 ? 'One song' : `${shared.length} songs`} ${SHARES[linkedBy][shared.length === 1 ? 'one' : 'many']}. ${
+              touched === 0
+                ? 'None of them touches it'
+                : touched === 1
+                  ? shared.length === 1
+                    ? 'It touches it too'
+                    : 'One of them touches it'
+                  : `${capital(spelled(touched))} of them touch it`
+            }.`}{' '}
+        Sharing one quality is not the same as sitting near.
       </p>
       <details className="engine">
         <summary>

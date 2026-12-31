@@ -8,6 +8,7 @@ import {
   between,
   changed,
   listenFor,
+  spelled,
   nameOf,
   voiceOf,
   type Library,
@@ -229,7 +230,7 @@ function Vein({ library, draft, at }: { library: Library; draft: Draft; at: numb
       across = Math.max(across, Math.abs(x));
       up = Math.max(up, Math.abs(y));
     }
-    return { centre, box: [across * 2.3, up * 2.3] as [number, number] };
+    return { centre, box: [across * 2.08, up * 2.08] as [number, number] };
   }, [library, draft.songs, passed]);
   const edge = mineralOf(mood).type;
   return (
@@ -263,6 +264,26 @@ function Vein({ library, draft, at }: { library: Library; draft: Draft; at: numb
   );
 }
 
+/** How large a stone of the row is by its distance from the one playing, in scene units. */
+const SIZES = [1.2, 0.62, 0.46, 0.34];
+/** How much of its size a stone takes up to either side of its middle, as it is drawn. */
+const HALF = 0.8;
+
+/**
+ * Where the stones of a row stand for a scene of a given width. Each stands beside the one before
+ * it, a little behind. A narrow scene shows two to either side and not three, and the whole row
+ * is made smaller until none of it is cut by the edge.
+ */
+function rowFor(width: number) {
+  const sizes = width < 4 ? SIZES.slice(0, 3) : SIZES;
+  const across = [0];
+  for (let far = 1; far < sizes.length; far += 1)
+    across.push(across[far - 1] + (sizes[far - 1] + sizes[far]) * HALF * 0.9);
+  const reach = across[across.length - 1] + sizes[sizes.length - 1] * HALF;
+  const fit = Math.min(1, width / 2 / reach);
+  return { sizes: sizes.map((size) => size * fit), across: across.map((place) => place * fit) };
+}
+
 /** One stone of the row. It glides to its place and size, so the row turns like a carousel as the playlist moves on. */
 function RowStone({
   library,
@@ -279,20 +300,21 @@ function RowStone({
 }) {
   const stone = useRef<Group>(null);
   const world = useWorld();
-  // The song that is playing stands in front. The others step back along a curve on either side.
-  // On an upright screen the row is narrower, so the stones are smaller and stand closer.
+  // The song that is playing stands large in front. Three on either side step back, each smaller,
+  // higher and paler than the one before, and none is cut by the edge. The rest wait out of sight.
   const far = Math.abs(offset);
-  const room = Math.min(1, world.width / 2.6);
-  const goal = useMemo(
-    () => ({
+  const goal = useMemo(() => {
+    const row = rowFor(world.width);
+    const size = row.sizes[far] ?? 0;
+    return {
       place: onScreen(
-        Math.sign(offset) * (far === 0 ? 0 : 0.2 + (far - 1) * 0.145) * world.width,
-        (far === 0 ? -0.02 : 0.05 + far * 0.035) * Math.min(world.height, world.width),
+        Math.sign(offset) * (row.across[far] ?? world.width / 2),
+        (far === 0 ? 0.02 : far * 0.025) * Math.min(world.height, world.width),
       ),
-      size: (far === 0 ? 0.92 : Math.max(0.3, 0.52 - far * 0.07)) * room,
-    }),
-    [offset, far, room, world.width, world.height],
-  );
+      size,
+    };
+  }, [offset, far, world.width, world.height]);
+  const colour = stoneColour(library.songs[song].mood.id, mood);
   useFrame((state) => {
     const mesh = stone.current;
     if (!mesh) return;
@@ -315,7 +337,7 @@ function RowStone({
     <group ref={stone} position={goal.place} scale={goal.size}>
       <StoneMesh
         stone={library.stones[song]}
-        colour={stoneColour(library.songs[song].mood.id, mood)}
+        colour={far < 2 ? colour : paleOf(colour, mineralOf(mood).ground, 0.22 * (far - 1))}
         edge={mineralOf(mood).type}
         rotation={[0.42, 0.6, 0.12]}
         onClick={(event) => {
@@ -428,7 +450,7 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
       (error: Error) => setSaid(error.message),
     );
   return (
-    <section className="step playlist">
+    <section className={`step playlist${listView === 'land' ? ' on-land' : ''}`}>
       <div className="tabs" role="tablist" aria-label="Ways to see the playlist">
         {(
           [
@@ -475,8 +497,10 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
           Rename
         </button>
         <br />
-        It passes through {moodsPassed} {moodsPassed === 1 ? 'mood' : 'moods'}. Each song is the one
-        nearest its point on a line through the block.
+        {moodsPassed === 1
+          ? 'It stays in one mood.'
+          : `It travels through ${spelled(moodsPassed)} moods.`}{' '}
+        Each song is the one nearest a line drawn through the block.
       </p>
       <div className="view">
         {listView === 'row' ? (

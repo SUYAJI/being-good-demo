@@ -129,8 +129,10 @@ const onLand = (land: Land, r: number, t: number, lift = 0.04): Place => [
   t - BLOCK_CENTRE,
 ];
 
+const night = new Color(NIGHT);
+
 /** Every song as a small bead on the land, in its mood's colour. */
-function Songs({ library, land }: { library: Library; land: Land }) {
+function Songs({ library, land, route }: { library: Library; land: Land; route?: number[] }) {
   const beads = useRef<InstancedMesh>(null);
   const pick = useExplorer((state) => state.pick);
   useLayoutEffect(() => {
@@ -138,15 +140,20 @@ function Songs({ library, land }: { library: Library; land: Land }) {
     if (!mesh) return;
     const placer = new Object3D();
     const colour = new Color();
+    // On a walk, the songs that are not part of the playlist step back: smaller, and sunk toward the dark.
+    const walked = route ? new Set(route) : null;
     library.songs.forEach((song, index) => {
+      const quiet = walked !== null && !walked.has(index);
       placer.position.set(...onLand(land, song.raw_rtp.R, song.raw_rtp.T));
+      placer.scale.setScalar(quiet ? 0.42 : 1);
       placer.updateMatrix();
       mesh.setMatrixAt(index, placer.matrix);
-      mesh.setColorAt(index, colour.set(mineralOf(song.mood.id).ground));
+      colour.set(mineralOf(song.mood.id).ground);
+      mesh.setColorAt(index, quiet ? colour.lerp(night, 0.7) : colour);
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [library, land]);
+  }, [library, land, route]);
   return (
     <instancedMesh
       ref={beads}
@@ -246,7 +253,7 @@ export function LandView({
   return (
     <div className="stage">
       <Scene
-        units={walk ? 2.5 : 5.3}
+        units={walk ? 2.3 : 5.3}
         still
         touch
         flat={
@@ -260,11 +267,11 @@ export function LandView({
         {/* Turned a quarter, so a playlist that climbs in both Rhythm and Texture runs across the screen, not toward it. */}
         <group rotation={[0, Math.PI / 2, 0]}>
           <mesh geometry={land.geometry} material={ground} dispose={null} />
-          <Songs library={library} land={land} />
+          <Songs library={library} land={land} route={walk?.songs} />
           {path && <Line points={path} color="#f3f1eb" lineWidth={walk ? 2.5 : 3.5} />}
           {stops.map((stop, i) => (
             <mesh key={i} position={stop}>
-              <sphereGeometry args={[walk ? 0.05 : 0.075, 14, 10]} />
+              <sphereGeometry args={[walk ? 0.036 : 0.075, 14, 10]} />
               <meshBasicMaterial
                 color="#f3f1eb"
                 transparent
@@ -272,7 +279,8 @@ export function LandView({
               />
             </mesh>
           ))}
-          <Marker at={spot} dot={dot} tag={tag} />
+          {/* On a walk the song list lies over one side of the land, so the name stands under its dot. */}
+          <Marker at={spot} dot={dot} tag={tag} under={!!walk} />
         </group>
       </Scene>
       <i className="dot here" ref={dot} aria-hidden />

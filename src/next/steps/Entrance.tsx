@@ -11,7 +11,7 @@ import { cameBefore, useExplorer } from '../store';
 
 /** How far apart the stones stand when they first appear, and once the block has come to rest. 1 is closed. */
 const SCATTERED = 1.9;
-const RESTING = 1.12;
+const RESTING = 1.2;
 /** The arrival is told in full once. Someone who has been in before gets it in a breath. */
 const FIRST_ARRIVAL = 6.5;
 const LATER_ARRIVAL = 2.2;

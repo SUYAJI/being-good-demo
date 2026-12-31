@@ -118,6 +118,7 @@ describe('the explorer', () => {
     const panel = within(await screen.findByRole('complementary', { name: 'The song in focus' }));
     expect(panel.getByRole('heading', { name: 'Surprise Me' })).toBeTruthy();
     expect(panel.getByText('Touches 17 stones')).toBeTruthy();
+    expect(panel.getByText(/^16 songs move like it\. Four of them touch it\./)).toBeTruthy();
     expect(panel.getByText(/Well inside Peaceful/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Shelf' }));
@@ -184,6 +185,7 @@ describe('the explorer', () => {
     fireEvent.click(ends.getByRole('button', { name: /^Manic/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Make the playlist' }));
     expect(await screen.findByRole('heading', { name: 'Calm to wild' })).toBeTruthy();
+    expect(screen.getByText(/It travels through five moods\./)).toBeTruthy();
     expect(logRows()).toHaveLength(7);
     expect(screen.getByText(/Peaceful → Manic · 7 songs/)).toBeTruthy();
 
