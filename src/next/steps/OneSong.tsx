@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useMemo, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Mesh } from 'three';
 import type { Recording } from '../../types';
 import {
@@ -19,6 +19,8 @@ import { mineralOf } from '../palette';
 import { Credit, Heard } from '../parts';
 import { Glyph } from '../scene/Glyph';
 import { Scene, StoneMesh, onScreen, useWorld } from '../scene/Stone';
+import { Scales } from '../Scales';
+import { scale, useNarrow } from '../screen';
 import { useExplorer } from '../store';
 
 /** The block runs a little past the lowest and highest scores, as the stones do. */
@@ -26,8 +28,21 @@ const LOW = 0.75;
 const SPAN = 4.5;
 const HALF_POINTS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 
-/** One stone, big enough that the screen crops it, turning slowly. */
-function Turning({ stone, colour, edge }: { stone: Stone; colour: string; edge: string }) {
+/**
+ * One stone, turning slowly. On a wide screen it is large and stands to the right, behind the
+ * words. On a phone it has a box of its own between the words, and sits in the middle of it.
+ */
+function Turning({
+  stone,
+  colour,
+  edge,
+  boxed,
+}: {
+  stone: Stone;
+  colour: string;
+  edge: string;
+  boxed: boolean;
+}) {
   const mesh = useRef<Mesh>(null);
   const world = useWorld();
   const wide = world.width > world.height * 1.15;
@@ -41,8 +56,8 @@ function Turning({ stone, colour, edge }: { stone: Stone; colour: string; edge: 
       colour={colour}
       edge={edge}
       rotation={[0.42, 0.6, 0.12]}
-      position={onScreen(world.width * (wide ? 0.2 : 0.14), wide ? 0.05 : 0.12)}
-      scale={wide ? 1.12 : 0.8}
+      position={boxed ? [0, 0, 0] : onScreen(world.width * (wide ? 0.2 : 0.14), wide ? 0.05 : 0.12)}
+      scale={boxed ? 0.92 : wide ? 1.12 : 0.8}
     />
   );
 }
@@ -133,44 +148,45 @@ export function OneSong({ library }: { library: Library }) {
   const song = library.songs[index];
   const mineral = mineralOf(song.mood.id);
   const facts = stoneFacts(library, index);
+  const narrow = useNarrow();
+  // What the engine heard is shown open where there is room for it clear of the stone: on a wide
+  // screen that is also tall enough, judged at the size the explorer is drawn at.
+  const roomy = typeof innerWidth === 'number' && innerWidth > 1000 && innerHeight / scale() >= 840;
   return (
     <section className="step one-song">
       <Scene
         units={2.6}
         flat={<Glyph stone={library.stones[index]} colour={mineral.stone} edge={mineral.type} />}
       >
-        <Turning stone={library.stones[index]} colour={mineral.stone} edge={mineral.type} />
+        <Turning
+          stone={library.stones[index]}
+          colour={mineral.stone}
+          edge={mineral.type}
+          boxed={narrow}
+        />
       </Scene>
-      <h1 className="hero">{song.mood.label}</h1>
+      <h1
+        className="hero"
+        style={
+          {
+            '--letters': song.mood.label.length,
+            '--longest': Math.max(...song.mood.label.split('-').map((part) => part.length + 1)),
+          } as CSSProperties
+        }
+      >
+        {song.mood.label}
+      </h1>
       <div className="reading">
-        <dl className="lines">
-          {QUALITIES.map((quality) => (
-            <div key={quality.key}>
-              <dt>{quality.name}</dt>
-              <dd>
-                <b>{scoreOf(song, quality.key).toFixed(1)}</b>
-                <span className="named-scale" aria-hidden>
-                  {quality.ends[0]}
-                  <span className="scale-line">
-                    <i style={{ left: `${((scoreOf(song, quality.key) - 1) / 4) * 100}%` }} />
-                  </span>
-                  {quality.ends[1]}
-                </span>
-                <span className="sr-only">
-                  out of 5. {readingOf(quality.key, scoreOf(song, quality.key))}.
-                </span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <Scales song={song} />
         <p className="lines-say">
           Being Good scores every song from 1 to 5 on these three, and reads its mood from the three
-          together. For this song that mood is {song.mood.label}.
+          together.
         </p>
-        <div className="engine-heard">
-          <h2>What the engine heard</h2>
+        {/* Open where there is room beside the stone. Elsewhere it is one press away. */}
+        <details className="engine-heard" open={roomy}>
+          <summary>What the engine heard</summary>
           <Heard song={song} feeling={false} />
-        </div>
+        </details>
       </div>
       <div className="fact">
         <p>

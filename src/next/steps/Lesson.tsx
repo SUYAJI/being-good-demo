@@ -66,6 +66,7 @@ export function Lesson({ library }: { library: Library }) {
   const audible = useExplorer((state) =>
     state.sound && state.listening.playing ? state.listening.song : null,
   );
+  const setSound = useExplorer((state) => state.setSound);
   const press = useExplorer((state) => state.press);
   const hear = useExplorer((state) => state.hear);
   const setQuality = useExplorer((state) => state.setQuality);
@@ -178,7 +179,19 @@ export function Lesson({ library }: { library: Library }) {
             )}
           </>
         ) : (
-          <p className="says">Press a stone to hear it.</p>
+          <p className="says">
+            {sound ? (
+              'Press a stone to hear it.'
+            ) : (
+              <>
+                Sound is off.{' '}
+                <button className="text" onClick={() => setSound(true)}>
+                  Turn it on
+                </button>{' '}
+                to hear these songs, or press a stone to see its score.
+              </>
+            )}
+          </p>
         )}
       </div>
       <div className="playing">
@@ -194,6 +207,11 @@ export function Lesson({ library }: { library: Library }) {
         )}
         {first !== null && second === null && (
           <p className="by">Now press another stone and compare the two.</p>
+        )}
+        {heard && !sound && second === null && (
+          <button className="chip" onClick={() => hear(heardIndex as number)}>
+            Turn sound on and play it
+          </button>
         )}
         {first !== null && second !== null && (
           <div className="ab" role="group" aria-label="Hear either of the two again">
@@ -215,7 +233,7 @@ export function Lesson({ library }: { library: Library }) {
           </button>
         ) : (
           <button className="play quiet" onClick={() => goTo(4)}>
-            Next: the whole block
+            Next: the library
           </button>
         )}
       </div>

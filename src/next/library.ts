@@ -312,34 +312,6 @@ export function listenFor(before: Recording, next: Recording) {
 export const listed = (things: string[]) =>
   things.length < 2 ? (things[0] ?? '') : `${things.slice(0, -1).join(', ')} and ${things.at(-1)}`;
 
-/**
- * How one song differs from another, from their scores and moods alone: which scores they
- * share, which way the others differ and by how much, and whether the mood is the same.
- */
-export function compared(song: Recording, other: Recording) {
-  const same: string[] = [];
-  const differs: string[] = [];
-  for (const quality of QUALITIES) {
-    const step = scoreOf(song, quality.key) - scoreOf(other, quality.key);
-    if (Math.abs(step) <= SAME) {
-      same.push(quality.name);
-      continue;
-    }
-    const size = Math.abs(step) < 0.6 ? 'a little ' : Math.abs(step) < 1.3 ? '' : 'much ';
-    const way = quality.key === 'P' ? (step > 0 ? 'higher' : 'lower') : step > 0 ? 'more' : 'less';
-    differs.push(`${size}${way} ${quality.name}`);
-  }
-  const moods =
-    song.mood.id === other.mood.id
-      ? `Both are ${song.mood.label}.`
-      : `It is ${song.mood.label}, and ${nameOf(other)} is ${other.mood.label}.`;
-  if (!differs.length)
-    return `${nameOf(song)} and ${nameOf(other)} have almost the same three scores. ${moods}`;
-  const shares = same.length ? `the same ${listed(same)} as ${nameOf(other)}, with ` : '';
-  const than = same.length ? '' : ` than ${nameOf(other)}`;
-  return `${nameOf(song)} has ${shares}${listed(differs)}${than}. ${moods}`;
-}
-
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 /** A small count as a word, the way a sentence says it. Ten and over stay as figures. */
 export const spelled = (count: number) => NUMBERS[count] ?? String(count);

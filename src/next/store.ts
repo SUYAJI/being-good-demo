@@ -42,6 +42,8 @@ type State = {
   trouble: string | null;
   /** The song that was in focus before this one, so the two can be compared. Null when there is none. */
   before: number | null;
+  /** The song under the pointer in a view of the library, or null. The panel marks it on the scales as the pointer moves. */
+  pointed: number | null;
   quality: Quality;
   /** In a lesson: the stone pressed first, which the others are heard against, and the one pressed after it. */
   first: number | null;
@@ -86,6 +88,8 @@ type State = {
   playDraft: (at?: number) => void;
   skip: (by: number) => void;
   backToPlaylist: () => void;
+  /** Leave off comparing the selected song with the one before it. */
+  stopComparing: () => void;
   songEnded: () => void;
   /** A song could not play: because it is broken, or because the browser held the sound back. */
   songFailed: (blocked?: boolean) => void;
@@ -99,6 +103,7 @@ export const useExplorer = create<State>((set, get) => ({
   from: 0,
   trouble: null,
   before: null,
+  pointed: null,
   quality: 'R',
   first: null,
   second: null,
@@ -140,6 +145,7 @@ export const useExplorer = create<State>((set, get) => ({
       second: null,
       trouble: null,
       before: null,
+      pointed: null,
       entering: false,
       showing: 'open',
       moodShown: null,
@@ -209,6 +215,7 @@ export const useExplorer = create<State>((set, get) => ({
       set({ song, first: song, second: null, from: 0, trouble: null, listening: heard });
     else set({ song, second: song, from: 0, trouble: null, listening: heard });
   },
+  stopComparing: () => set({ before: null }),
   setView: (view, linkedBy) => set({ view, linkedBy: linkedBy ?? get().linkedBy }),
   setShowing: (showing, mood) =>
     set({ showing, moodShown: showing === 'mood' ? (mood ?? null) : null }),
@@ -285,3 +292,7 @@ export const useExplorer = create<State>((set, get) => ({
     });
   },
 }));
+
+/** The song that can be heard at this moment, or null when nothing is sounding. */
+export const useSounding = () =>
+  useExplorer((state) => (state.sound && state.listening.playing ? state.listening.song : null));

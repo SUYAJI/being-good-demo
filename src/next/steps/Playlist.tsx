@@ -442,9 +442,6 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
   const song = library.songs[draft.songs[at]];
   const pins = draft.pinned.filter(Boolean).length;
   const upNext = at + 1 < draft.songs.length ? library.songs[draft.songs[at + 1]] : null;
-  const changedSince = useExplorer(
-    (state) => state.past.length > 0 && state.past[0].songs.join() !== draft.songs.join(),
-  );
   const moodsPassed = new Set(draft.songs.map((index) => library.songs[index].mood.id)).size;
   const first = library.songs[draft.songs[0]];
   const last = library.songs[draft.songs[draft.songs.length - 1]];
@@ -494,7 +491,8 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
           onSubmit={(event) => {
             event.preventDefault();
             const name = new FormData(event.currentTarget).get('name')?.toString().trim();
-            if (name && name !== draft.name) editDraft({ ...draft, name: name.slice(0, 60) });
+            if (name && name !== draft.name)
+              editDraft({ ...draft, name: name.slice(0, 60), titled: true });
             setNaming(false);
           }}
         >
@@ -523,12 +521,7 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
         <br />
         {moodsPassed === 1
           ? 'It stays in one mood.'
-          : `It passes through ${spelled(moodsPassed)} moods.`}{' '}
-        {changedSince
-          ? 'It began as the songs nearest a line drawn through the block, and you have changed it since.'
-          : draft.saved && !canUndo
-            ? ''
-            : 'The explorer picked each song as the one nearest a line drawn through the block, from the first song to the last.'}
+          : `It passes through ${spelled(moodsPassed)} moods.`}
       </p>
       <div className="view">
         {listView === 'row' ? (
@@ -583,7 +576,7 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
                   className="mini"
                   aria-label={`Move ${name} earlier`}
                   disabled={i === 0}
-                  onClick={() => editDraft(reorder(draft, i, i - 1))}
+                  onClick={() => editDraft(reorder(library, draft, i, i - 1))}
                 >
                   ↑
                 </button>
@@ -591,7 +584,7 @@ function Playing({ library, draft }: { library: Library; draft: Draft }) {
                   className="mini"
                   aria-label={`Move ${name} later`}
                   disabled={i === draft.songs.length - 1}
-                  onClick={() => editDraft(reorder(draft, i, i + 1))}
+                  onClick={() => editDraft(reorder(library, draft, i, i + 1))}
                 >
                   ↓
                 </button>

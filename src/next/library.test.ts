@@ -8,7 +8,6 @@ import {
   assemble,
   between,
   changed,
-  compared,
   lessonSongs,
   listenFor,
   nameOf,
@@ -149,23 +148,6 @@ describe('the library', () => {
     expect(readingOf('T', 3.0)).toBe('Between sparse and dense');
     expect(readingOf('P', 3.9)).toBe('Fairly high');
     expect(readingOf('P', 4.8)).toBe('High');
-  });
-
-  it('says how two songs differ from their scores and moods alone', () => {
-    const find = (name: string) => library.songs.find((song) => nameOf(song) === name)!;
-    // Almost the same Pitch, far apart in Rhythm and Texture, and so in different moods.
-    expect(compared(find('Black Swan'), find('Love Song'))).toBe(
-      'Black Swan has the same Pitch as Love Song, with much less Rhythm and much less Texture. It is Peaceful, and Love Song is Happy.',
-    );
-    // Neighbours in the block, 22 beats a minute apart: Rhythm is not tempo.
-    expect(compared(find('Surprise Me'), find('Time 2 Move Along (featuring pneuman)'))).toBe(
-      'Surprise Me and Time 2 Move Along (featuring pneuman) have almost the same three scores. Both are Peaceful.',
-    );
-    const [a] = library.songs;
-    const higher = { ...a, raw_rtp: { ...a.raw_rtp, P: a.raw_rtp.P + 0.4 } };
-    expect(compared(higher, a)).toMatch(
-      /has the same Rhythm and Texture as .+, with a little higher Pitch\./,
-    );
   });
 
   it('counts a stone\u2019s neighbours and how many are in another mood', () => {

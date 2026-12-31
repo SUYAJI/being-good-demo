@@ -12,7 +12,7 @@ import { QUALITIES, artistOf, nameOf, voiceOf, type Library } from '../library';
 import { INK, MOOD_ORDER, stoneColour } from '../palette';
 import { Glyph } from '../scene/Glyph';
 import { useNarrow } from '../screen';
-import { useExplorer } from '../store';
+import { useExplorer, useSounding } from '../store';
 
 type Shelved = { item: Recording; index: number };
 const HALF_POINTS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'];
@@ -25,6 +25,7 @@ const HALF_POINTS = ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'];
 export function ShelfView({ library }: { library: Library }) {
   const song = useExplorer((state) => state.song);
   const pick = useExplorer((state) => state.pick);
+  const sounding = useSounding();
   const narrow = useNarrow();
   const tools = useExplorer((state) => state.full);
   const [query, setQuery] = useState('');
@@ -97,8 +98,10 @@ export function ShelfView({ library }: { library: Library }) {
   const stone = ({ item, index }: Shelved) => (
     <li key={index}>
       <button
-        className="shelf-stone"
+        className={sounding === index ? 'shelf-stone sounding' : 'shelf-stone'}
         aria-pressed={index === song}
+        onPointerEnter={() => useExplorer.setState({ pointed: index })}
+        onPointerLeave={() => useExplorer.setState({ pointed: null })}
         title={nameOf(item)}
         onClick={() => pick(index)}
       >

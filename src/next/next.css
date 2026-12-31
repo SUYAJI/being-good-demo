@@ -338,34 +338,26 @@
 }
 .explorer-next .one-song .hero {
   grid-column: 1 / -1;
-  /* A little smaller than the other steps' headings: this step has the most to say beneath it. */
+  /* A little smaller than the other steps' headings: this step has the most to say beneath it.
+     A mood with a long name may break at its hyphen, and never pushes the screen wider. */
   font-size: clamp(calc(60px * var(--s)), min(11.4vw, 18vh), calc(170px * var(--s)));
+  white-space: normal;
+  overflow-wrap: normal;
 }
 /* What the song's scores are, what they mean together, and what the engine heard. */
 .explorer-next .reading {
   grid-column: 1;
+  min-width: 0;
   max-width: 30em;
   margin-top: clamp(calc(12px * var(--s)), 2vh, calc(22px * var(--s)));
   font-size: calc(15px * var(--s));
   line-height: 1.4;
 }
-.explorer-next .lines {
+.explorer-next .reading .scales-of {
   font-size: clamp(calc(17px * var(--s)), 1.45vw, calc(21px * var(--s)));
-  line-height: 1.45;
 }
-.explorer-next .lines dd {
-  display: flex;
-  align-items: center;
-}
-.explorer-next .lines b {
-  width: 2.2em;
-}
-/* A score on its scale, with the scale's two ends named. */
-.explorer-next .named-scale {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.78em;
-  font-weight: 600;
+.explorer-next .reading .scale-line {
+  flex: 0 0 calc(120px * var(--s));
 }
 .explorer-next .lines-say {
   max-width: 27em;
@@ -375,10 +367,6 @@
 .explorer-next .engine-heard {
   margin-top: calc(12px * var(--s));
 }
-.explorer-next .engine-heard h2 {
-  font-size: calc(15px * var(--s));
-  font-weight: 700;
-}
 /* Six observations, three to a line, so they take little height. */
 .explorer-next .engine-heard .heard {
   grid-template-columns: repeat(3, auto);
@@ -386,15 +374,147 @@
   gap: calc(4px * var(--s)) calc(26px * var(--s));
   margin-top: calc(4px * var(--s));
 }
-.explorer-next .lines div {
-  display: flex;
+.explorer-next .heard-note {
+  margin-top: calc(6px * var(--s));
+  font-size: calc(13px * var(--s));
+  opacity: 0.85;
 }
-.explorer-next .lines dt {
-  width: 4.2em;
+
+/* A song's three scores, each on its own scale from 1 to 5. The same drawing wherever scores are
+   shown: the filled dot is the selected song, and a ring is the song it is compared with. */
+.explorer-next .scales-of {
+  display: grid;
+  gap: calc(4px * var(--s));
+  line-height: 1.45;
+}
+.explorer-next .scales-of > div {
+  display: grid;
+  grid-template-columns: 4.3em 2.1em minmax(0, 1fr);
+  align-items: center;
+}
+.explorer-next .scales-of dt {
   font-weight: 700;
 }
-.explorer-next .lines b {
+.explorer-next .scales-of dd {
+  display: contents;
+}
+.explorer-next .scales-of b {
   font-variant-numeric: tabular-nums;
+}
+.explorer-next .track {
+  display: flex;
+  align-items: center;
+  gap: calc(9px * var(--s));
+  min-width: 0;
+  font-size: 0.76em;
+  font-weight: 600;
+}
+.explorer-next .scale-line {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: calc(40px * var(--s));
+  height: calc(2px * var(--s));
+  background: color-mix(in oklab, var(--type) 45%, transparent);
+}
+.explorer-next .scale-line i {
+  position: absolute;
+  top: 50%;
+  width: calc(12px * var(--s));
+  height: calc(12px * var(--s));
+  margin: calc(-6px * var(--s)) 0 0 calc(-6px * var(--s));
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 0 calc(2px * var(--s)) var(--ground);
+}
+/* A ring marks the other song, here and beside its name. */
+.explorer-next .ring,
+.explorer-next .scale-line i.ring {
+  display: inline-block;
+  flex: none;
+  width: calc(16px * var(--s));
+  height: calc(16px * var(--s));
+  border: calc(2px * var(--s)) solid var(--type);
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+.explorer-next .scale-line i.ring {
+  margin: calc(-8px * var(--s)) 0 0 calc(-8px * var(--s));
+}
+.explorer-next .against {
+  font-variant-numeric: tabular-nums;
+}
+.explorer-next .against::before {
+  content: '';
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.3em;
+  border: calc(1.5px * var(--s)) solid currentColor;
+  border-radius: 50%;
+}
+.explorer-next .match-link {
+  padding: calc(3px * var(--s)) calc(10px * var(--s));
+  border: calc(1.5px * var(--s)) solid currentColor;
+  border-radius: calc(999px * var(--s));
+  font-size: 0.82em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.explorer-next .match-link[aria-pressed='true'] {
+  background: var(--type);
+  color: var(--ground);
+}
+/* In the panel each score takes two lines: its name, value and matches, then its scale at full width. */
+.explorer-next .panel .scales-of {
+  gap: calc(12px * var(--s));
+  margin-top: calc(4px * var(--s));
+  font-size: calc(17px * var(--s));
+}
+.explorer-next .panel .scales-of > div {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name value against link'
+    'track track track track';
+  column-gap: calc(8px * var(--s));
+  row-gap: calc(5px * var(--s));
+}
+.explorer-next .panel .scales-of dt {
+  grid-area: name;
+}
+.explorer-next .panel .scales-of b {
+  grid-area: value;
+}
+.explorer-next .panel .scales-of .against {
+  grid-area: against;
+  margin-left: calc(6px * var(--s));
+}
+.explorer-next .panel .scales-of .match-link {
+  grid-area: link;
+}
+.explorer-next .panel .scales-of .track {
+  grid-area: track;
+}
+/* Something that is sounding breathes, so it is told apart from what is only selected. */
+@keyframes explorer-sounding {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--dot) 70%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 calc(11px * var(--s)) transparent;
+  }
+}
+.explorer-next .play.sounding .dot,
+.explorer-next .ring.sounding,
+.explorer-next .dot.sounding {
+  animation: explorer-sounding 1.5s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .explorer-next .play.sounding .dot,
+  .explorer-next .ring.sounding,
+  .explorer-next .dot.sounding {
+    animation: none;
+  }
 }
 .explorer-next .fact details {
   margin-top: calc(8px * var(--s));
@@ -404,24 +524,6 @@
   flex-wrap: wrap;
   gap: calc(4px * var(--s)) calc(14px * var(--s));
   margin-top: calc(6px * var(--s));
-}
-/* A score's place on the scale from 1 to 5. */
-.explorer-next .scale-line {
-  position: relative;
-  display: inline-block;
-  width: calc(96px * var(--s));
-  height: calc(2px * var(--s));
-  margin: 0 calc(10px * var(--s));
-  background: color-mix(in oklab, var(--type) 45%, transparent);
-}
-.explorer-next .scale-line i {
-  position: absolute;
-  top: calc(-3px * var(--s));
-  width: calc(8px * var(--s));
-  height: calc(8px * var(--s));
-  margin-left: calc(-4px * var(--s));
-  border-radius: 50%;
-  background: var(--type);
 }
 .explorer-next .pad-frame {
   position: relative;
@@ -684,6 +786,17 @@
   top: 0;
   pointer-events: none;
 }
+/* Marks placed from a 3D scene are not shown until the scene has placed them, so none of them
+   is ever seen waiting in the corner. Tags placed by the page itself are shown as they are. */
+.explorer-next .stage .here,
+.explorer-next .stage .tag,
+.explorer-next .stage .direction,
+.explorer-next .stage .dot.playing {
+  visibility: hidden;
+}
+.explorer-next .stage .tag.hover-tag {
+  visibility: visible;
+}
 .explorer-next .here {
   width: calc(22px * var(--s));
   height: calc(22px * var(--s));
@@ -854,26 +967,6 @@
   border-radius: calc(3px * var(--s));
   background: var(--type);
 }
-.explorer-next .bar b {
-  font-weight: 800;
-}
-.explorer-next .bars {
-  display: grid;
-  gap: calc(6px * var(--s));
-  list-style: none;
-}
-.explorer-next .bar {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  padding: calc(13px * var(--s)) calc(16px * var(--s));
-  border-radius: calc(8px * var(--s));
-  background: var(--type);
-  color: var(--ground);
-  font-size: calc(17px * var(--s));
-  font-weight: 600;
-  text-align: left;
-}
 .explorer-next .like {
   display: flex;
   flex-wrap: wrap;
@@ -952,26 +1045,39 @@
   font-size: calc(15px * var(--s));
   line-height: 1.35;
 }
-/* What is sounding, when it is not the song that is selected. */
+/* What is sounding when it is not the selected song, and where the selected song sits in a playlist. */
 .explorer-next .now-playing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(4px * var(--s)) calc(8px * var(--s));
   margin: calc(-4px * var(--s)) 0 calc(12px * var(--s));
   font-size: calc(15px * var(--s));
   line-height: 1.35;
 }
-/* How the selected song differs from the one selected before it. */
-.explorer-next .compare {
-  margin: 0 0 calc(14px * var(--s));
-  padding: calc(10px * var(--s)) calc(12px * var(--s)) calc(11px * var(--s));
-  border: calc(1.5px * var(--s)) solid currentColor;
-  font-size: calc(15px * var(--s));
-  line-height: 1.4;
+.explorer-next .now-playing .ring {
+  width: calc(12px * var(--s));
+  height: calc(12px * var(--s));
+  border-color: var(--dot);
 }
-.explorer-next .compare h3 {
-  margin-bottom: calc(3px * var(--s));
+/* Which song the rings on the scales stand for. */
+.explorer-next .comparing-with {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--s));
+  margin: calc(4px * var(--s)) 0 calc(10px * var(--s));
+  padding-top: calc(10px * var(--s));
+  border-top: calc(1.5px * var(--s)) solid color-mix(in oklab, var(--type) 45%, transparent);
   font-size: calc(15px * var(--s));
+  line-height: 1.3;
 }
-.explorer-next .compare .text {
-  margin-top: calc(6px * var(--s));
+.explorer-next .comparing-with span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.explorer-next .comparing-with .ring {
+  width: calc(14px * var(--s));
+  height: calc(14px * var(--s));
 }
 .explorer-next .answers {
   margin-top: calc(10px * var(--s));
@@ -992,6 +1098,87 @@
   font-size: calc(13px * var(--s));
   font-weight: 700;
   pointer-events: none;
+}
+/* The selected song's own score, marked on a scale of the land. */
+.explorer-next .direction.value {
+  padding: 0 calc(5px * var(--s));
+  border-radius: calc(4px * var(--s));
+  background: #f3f1eb;
+  color: #141619;
+  font-variant-numeric: tabular-nums;
+}
+/* The land fills its column from top to bottom, and its title lies over its lower corner. Nothing
+   drawn for the land spills over the panel beside it. */
+.explorer-next .library.view-land .view {
+  grid-row: 1 / 3;
+  z-index: 0;
+}
+.explorer-next .library.view-land .words {
+  align-self: end;
+  justify-self: start;
+  max-width: calc(460px * var(--s));
+  pointer-events: none;
+}
+.explorer-next .land-stage {
+  overflow: hidden;
+}
+/* Thin lines from each named song to its name. */
+.explorer-next .leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.explorer-next .leaders line {
+  stroke: #f3f1eb;
+  stroke-opacity: 0.6;
+  stroke-width: 1;
+}
+/* On the land the choice of how much shows sits over the drawing, at its top left. */
+.explorer-next .land-stage > .stage-tools {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+}
+/* The name of a song near the selected one. It is a button: choosing it goes to that song. */
+.explorer-next .near-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 14em;
+  padding: calc(2px * var(--s)) calc(7px * var(--s));
+  overflow: hidden;
+  border-radius: calc(4px * var(--s));
+  background: rgb(20 22 25 / 0.82);
+  color: #f3f1eb;
+  font-size: calc(14px * var(--s));
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.explorer-next .near-name:hover,
+.explorer-next .near-name:focus-visible,
+.explorer-next .near-name.hot {
+  background: #f3f1eb;
+  color: #141619;
+}
+/* The song that is sounding, when it is not the selected one: a ring, where the selected song has the dot. */
+.explorer-next .dot.playing {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(18px * var(--s));
+  height: calc(18px * var(--s));
+  margin: calc(-9px * var(--s));
+  border: calc(3px * var(--s)) solid var(--dot);
+  background: transparent;
+  pointer-events: none;
+}
+.explorer-next .tag.playing-tag {
+  padding: calc(3px * var(--s)) calc(8px * var(--s));
+  font-size: calc(13px * var(--s));
 }
 /* The word at either end of a direction, lighter than the direction's own name. */
 .explorer-next .direction.end {
@@ -1145,6 +1332,18 @@
   background: #ffffff;
   box-shadow: inset 0 0 0 calc(1.5px * var(--s)) currentColor;
 }
+/* The stone that is sounding wears the ring, as it does in every view. */
+.explorer-next .shelf-stone.sounding::after {
+  content: '';
+  position: absolute;
+  top: calc(6px * var(--s));
+  left: calc(6px * var(--s));
+  width: calc(16px * var(--s));
+  height: calc(16px * var(--s));
+  border: calc(2.5px * var(--s)) solid var(--dot);
+  border-radius: 50%;
+  animation: explorer-sounding 1.5s ease-out infinite;
+}
 /* The orange dot means the same thing here as everywhere: this is the song that is selected. */
 .explorer-next .shelf-stone {
   position: relative;
@@ -1241,8 +1440,22 @@
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: calc(10px * var(--s));
+}
+/* Every song along the score being matched, with the band that counts as a match marked on it. */
+.explorer-next .strip {
+  display: flex;
+  align-items: center;
+  gap: calc(10px * var(--s));
+  max-width: 62em;
+  font-size: calc(13px * var(--s));
+  font-weight: 600;
+}
+.explorer-next .strip svg {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: calc(22px * var(--s));
 }
 /* The chart is a square, as large as fits the room it is given, whichever way that room is longer. */
 .explorer-next .links-cell {
@@ -1304,6 +1517,10 @@
 .explorer-next .linked.left {
   translate: calc(-100% - calc(10px * var(--s))) -50%;
 }
+/* The selected song's name on the chart never runs past the chart's edge. */
+.explorer-next .tag.here-tag {
+  max-width: 40%;
+}
 .explorer-next .tag.here-tag.left {
   translate: calc(-100% - calc(40px * var(--s))) 0;
 }
@@ -1358,12 +1575,6 @@
 .explorer-next .mood-tile b {
   font-size: clamp(calc(15px * var(--s)), 1.5vw, calc(22px * var(--s)));
   line-height: 1;
-}
-/* On a narrower screen the stone sits behind the words, so the engine's list is left to the library's panel. */
-@media (max-width: 1000px) {
-  .explorer-next .engine-heard {
-    display: none;
-  }
 }
 /* Eight tiles need a wide screen. Below that they stand four to a row, so no mood's name is broken. */
 @media (max-width: 1180px) {
@@ -1699,20 +1910,62 @@
     grid-template-columns: 1fr;
     grid-template-rows: auto auto auto 1fr auto auto;
   }
-  .explorer-next .fact {
-    grid-column: 1;
-    grid-row: 3;
-    justify-self: end;
-    max-width: 17em;
-    margin-top: calc(10px * var(--s));
+  /* On a phone, one song is a page that scrolls. The stone has a box of its own, so nothing lies
+     over it, and the order is: the mood, the stone, the song, its scores, the controls, the rest. */
+  .explorer-next .one-song {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding-bottom: calc(64px * var(--s));
   }
-  /* A phone has room for the scores and what they mean. What the engine heard is in the library's panel. */
-  .explorer-next .engine-heard,
+  .explorer-next .one-song > * {
+    flex: none;
+    min-width: 0;
+  }
+  .explorer-next .one-song > .scene {
+    position: relative !important;
+    inset: auto;
+    order: 2;
+    width: 100% !important;
+    height: 24vh !important;
+    min-height: calc(150px * var(--s));
+  }
+  .explorer-next .one-song .hero {
+    order: 1;
+  }
+  .explorer-next .one-song .name-block {
+    order: 3;
+  }
+  .explorer-next .one-song .reading {
+    display: contents;
+  }
+  .explorer-next .one-song .scales-of {
+    order: 4;
+    margin-top: calc(12px * var(--s));
+    font-size: calc(17px * var(--s));
+  }
+  .explorer-next .one-song .controls {
+    order: 5;
+  }
+  .explorer-next .one-song .lines-say {
+    order: 6;
+    margin-top: calc(18px * var(--s));
+    font-size: calc(15px * var(--s));
+  }
+  .explorer-next .one-song .engine-heard {
+    order: 7;
+    font-size: calc(15px * var(--s));
+  }
+  .explorer-next .one-song .fact {
+    order: 8;
+    max-width: none;
+    margin-top: calc(16px * var(--s));
+  }
+  .explorer-next .engine-heard .heard {
+    grid-template-columns: repeat(2, auto);
+  }
   .explorer-next .pad-frame .long {
     display: none;
-  }
-  .explorer-next .lines-say {
-    font-size: calc(15px * var(--s));
   }
   .explorer-next .library > .tabs {
     font-size: calc(13px * var(--s));

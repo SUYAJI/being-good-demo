@@ -22,7 +22,7 @@ const STEPS = [
   'Entrance',
   'One song',
   'Three lessons',
-  'The whole block',
+  'The library',
   'A playlist',
   'Explore and keep',
 ];

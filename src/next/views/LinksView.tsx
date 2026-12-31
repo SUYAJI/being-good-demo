@@ -12,7 +12,7 @@ import {
   type Quality,
 } from '../library';
 import { stoneColour } from '../palette';
-import { useExplorer } from '../store';
+import { useExplorer, useSounding } from '../store';
 
 /** How many of the matching songs are named on the chart. The rest are dots that can be clicked. */
 const NAMED = 7;
@@ -24,6 +24,8 @@ const BOTTOM = 89;
 const across = (score: number) => LEFT + ((score - 1) / 4) * (RIGHT - LEFT);
 const up = (score: number) => BOTTOM - ((score - 1) / 4) * (BOTTOM - TOP);
 const POINTS = [1, 2, 3, 4, 5];
+/** Where a score falls along the strip, which is 400 wide and runs from 1 to 5. */
+const stripAt = (score: number) => ((score - 1) / 4) * 400;
 
 /**
  * The songs that match the selected song on one score, charted by their other two scores. It
@@ -36,6 +38,7 @@ export function LinksView({ library }: { library: Library }) {
   const linkedBy = useExplorer((state) => state.linkedBy);
   const pick = useExplorer((state) => state.pick);
   const setView = useExplorer((state) => state.setView);
+  const sounding = useSounding();
   const [first, second] = QUALITIES.filter((quality) => quality.key !== linkedBy);
   const here = library.songs[song];
   const places = useMemo(
@@ -67,7 +70,7 @@ export function LinksView({ library }: { library: Library }) {
   return (
     <div className="links-view">
       <div className="links-keys" role="group" aria-label="Which score the songs match on">
-        <span className="by">Match on</span>
+        <span className="by">Songs within {SAME} of its</span>
         {QUALITIES.map((quality) => (
           <button
             key={quality.key}
@@ -78,6 +81,45 @@ export function LinksView({ library }: { library: Library }) {
             {quality.name}
           </button>
         ))}
+      </div>
+      <div
+        className="strip"
+        role="img"
+        aria-label={`All ${library.songs.length} songs along ${matched.name}, with the ones within ${SAME} of ${nameOf(here)} marked`}
+      >
+        <span className="end">{matched.ends[0]}</span>
+        <svg viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden>
+          <rect
+            x={stripAt(scoreOf(here, linkedBy) - SAME)}
+            y="0"
+            width={stripAt(1 + 2 * SAME)}
+            height="22"
+            fill="currentColor"
+            fillOpacity="0.22"
+          />
+          {library.songs.map((item, index) => (
+            <line
+              key={index}
+              x1={stripAt(scoreOf(item, linkedBy))}
+              x2={stripAt(scoreOf(item, linkedBy))}
+              y1={matches.includes(index) ? 2 : 6}
+              y2={matches.includes(index) ? 20 : 16}
+              stroke="currentColor"
+              strokeOpacity={matches.includes(index) ? 1 : 0.35}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+          <line
+            x1={stripAt(scoreOf(here, linkedBy))}
+            x2={stripAt(scoreOf(here, linkedBy))}
+            y1="0"
+            y2="22"
+            stroke="#e2471b"
+            strokeWidth="3"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <span className="end">{matched.ends[1]}</span>
       </div>
       <div className="links-cell">
         <div className="links-map">
@@ -123,12 +165,26 @@ export function LinksView({ library }: { library: Library }) {
                 stroke="currentColor"
                 strokeWidth="0.25"
                 onClick={() => pick(other)}
+                onPointerEnter={() => useExplorer.setState({ pointed: other })}
+                onPointerLeave={() => useExplorer.setState({ pointed: null })}
               >
                 <title>
                   {nameOf(library.songs[other])} · {library.songs[other].mood.label}
                 </title>
               </circle>
             ))}
+            {sounding !== null && sounding !== song && (
+              <circle
+                cx={places[sounding][0]}
+                cy={places[sounding][1]}
+                r="2.4"
+                fill="none"
+                stroke="#e2471b"
+                strokeWidth="0.7"
+              >
+                <title>Playing: {nameOf(library.songs[sounding])}</title>
+              </circle>
+            )}
             <circle
               cx={places[song][0]}
               cy={places[song][1]}
@@ -159,7 +215,7 @@ export function LinksView({ library }: { library: Library }) {
             </button>
           ))}
           <p
-            className={places[song][0] > 70 ? 'tag here-tag left' : 'tag here-tag'}
+            className={places[song][0] > 52 ? 'tag here-tag left' : 'tag here-tag'}
             style={{ left: `${places[song][0]}%`, top: `${places[song][1]}%` }}
             aria-hidden
           >
@@ -169,11 +225,11 @@ export function LinksView({ library }: { library: Library }) {
       </div>
       <p className="links-say" role="status">
         {matches.length === 0
-          ? `No other song has the same ${matched.name} as ${nameOf(here)}.`
-          : `${matches.length === 1 ? 'One song has' : `${matches.length} songs have`} the same ${matched.name} as ${nameOf(here)}, ${scoreOf(here, linkedBy).toFixed(1)}, to within ${SAME}. ${
+          ? `No other song is within ${SAME} of ${nameOf(here)} in ${matched.name}.`
+          : `${matches.length === 1 ? 'One song is' : `${matches.length} songs are`} within ${SAME} of ${nameOf(here)} in ${matched.name}: the band on the strip above. ${
               matches.length === 1
                 ? ''
-                : `They are spread across ${first.name} and ${second.name}, and fall in ${
+                : `The chart shows how far apart they are in ${first.name} and ${second.name}. They fall in ${
                     moods === 1 ? 'one mood' : `${spelled(moods)} moods`
                   }.`
             }`}

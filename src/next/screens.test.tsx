@@ -103,7 +103,11 @@ describe('the explorer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next: three lessons' }));
     expect(await screen.findByRole('heading', { name: 'How it moves.' })).toBeTruthy();
     expect(screen.getByText(/It is not the same as tempo/)).toBeTruthy();
+    // With sound off the lesson does not promise that a press will be heard. It offers to turn sound on.
+    expect(screen.getByRole('button', { name: 'Turn it on' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Orc March, Rhythm 1.6' }));
+    // With one stone pressed and sound off, the way to hear it is offered beside it.
+    expect(screen.getByRole('button', { name: 'Turn sound on and play it' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Floating, Rhythm 3.7' }));
     expect(document.querySelector('.readout .num')?.textContent).toBe('3.7');
     expect(screen.getByText('Fairly driving.')).toBeTruthy();
@@ -118,42 +122,42 @@ describe('the explorer', () => {
     expect(document.querySelector('.playing .name')?.textContent).toBe('Orc March');
     expect(screen.getByText('Playing')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Pitch' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next: the whole block' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: the library' }));
     expect(await screen.findByRole('heading', { name: 'The block' })).toBeTruthy();
   });
 
   it('shows the whole library four ways around the selected song', async () => {
     await enter();
-    goToStep('The whole block');
+    goToStep('The library');
     const panel = within(await screen.findByRole('complementary', { name: 'The selected song' }));
     expect(panel.getByRole('heading', { name: 'Surprise Me' })).toBeTruthy();
     expect(panel.getByText('Its 17 neighbours in the block')).toBeTruthy();
     expect(
       panel.getByText(
-        /^21 songs match its Rhythm\. Only seven of them are neighbours in the block\. The others differ from it in Texture and Pitch/,
+        'Of the 21 songs within 0.15 of its Rhythm, seven are also neighbours in the block. The rest differ in their other two scores.',
       ),
     ).toBeTruthy();
     expect(panel.getByText(/Well inside Peaceful/)).toBeTruthy();
+    // Until a second song is chosen, the line above the scales says what will appear there.
+    expect(panel.getByText(/Point at another song, or choose one/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Shelf' }));
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'orc march' } });
     expect(screen.getByText('1 song matches.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Orc March' }));
     expect(panel.getByRole('heading', { name: 'Orc March' })).toBeTruthy();
-    // Selecting a second song says how it differs from the one before, from the two songs' own scores.
-    expect(panel.getByRole('heading', { name: 'Compared with Surprise Me' })).toBeTruthy();
-    expect(panel.getByText(/^Orc March has .+ Surprise Me/)).toBeTruthy();
-    fireEvent.click(panel.getByRole('button', { name: 'Go back to Surprise Me' }));
-    expect(panel.getByRole('heading', { name: 'Surprise Me' })).toBeTruthy();
+    // The song selected before is marked on the same three scales, with its scores beside this one's.
+    expect(panel.getByRole('button', { name: 'Surprise Me' })).toBeTruthy();
+    expect(panel.getByText(/out of 5\. Still\. Surprise Me: 2\.2\./)).toBeTruthy();
+    fireEvent.click(panel.getByRole('button', { name: 'Stop comparing' }));
+    expect(panel.getByText(/Point at another song, or choose one/)).toBeTruthy();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzzz' } });
     expect(screen.getByText('No song matches that.')).toBeTruthy();
 
-    // A score in the panel opens the chart of the songs that match it, drawn on the other two scores.
-    fireEvent.click(panel.getByRole('button', { name: /^Texture 2\.4 · \d+ songs match/ }));
+    // A score's matches open as a chart, drawn on the other two scores.
+    fireEvent.click(panel.getByRole('button', { name: /songs match its Texture\. Show them\./ }));
     expect(screen.getByRole('tab', { name: 'Matches' }).getAttribute('aria-selected')).toBe('true');
-    expect(
-      screen.getByText(/songs have the same Texture as Surprise Me, 2\.4, to within 0\.15\./),
-    ).toBeTruthy();
+    expect(screen.getByText(/songs are within 0\.15 of Orc March in Texture/)).toBeTruthy();
     expect(screen.getByText('Rhythm: still to driving')).toBeTruthy();
     expect(screen.getByText('Pitch: low to high')).toBeTruthy();
     // Simple and Full are offered only where there is more to show.
@@ -161,14 +165,11 @@ describe('the explorer', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Land' }));
     expect(screen.getByText(/This view needs 3D/)).toBeTruthy();
-    expect(
-      screen.getByText(/The ground is higher where the songs nearby have higher Pitch/),
-    ).toBeTruthy();
   });
 
   it('slices the block by a quality, and filters the shelf by mood and score', async () => {
     await enter();
-    goToStep('The whole block');
+    goToStep('The library');
     // The block starts simple. Slicing, pulling apart and the shelf's filters come out with Full.
     expect(screen.queryByRole('button', { name: 'Sliced' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Full' }));
@@ -214,9 +215,7 @@ describe('the explorer', () => {
     fireEvent.click(ends.getByRole('button', { name: /^Manic/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Make the playlist' }));
     expect(await screen.findByRole('heading', { name: 'Peaceful to Manic' })).toBeTruthy();
-    expect(
-      screen.getByText(/It passes through five moods\. The explorer picked each song/),
-    ).toBeTruthy();
+    expect(screen.getByText(/It passes through five moods\./)).toBeTruthy();
     expect(logRows()).toHaveLength(7);
     expect(screen.getByText(/Peaceful → Manic · 7 songs/)).toBeTruthy();
 
@@ -230,8 +229,6 @@ describe('the explorer', () => {
     expect(logNames()).toEqual(made);
     fireEvent.click(within(logRows()[1]).getByRole('button', { name: /^Move .* later$/ }));
     expect(logNames()[2]).toBe(made[1]);
-    // Once the visitor has changed it, the account of how it was made says so.
-    expect(screen.getByText(/and you have changed it since\./)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save playlist' }));
     await waitFor(() => expect(screen.getByText('Saved in this browser.')).toBeTruthy());
@@ -258,14 +255,14 @@ describe('the explorer', () => {
     const player = within(screen.getByRole('region', { name: 'Player' }));
     expect(player.getByText(/^Playlist · 1 of 7/)).toBeTruthy();
 
-    goToStep('The whole block');
+    goToStep('The library');
     fireEvent.click(await screen.findByRole('tab', { name: 'Shelf' }));
     fireEvent.click(screen.getByRole('button', { name: 'Orc March' }));
     expect(player.getByText(/^Playlist · 1 of 7/)).toBeTruthy();
 
     const panel = within(screen.getByRole('complementary', { name: 'The selected song' }));
     // What is sounding and what is selected differ here, and the panel says which is which.
-    expect(panel.getByText(/^Playing now: Surprise Me\./)).toBeTruthy();
+    expect(panel.getByText(/Playing: Surprise Me\./)).toBeTruthy();
     fireEvent.click(panel.getByRole('button', { name: 'Play this song' }));
     expect(player.getByText(/^One song · playlist paused/)).toBeTruthy();
     fireEvent.click(player.getByRole('button', { name: 'Back to the playlist' }));
@@ -277,18 +274,16 @@ describe('the explorer', () => {
     // From one song straight to that song among the stones that touch it.
     fireEvent.click(screen.getByRole('button', { name: 'See its neighbours' }));
     expect(
-      (await screen.findByRole('button', { name: 'Only its neighbours' })).getAttribute(
-        'aria-pressed',
-      ),
+      (await screen.findByRole('button', { name: 'Its neighbours' })).getAttribute('aria-pressed'),
     ).toBe('true');
-    expect(screen.getByText(/17 stones touch Surprise Me/)).toBeTruthy();
+    expect(screen.getByText(/^Surprise Me touches 17 stones\./)).toBeTruthy();
 
     // The stone pressed last in a lesson is the song the block opens on.
     goToStep('Three lessons');
     fireEvent.click(await screen.findByRole('button', { name: 'Orc March, Rhythm 1.6' }));
     fireEvent.click(screen.getByRole('button', { name: 'Floating, Rhythm 3.7' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Pitch' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next: the whole block' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next: the library' }));
     const panel = within(await screen.findByRole('complementary', { name: 'The selected song' }));
     expect(panel.getByRole('heading', { name: 'Floating' })).toBeTruthy();
     expect(panel.getByText(/^With a little more Rhythm it would be Manic\.$/)).toBeTruthy();

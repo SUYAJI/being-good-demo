@@ -17,11 +17,11 @@ import { StonesInPlace } from '../scene/Glyph';
 import { Marker, Turn } from '../scene/Marker';
 import { Scene } from '../scene/Stone';
 import { scale } from '../screen';
-import { useExplorer, type Showing } from '../store';
+import { useExplorer, useSounding, type Showing } from '../store';
 
 const SHOWINGS: { key: Showing; name: string; full?: true }[] = [
-  { key: 'open', name: 'Opened to it' },
-  { key: 'neighbours', name: 'Only its neighbours' },
+  { key: 'open', name: 'Open at this song' },
+  { key: 'neighbours', name: 'Its neighbours' },
   { key: 'slice', name: 'Sliced', full: true },
   { key: 'whole', name: 'Whole block' },
 ];
@@ -154,6 +154,13 @@ export function BlockView({ library }: { library: Library }) {
     [library],
   );
   const at = library.middles[song].map((value) => value * pulled) as Place;
+  const sounding = useSounding();
+  const playingDot = useRef<HTMLElement>(null);
+  const playingTag = useRef<HTMLParagraphElement>(null);
+  // A song that is sounding but not selected is ringed, as long as its stone is in view.
+  const elsewhere =
+    sounding !== null && sounding !== song && looks[sounding].shown !== 'hidden' ? sounding : null;
+  useEffect(() => () => useExplorer.setState({ pointed: null }), []);
   const near = showing === 'neighbours';
   const shownCount = showingStones.length;
   const mood = moods.find((item) => item.id === moodShown);
@@ -161,7 +168,7 @@ export function BlockView({ library }: { library: Library }) {
     showing === 'mood' && mood
       ? `${mood.count} songs are ${mood.label}. This is where they sit in the block.`
       : showing === 'neighbours'
-        ? `${shownCount - 1} stones touch ${nameOf(library.songs[song])}. These are the songs it sits nearest to.`
+        ? `${nameOf(library.songs[song])} touches ${shownCount - 1} stones. They are the songs nearest to it.`
         : showing === 'slice'
           ? `Every song with ${QUALITIES.find((quality) => quality.key === sliceBy)?.name} up to ${level.toFixed(1)}: ${shownCount} of ${library.songs.length}.`
           : null;
@@ -209,9 +216,19 @@ export function BlockView({ library }: { library: Library }) {
               spread={spread}
               openTo={showing === 'open' ? song : null}
               onPick={pick}
-              onHover={setHovered}
+              onHover={(index) => {
+                setHovered(index);
+                useExplorer.setState({ pointed: index });
+              }}
             />
             <Marker at={at} dot={dot} tag={tag} />
+            {elsewhere !== null && (
+              <Marker
+                at={library.middles[elsewhere].map((value) => value * pulled) as Place}
+                dot={playingDot}
+                tag={playingTag}
+              />
+            )}
             {!near &&
               DIRECTIONS.map((direction, i) => (
                 <group key={direction.key}>
@@ -233,7 +250,15 @@ export function BlockView({ library }: { library: Library }) {
               {QUALITIES.find((quality) => quality.key === direction.key)?.name}
             </span>
           ))}
-        <i className="dot here" ref={dot} aria-hidden />
+        <i className={sounding === song ? 'dot here sounding' : 'dot here'} ref={dot} aria-hidden />
+        {elsewhere !== null && (
+          <>
+            <i className="dot playing sounding" ref={playingDot} aria-hidden />
+            <p className="tag playing-tag" ref={playingTag} aria-hidden>
+              Playing · {nameOf(library.songs[elsewhere])}
+            </p>
+          </>
+        )}
         <p className="tag" ref={tag} aria-hidden>
           {nameOf(library.songs[song])}
         </p>

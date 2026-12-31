@@ -27,6 +27,10 @@ export type Draft = {
   pinned: boolean[];
   /** Set once it has been saved in this browser. */
   saved: { id: string; revision: number } | null;
+  /** The ready shape it was made along, when it was made here. */
+  shape: Shape | null;
+  /** True once the visitor has named it. A name of theirs is never changed for them. */
+  titled: boolean;
 };
 
 /** How a playlist moves: to another mood, or one of the first explorer's ready shapes from where it starts. */
@@ -67,6 +71,22 @@ const ENDINGS: Record<Exclude<Shape, 'between'>, string> = {
 export function titleOf(start: string, end: string, shape: Shape = 'between') {
   if (shape !== 'between') return `${moodName(start)}, ${ENDINGS[shape]}`;
   return start === end ? `All ${moodName(start)}` : `${moodName(start)} to ${moodName(end)}`;
+}
+
+/**
+ * A playlist with its name and its two ends brought up to date with its songs. The name says
+ * where the playlist really starts and ends, so it is worked out again whenever the songs
+ * change. A name the visitor gave it is left alone.
+ */
+function named(library: Library, draft: Draft): Draft {
+  const start = library.songs[draft.songs[0]].mood.id;
+  const end = library.songs[draft.songs[draft.songs.length - 1]].mood.id;
+  return {
+    ...draft,
+    start,
+    end,
+    name: draft.titled ? draft.name : titleOf(start, end, draft.shape ?? 'between'),
+  };
 }
 
 const places = new WeakMap<Library, Map<string, number>>();
@@ -122,16 +142,18 @@ export function makePlaylist(library: Library, asked: Asked): Draft | null {
   const place = placeOf(library);
   const songs = made.recordings.map((record) => place.get(record.recording_id) ?? -1);
   if (songs.length < 3 || songs.includes(-1) || new Set(songs).size !== songs.length) return null;
-  return {
-    name: titleOf(asked.start, asked.end, asked.shape),
+  return named(library, {
+    name: '',
     start: asked.start,
-    end: library.songs[songs[songs.length - 1]].mood.id,
+    end: asked.end,
     waypoints: made.waypoints,
     songs,
     entries: songs.map(() => crypto.randomUUID()),
     pinned: songs.map(() => false),
     saved: null,
-  };
+    shape: asked.shape,
+    titled: false,
+  });
 }
 
 /** Different songs near the same points, for every place that is not pinned. */
@@ -143,13 +165,13 @@ export function tryDifferent(library: Library, draft: Draft): Draft {
   const songs = recordings.map((record, at) =>
     record ? (place.get(record.recording_id) ?? draft.songs[at]) : draft.songs[at],
   );
-  return {
+  return named(library, {
     ...draft,
     songs,
     entries: draft.entries.map((entry, at) =>
       songs[at] === draft.songs[at] ? entry : crypto.randomUUID(),
     ),
-  };
+  });
 }
 
 /** The next nearest song for one place that is not already in the playlist. */
@@ -160,15 +182,15 @@ export function swapOne(library: Library, draft: Draft, at: number): Draft {
     .map((item) => place.get(item.record.recording_id) ?? -1)
     .find((song) => song >= 0 && !draft.songs.includes(song));
   if (next === undefined) return draft;
-  return {
+  return named(library, {
     ...draft,
     songs: draft.songs.map((song, i) => (i === at ? next : song)),
     entries: draft.entries.map((entry, i) => (i === at ? crypto.randomUUID() : entry)),
-  };
+  });
 }
 
 /** Moves one song to another place in the order. Its pin goes with it. */
-export function reorder(draft: Draft, from: number, to: number): Draft {
+export function reorder(library: Library, draft: Draft, from: number, to: number): Draft {
   if (to < 0 || to >= draft.songs.length || from === to) return draft;
   // The first explorer's own reordering works on a list of entries, so each place is handed to it whole.
   const rows = draft.entries.map((entry_id, at) => ({
@@ -177,12 +199,12 @@ export function reorder(draft: Draft, from: number, to: number): Draft {
     title: draft.pinned[at] ? 'pinned' : '',
   }));
   const moved = moveEntry(rows, from, to);
-  return {
+  return named(library, {
     ...draft,
     entries: moved.map((row) => row.entry_id),
     songs: moved.map((row) => Number(row.recording_id)),
     pinned: moved.map((row) => row.title === 'pinned'),
-  };
+  });
 }
 
 /** Saves the playlist in this browser, in the same store the first explorer uses. */
@@ -220,5 +242,8 @@ export function open(library: Library, saved: Saved): Draft | null {
     entries: found.map((item) => item.entry),
     pinned: found.map(() => false),
     saved: { id: saved.id, revision: saved.revision },
+    // A saved playlist keeps the name it was saved under, whoever chose it.
+    shape: null,
+    titled: true,
   };
 }

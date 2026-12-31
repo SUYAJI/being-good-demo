@@ -89,15 +89,32 @@ describe('a playlist', () => {
     expect(new Set(next.songs).size).toBe(7);
   });
 
+  it('is renamed when an edit changes where it starts or ends, unless the visitor named it', () => {
+    const made = makePlaylist(library, {
+      start: 'peaceful',
+      end: 'manic',
+      shape: 'between',
+      length: 7,
+    })!;
+    expect(made.name).toBe('Peaceful to Manic');
+    // Its first song and its last change places: it now starts in Manic and ends in Peaceful.
+    const turned = reorder(library, reorder(library, made, 0, 6), 5, 0);
+    expect(library.songs[turned.songs[0]].mood.label).toBe('Manic');
+    expect(turned.name).toBe(`Manic to ${library.songs[turned.songs[6]].mood.label}`);
+    // A name the visitor chose is theirs, and stays whatever is done to the songs.
+    const own = { ...made, name: 'Sunday afternoon', titled: true };
+    expect(reorder(library, reorder(library, own, 0, 6), 5, 0).name).toBe('Sunday afternoon');
+  });
+
   it('moves a song to another place, and its pin goes with it', () => {
     const made = makePlaylist(library, between('happy', 'peaceful'))!;
     const pinned = { ...made, pinned: made.pinned.map((_, at) => at === 1) };
-    const moved = reorder(pinned, 1, 4);
+    const moved = reorder(library, pinned, 1, 4);
     expect(moved.songs[4]).toBe(made.songs[1]);
     expect(moved.entries[4]).toBe(made.entries[1]);
     expect(moved.pinned).toEqual([false, false, false, false, true, false, false]);
     expect([...moved.songs].sort()).toEqual([...made.songs].sort());
-    expect(reorder(pinned, 0, -1)).toBe(pinned);
+    expect(reorder(library, pinned, 0, -1)).toBe(pinned);
   });
 
   it('is saved in the browser store the first explorer uses, and opens again as it was', async () => {

@@ -20,35 +20,34 @@ const VIEWS: { key: View; name: string; title: string; hint: (count: number) => 
     name: 'Poster',
     title: 'Your poster',
     hint: () =>
-      'Your playlist as a poster: its stones as they sit in the block, and each song\u2019s name set by its scores.',
+      'Your playlist\u2019s stones as they sit in the block, with each song\u2019s name set by its scores.',
   },
   {
     key: 'block',
     name: 'Block',
     title: 'The block',
     hint: (count) =>
-      `All ${count} songs, each a stone placed by its three scores and coloured by its mood. Songs that score alike sit side by side. Drag to turn the block. Click a stone to open the block at that song.`,
+      `${count} songs, each a stone placed by its three scores. Drag to turn it. Click a stone to open the block at that song.`,
   },
   {
     key: 'land',
     name: 'Land',
     title: 'The land',
     hint: () =>
-      'The same songs laid flat. A song\u2019s position is its Rhythm and Texture. The ground is higher where the songs nearby have higher Pitch, and each line marks a level. Drag to turn it. Click a dot to select that song.',
+      'The same songs laid out by Rhythm and Texture, on ground that rises with the Pitch of the songs around it. Click a song to go to it.',
   },
   {
     key: 'shelf',
     name: 'Shelf',
     title: 'The shelf',
-    hint: (count) =>
-      `All ${count} songs in rows, grouped by mood. Search by song or artist, or click a stone to select it.`,
+    hint: () => 'Every song by mood. Search by song or artist, or click a stone.',
   },
   {
     key: 'links',
     name: 'Matches',
     title: 'Matching scores',
     hint: () =>
-      'Songs that match the selected song on one score, drawn by their other two scores. Click any dot to select that song and compare the two.',
+      'Songs can match on one score and be far apart on the other two. Click a dot to compare that song.',
   },
 ];
 

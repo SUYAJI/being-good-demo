@@ -20,6 +20,9 @@ export function Heard({ song, feeling = true }: { song: Recording; feeling?: boo
           </div>
         ))}
       </dl>
+      <p className="heard-note">
+        Pace and note starts are measured outright. The rest are relative to the other songs here.
+      </p>
       {feeling && feels && (
         <p className="stands-out">
           {feels === 'nothing stands out'

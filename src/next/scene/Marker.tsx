@@ -39,7 +39,14 @@ export function Marker({
     spot.set(at[0], at[1], at[2]).applyMatrix4(anchor.current.matrixWorld).project(camera);
     const x = ((spot.x + 1) / 2) * size.width;
     const y = ((1 - spot.y) / 2) * size.height;
-    if (dot.current) dot.current.style.transform = `translate(${x}px, ${y}px)`;
+    if (dot.current) {
+      // A word standing alone, such as the name of a scale, is kept wholly on screen. A dot is not:
+      // it marks an exact place, and is simply out of view when that place is.
+      const half = tag ? 0 : dot.current.offsetWidth / 2 + EDGE;
+      const kept = tag ? x : Math.min(size.width - half, Math.max(half, x));
+      dot.current.style.transform = `translate(${kept}px, ${y}px)`;
+      dot.current.style.visibility = 'visible';
+    }
     if (!tag?.current) return;
     // The tag stands to the right of the dot, or to its left when there is no room on the right.
     // A name too long for either side is kept on screen and dropped below the dot.
@@ -52,6 +59,7 @@ export function Marker({
     const kept = Math.min(size.width - width - EDGE, Math.max(EDGE, left));
     const within = Math.min(size.height - 22, Math.max(22, y)) + (fitsRight || fitsLeft ? 0 : 34);
     tag.current.style.transform = `translate(${kept - GAP}px, ${within}px)`;
+    tag.current.style.visibility = 'visible';
   });
   return <group ref={anchor} />;
 }
