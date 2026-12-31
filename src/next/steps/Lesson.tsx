@@ -5,7 +5,6 @@ import {
   lessonSongs,
   nameOf,
   qualityOf,
-  listed,
   measuredFor,
   readingOf,
   scoreOf,
@@ -97,9 +96,9 @@ export function Lesson({ library }: { library: Library }) {
       </div>
       <h1 className="hero ask">{lesson.name}</h1>
       <p className="blurb">
-        <b>{lesson.ask}</b> {lesson.means} These five songs are close to one another in {others[0]}{' '}
-        and {others[1]}, so {lesson.name} is most of what changes between them. Press one, then
-        another, and compare. {lesson.type}
+        {lesson.means} These five songs are close to one another in {others[0]} and {others[1]}, so{' '}
+        {lesson.name} is most of what changes between them. Press one, then another, and compare.{' '}
+        {lesson.type}
       </p>
       <div className="edge-row">
         <Scene
@@ -172,16 +171,18 @@ export function Lesson({ library }: { library: Library }) {
             </p>
             <p className="says">{readingOf(quality, scoreOf(heard, quality))}.</p>
             {measuredFor(heard, quality).length > 0 && (
-              <p className="measured">
-                The engine also measured{' '}
-                {listed(
-                  measuredFor(heard, quality).map(
-                    (row) =>
-                      `${row.name.toLowerCase()} (${row.value.charAt(0).toLowerCase() + row.value.slice(1)})`,
-                  ),
-                )}
-                .
-              </p>
+              // What the engine published about this song that bears on this score, each under its own name.
+              <div className="measured">
+                <p>The engine also heard</p>
+                <dl aria-label="What the engine also heard in this song">
+                  {measuredFor(heard, quality).map((row) => (
+                    <div key={row.name}>
+                      <dt>{row.name}</dt>
+                      <dd>{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             )}
           </>
         ) : (

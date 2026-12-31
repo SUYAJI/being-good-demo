@@ -827,10 +827,24 @@
 }
 /* What the engine published about this song that bears on the score being taught. */
 .explorer-next .measured {
-  max-width: 30em;
-  margin-top: calc(6px * var(--s-ui));
+  margin-top: calc(10px * var(--s-ui));
   font-size: calc(16px * var(--s-text));
-  line-height: 1.4;
+  line-height: 1.3;
+}
+/* Whose observations they are, said once above them. */
+.explorer-next .measured p {
+  font-size: calc(13px * var(--s-small));
+  opacity: 0.85;
+}
+.explorer-next .measured dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4px * var(--s-ui)) calc(26px * var(--s-space));
+  margin-top: calc(3px * var(--s-ui));
+}
+.explorer-next .measured dt {
+  font-size: calc(13px * var(--s-small));
+  font-weight: 700;
 }
 .explorer-next .playing {
   grid-row: 4;

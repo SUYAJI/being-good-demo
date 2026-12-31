@@ -10,6 +10,7 @@ import {
 import {
   QUALITIES,
   SAME,
+  apartSays,
   artistOf,
   nameOf,
   qualityOf,
@@ -621,7 +622,7 @@ export function LinksView({ library }: { library: Library }) {
               Selected: <SongName library={library} song={song} stone={false} />
               {matches.includes(song)
                 ? '.'
-                : `, which is not one of these matches: its ${matched.name} is ${apart.toFixed(2)} away.`}
+                : `, which is not one of these matches: its ${matched.name} is ${apartSays(apart)} away, and a match is within ${SAME}.`}
             </p>
             {/* Its scores beside those of the song being matched, which has the ring. They are given
                 to two places here, the precision matching is decided at, so a score that rounds

@@ -108,7 +108,6 @@ describe('the explorer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next: three lessons' }));
     // A lesson is headed by its score, and the scale under the stones is numbered 1 to 5.
     expect(await screen.findByRole('heading', { name: 'Rhythm' })).toBeTruthy();
-    expect(screen.getByText('How it moves.')).toBeTruthy();
     expect([...document.querySelectorAll('.edge b')].map((tick) => tick.textContent)).toEqual([
       '1',
       '2',
@@ -126,7 +125,8 @@ describe('the explorer', () => {
     expect(document.querySelector('.readout .num')?.textContent).toBe('3.7');
     expect(screen.getByText('Fairly driving.')).toBeTruthy();
     // What the engine published about this song is shown beside the score, not an invented description.
-    expect(screen.getByText(/The engine also measured\s+pace \(97 beats a minute\)/)).toBeTruthy();
+    const heard = within(screen.getByLabelText('What the engine also heard in this song'));
+    expect(heard.getByText('Pace').nextElementSibling?.textContent).toBe('97 beats a minute');
     // Sound was never turned on, and the readout says so in place of claiming to play.
     expect(screen.getByText('Sound is off')).toBeTruthy();
     // Hearing the first stone again moves the readout to it: it names the song that is sounding.

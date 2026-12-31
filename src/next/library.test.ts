@@ -5,6 +5,7 @@ import sceneText from '../../public/data/scene.json?raw';
 import stonesText from '../../public/data/stones.json?raw';
 import type { SceneData } from '../types';
 import {
+  apartSays,
   assemble,
   between,
   changed,
@@ -148,6 +149,31 @@ describe('the library', () => {
     expect(readingOf('T', 3.0)).toBe('Between sparse and dense');
     expect(readingOf('P', 3.9)).toBe('Fairly high');
     expect(readingOf('P', 4.8)).toBe('High');
+  });
+
+  it('never writes a distance just past the limit as the limit', () => {
+    // The published case: these two differ in Pitch by 0.154548, which is not a match, and which
+    // two decimal places would show as 0.15, the very limit a match has to be within.
+    const find = (name: string) => library.songs.findIndex((song) => nameOf(song) === name);
+    const reference = find('Artificial Gravity (Gravity Mix)');
+    const selected = find('Ancient Sounds');
+    const apart = Math.abs(
+      scoreOf(library.songs[selected], 'P') - scoreOf(library.songs[reference], 'P'),
+    );
+    expect(apart).toBeCloseTo(0.154548, 6);
+    expect(sharing(library, reference, 'P')).not.toContain(selected);
+    expect(sharing(library, reference, 'R')).toContain(selected);
+    expect(apartSays(apart)).toBe('0.155');
+    // Closer to the limit than three places can show, it takes as many places as it needs.
+    expect(apartSays(0.15004)).toBe('0.15004');
+    expect(apartSays(0.1504)).toBe('0.1504');
+    // Closer than any figure here can show, it says which side it is on in words.
+    expect(apartSays(0.15000004)).toBe('just over 0.15');
+    // Within the limit, a distance that would round up past it is not written as past it.
+    expect(apartSays(0.1496)).toBe('0.15');
+    expect(apartSays(0.15)).toBe('0.15');
+    expect(apartSays(0.2)).toBe('0.20');
+    expect(apartSays(0.03)).toBe('0.03');
   });
 
   it('counts a stone\u2019s neighbours and how many are in another mood', () => {

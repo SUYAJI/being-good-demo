@@ -84,8 +84,6 @@ export const voiceOf = (song: Recording): CSSProperties => ({
 export const QUALITIES: {
   key: Quality;
   name: string;
-  /** The question the score answers. It heads the score's lesson. */
-  ask: string;
   /** What the score describes, with what it is not where that is often assumed. */
   means: string;
   /** What the song names show about this score, when their type shows it at all. */
@@ -98,7 +96,6 @@ export const QUALITIES: {
   {
     key: 'R',
     name: 'Rhythm',
-    ask: 'How it moves.',
     means:
       'Rhythm is how a song moves: driving or still, regular or loose. It is not the same as tempo.',
     type: 'Their names are set wider for a stiller song and narrower for a more driving one.',
@@ -108,7 +105,6 @@ export const QUALITIES: {
   {
     key: 'T',
     name: 'Texture',
-    ask: 'How full it sounds.',
     means: 'Texture is how full a song sounds, from sparse and airy to dense and layered.',
     type: 'Their names are set lighter for a sparser song and heavier for a denser one.',
     ends: ['Sparse', 'Dense'],
@@ -117,7 +113,6 @@ export const QUALITIES: {
   {
     key: 'P',
     name: 'Pitch',
-    ask: 'How high it sits.',
     means:
       'Pitch is how high or low a song sits, and how bright or dark it sounds. It is not the musical key.',
     type: '',
@@ -222,6 +217,22 @@ export const touching = (library: Library, index: number) =>
  */
 export const SAME = 0.15;
 /** Songs that match this one closely on one quality, whatever the other two do. Nearest first. */
+/**
+ * How far apart two scores are, written so that it never contradicts whether they match. A
+ * distance just past the limit, such as 0.1545 against a limit of 0.15, would round to "0.15"
+ * and read as a match. It is given as many decimal places as it takes to show which side of the
+ * limit it is on, from two up to six. A distance closer to the limit than that is not put as a
+ * figure at all: it is said to be just over or just within.
+ */
+export function apartSays(apart: number, limit = SAME): string {
+  const matches = apart <= limit;
+  for (let places = 2; places <= 6; places += 1) {
+    const shown = Number(apart.toFixed(places));
+    if (matches ? shown <= limit : shown > limit) return apart.toFixed(places);
+  }
+  return `just ${matches ? 'within' : 'over'} ${limit}`;
+}
+
 export function sharing(library: Library, index: number, quality: Quality): number[] {
   const score = scoreOf(library.songs[index], quality);
   return library.songs
