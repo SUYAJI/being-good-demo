@@ -27,17 +27,17 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
  * thing the scales cannot show: matching on one score does not make two songs near.
  */
 function matchSays(matches: number, near: number, score: string) {
-  const within = `within ${SAME} of its ${score}`;
-  if (matches === 0) return `No other song is ${within}.`;
+  const same = `about the same for ${score}`;
+  if (matches === 0) return `No other song scores ${same}.`;
   if (matches === 1)
-    return `One song is ${within}, and it is ${near ? '' : 'not '}one of its neighbours in the block.`;
+    return `One song scores ${same}, and it is ${near ? '' : 'not '}one of its neighbours in the block.`;
   if (near === matches)
-    return `All ${spelled(matches)} songs ${within} are also its neighbours in the block.`;
+    return `All ${spelled(matches)} songs that score ${same} are also its neighbours in the block.`;
   if (near === 0)
-    return `None of the ${matches} songs ${within} is a neighbour in the block. Their other two scores differ.`;
-  return `Of the ${matches} songs ${within}, ${spelled(near)} ${near === 1 ? 'is' : 'are'} also ${
-    near === 1 ? 'a neighbour' : 'neighbours'
-  } in the block. The rest differ in their other two scores.`;
+    return `${matches} songs score ${same}. None of them is a neighbour in the block.`;
+  return `${matches} songs score ${same}. ${capital(spelled(near))} of them ${
+    near === 1 ? 'is also a neighbour' : 'are also neighbours'
+  } in the block.`;
 }
 
 /**
@@ -62,6 +62,7 @@ export function StonePanel({ library }: { library: Library }) {
   // The song under the pointer takes the rings while the pointer is on it. Otherwise they stand
   // for the song that was selected before this one.
   // The song being matched is the one compared against only while Matches is the view in front.
+  const inMatches = useExplorer((state) => state.view === 'links');
   const anchor = useExplorer((state) => (state.view === 'links' ? state.anchor : null));
   // In Matches the rings stay on the song being matched, whichever match is selected.
   const held = anchor !== null && anchor !== index ? anchor : before !== index ? before : null;
@@ -170,7 +171,13 @@ export function StonePanel({ library }: { library: Library }) {
       <Scales
         song={song}
         other={other}
-        matches={{ R: matching.R.length, T: matching.T.length, P: matching.P.length }}
+        // Matches is already about one song's matches. This song's own counts are left out
+        // there, so two sets of numbers are never on screen together.
+        matches={
+          inMatches
+            ? undefined
+            : { R: matching.R.length, T: matching.T.length, P: matching.P.length }
+        }
         active={linkedBy}
         onOpen={(quality) => {
           // A score's matches are always this song's own: it becomes the song being matched.
@@ -178,9 +185,11 @@ export function StonePanel({ library }: { library: Library }) {
           setView('links', quality);
         }}
       />
-      <p className="answers" role="status">
-        {capital(matchSays(matches.length, near, qualityOf(linkedBy).name))}
-      </p>
+      {!inMatches && (
+        <p className="answers" role="status">
+          {matchSays(matches.length, near, qualityOf(linkedBy).name)}
+        </p>
+      )}
       <details className="engine">
         <summary>
           {beside.length === 1 ? 'Its 1 neighbour' : `Its ${beside.length} neighbours`} in the block

@@ -1,20 +1,26 @@
 import { useLayoutEffect, useSyncExternalStore, type RefObject } from 'react';
 
 const NARROW = '(max-width: 760px)';
-const media = () => (typeof matchMedia === 'function' ? matchMedia(NARROW) : null);
+const STACKED = '(max-width: 1180px)';
 
-/** True on a phone-sized screen, where a step becomes one page that scrolls. It follows the screen as it changes. */
-export function useNarrow() {
+/** Whether the screen answers a media query. It follows the screen as it changes. */
+function useMedia(query: string) {
+  const media = () => (typeof matchMedia === 'function' ? matchMedia(query) : null);
   return useSyncExternalStore(
     (changed) => {
-      const query = media();
-      query?.addEventListener?.('change', changed);
-      return () => query?.removeEventListener?.('change', changed);
+      const asked = media();
+      asked?.addEventListener?.('change', changed);
+      return () => asked?.removeEventListener?.('change', changed);
     },
     () => media()?.matches ?? false,
     () => false,
   );
 }
+
+/** True on a phone-sized screen, where a step becomes one page that scrolls. */
+export const useNarrow = () => useMedia(NARROW);
+/** True where a view has no room to set two things side by side, and stacks them. */
+export const useStacked = () => useMedia(STACKED);
 
 /** The window the explorer was designed at. At this size and below, everything is drawn at its designed size. */
 const DESIGNED = { width: 1440, height: 900 };

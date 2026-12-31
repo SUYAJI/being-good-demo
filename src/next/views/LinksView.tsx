@@ -21,6 +21,7 @@ import {
 } from '../library';
 import { calm } from '../motion';
 import { MOOD_ORDER, stoneColour } from '../palette';
+import { useStacked } from '../screen';
 import { SongName } from '../SongName';
 import { useExplorer, useSounding } from '../store';
 import { BlockView } from './BlockView';
@@ -30,6 +31,8 @@ type Window = { a: [number, number]; b: [number, number] };
 const WHOLE: Window = { a: [0.8, 5.2], b: [0.8, 5.2] };
 /** The closest the chart goes: this much of a scale across its width. */
 const CLOSEST = 0.3;
+/** How many matches the list shows before it is asked for the rest, where it sits under the chart. */
+const SHORT = 4;
 /** Dots nearer than this, as a share of the chart's width, are drawn as one and counted. */
 const TOUCHING = 0.028;
 
@@ -111,8 +114,10 @@ export function LinksView({ library }: { library: Library }) {
   const plot = useRef<HTMLDivElement>(null);
   // A song chosen on the chart is brought into view in the list.
   const chosen = useRef<HTMLLIElement>(null);
+  const stackedNow = useRef(false);
   useEffect(() => {
-    chosen.current?.scrollIntoView?.({ block: 'nearest' });
+    // Under the chart the list is part of the page, and moving the page would lose the chart.
+    if (!stackedNow.current) chosen.current?.scrollIntoView?.({ block: 'nearest' });
   }, [song]);
   const closeNow = useRef(false);
   closeNow.current = spanOf(window) < spanOf(WHOLE) - 0.01;
@@ -296,21 +301,29 @@ export function LinksView({ library }: { library: Library }) {
     count: matches.filter((index) => library.songs[index].mood.id === id).length,
   })).filter((mood) => mood.count > 0);
   const close = spanOf(window) < spanOf(WHOLE) - 0.01;
-  const score = scoreOf(here, linkedBy).toFixed(1);
   const inMoods =
     moods.length === 1
-      ? `They are all ${moods[0].label}.`
-      : `They fall in ${spelled(moods.length)} moods.`;
+      ? `they are all ${moods[0].label}`
+      : `they fall in ${spelled(moods.length)} moods`;
   const found =
     matches.length === 0
-      ? `No other song scores within ${SAME} of its ${matched.name}, ${score}.`
+      ? `No other song scores about the same as it for ${matched.name}.`
       : matches.length === 1
-        ? `One of the ${library.songs.length} songs scores within ${SAME} of its ${matched.name}, ${score}.`
-        : `${matches.length} of the ${library.songs.length} songs score within ${SAME} of its ${matched.name}, ${score}: the band marked on the line above. ${
+        ? `One other song scores about the same as it for ${matched.name}.`
+        : `${matches.length} songs score about the same as it for ${matched.name}: the band marked above. ${
             how === 'chart'
-              ? `The chart sets them out by their other two scores, ${first.name} and ${second.name}.`
-              : `In the block they make one sheet, level in ${matched.name} and spread across ${first.name} and ${second.name}.`
-          } ${inMoods}`;
+              ? `Set out by ${first.name} and ${second.name},`
+              : `In the block they make one sheet across ${first.name} and ${second.name}, and`
+          } ${inMoods}.`;
+  // Where the list sits under the chart, it starts short, so what follows it is not a long way down.
+  const stacked = useStacked();
+  stackedNow.current = stacked;
+  const [listed, setListed] = useState(false);
+  useEffect(() => setListed(false), [reference, linkedBy]);
+  const brief = stacked && !listed && matches.length > SHORT + 1;
+  const rows = brief
+    ? [...matches.slice(0, SHORT), ...(matches.indexOf(song) >= SHORT ? [song] : [])]
+    : matches;
   // Named on the chart: the song being matched, the selected one and the one pointed at. Once
   // the chart is close enough that only a few matches are in view, all of those are named too.
   const named = [reference, ...(song !== reference ? [song] : [])];
@@ -318,16 +331,23 @@ export function LinksView({ library }: { library: Library }) {
   const alone = groups.filter((group) => group.songs.length === 1 && inView(group.at));
   if (alone.length <= 6)
     alone.forEach((group) => named.includes(group.songs[0]) || named.push(group.songs[0]));
-  // A name stands to the right of its dot, unless that is off the chart or on top of the next name.
-  const toLeft = (index: number) => {
+  // A name stands on the side of its dot that has more room. Two names that would land on each
+  // other are moved apart, one above its dot's level and one below.
+  const toLeft = (index: number) => placeOf(index)[0] > 50;
+  const nudged = (index: number) => {
     const [x, y] = placeOf(index);
-    return (
-      x > 60 ||
-      named.some((other) => {
-        const [ox, oy] = placeOf(other);
-        return other !== index && ox > x && ox - x < 34 && Math.abs(oy - y) < 5 && x > 30;
-      })
-    );
+    const beside = named.find((other) => {
+      const [ox, oy] = placeOf(other);
+      return (
+        other !== index &&
+        toLeft(other) === toLeft(index) &&
+        Math.abs(oy - y) < 7 &&
+        Math.abs(ox - x) < 45
+      );
+    });
+    if (beside === undefined) return '';
+    const oy = placeOf(beside)[1];
+    return y < oy || (y === oy && index < beside) ? ' up' : ' down';
   };
   const stripAt = (score: number) => ((score - 1) / 4) * 400;
   return (
@@ -553,10 +573,12 @@ export function LinksView({ library }: { library: Library }) {
                     return inView(at) ? (
                       <p
                         key={index}
-                        className={toLeft(index) ? 'chart-name left' : 'chart-name'}
+                        className={`chart-name${toLeft(index) ? ' left' : ''}${nudged(index)}`}
                         style={{
                           left: `${at[0]}%`,
-                          top: `${at[1]}%`,
+                          top: `${Math.min(95, Math.max(5, at[1]))}%`,
+                          // As wide as the room on its side of the dot.
+                          maxWidth: `calc(${toLeft(index) ? at[0] : 100 - at[0]}% - 22px)`,
                           ...voiceOf(library.songs[index]),
                         }}
                         aria-hidden
@@ -590,6 +612,36 @@ export function LinksView({ library }: { library: Library }) {
             </div>
           </div>
         )}
+        {song !== reference && (
+          <div className="links-foot">
+            <p>
+              <i className="dot" aria-hidden />
+              Selected: <SongName library={library} song={song} stone={false} />
+              {matches.includes(song) ? '.' : ', which is not one of these matches.'}
+            </p>
+            {/* Its scores beside those of the song being matched, which has the ring. */}
+            <p className="against-reference">
+              {QUALITIES.map((quality) => (
+                <span key={quality.key}>
+                  {quality.name} {scoreOf(library.songs[song], quality.key).toFixed(1)}{' '}
+                  <i className="ring" aria-hidden />
+                  <span className="sr-only">against</span> {scoreOf(here, quality.key).toFixed(1)}
+                </span>
+              ))}
+            </p>
+            <div className="foot-keys">
+              <button
+                className="chip"
+                onClick={() => (sounding === song ? setPlaying(false) : hear(song))}
+              >
+                {sounding === song ? 'Pause' : 'Play it'}
+              </button>
+              <button className="chip" onClick={() => useExplorer.setState({ anchor: song })}>
+                Match this song instead
+              </button>
+            </div>
+          </div>
+        )}
         <div className="match-side">
           <ul className="mood-key" aria-label="Moods among the matches">
             {moods.map((mood) => (
@@ -615,7 +667,7 @@ export function LinksView({ library }: { library: Library }) {
                 <span className="match-scores">The song being matched</span>
               </button>
             </li>
-            {matches.map((index) => {
+            {rows.map((index) => {
               const item = library.songs[index];
               return (
                 <li
@@ -656,19 +708,16 @@ export function LinksView({ library }: { library: Library }) {
               );
             })}
           </ol>
+          {stacked && matches.length > SHORT + 1 && (
+            <button className="chip show-all" onClick={() => setListed(!listed)}>
+              {listed ? 'Show fewer' : `Show all ${matches.length} matches`}
+            </button>
+          )}
+          <p className="match-note">
+            About the same means within {SAME} of a point, on the scale of 1 to 5.
+          </p>
         </div>
       </div>
-      {song !== reference && (
-        <p className="links-foot">
-          <span>
-            Selected: <SongName library={library} song={song} stone={false} />. The panel shows it
-            against {nameOf(here)}.
-          </span>
-          <button className="chip" onClick={() => useExplorer.setState({ anchor: song })}>
-            Match {nameOf(library.songs[song])} instead
-          </button>
-        </p>
-      )}
     </div>
   );
 }

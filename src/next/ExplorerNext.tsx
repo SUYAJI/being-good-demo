@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { audioURL } from '../api';
 import { loadOutline } from '../waveform';
-import { Credits } from './Credits';
+import { Credits, PORTFOLIO } from './Credits';
 import { Making } from './Making';
 import { Playbar } from './Playbar';
 import { useScale } from './screen';
@@ -191,8 +191,14 @@ export function ExplorerNext() {
       {library && <Making library={library} />}
       <footer className="powered">
         {library && <Credits library={library} />}
+        <span className="made-by">
+          by{' '}
+          <a href={PORTFOLIO} target="_blank" rel="noopener">
+            Sky Fuzell-Casey
+          </a>
+        </span>
         <span>
-          powered by{' '}
+          <span className="powered-by">powered by </span>
           <b>
             being good
             <i className="dot" />

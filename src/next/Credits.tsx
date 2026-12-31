@@ -4,6 +4,9 @@ import { nameOf, type Library } from './library';
 import { Credit } from './parts';
 import { useExplorer } from './store';
 
+/** Where the rest of Sky Fuzell-Casey's work is. */
+export const PORTFOLIO = 'https://skyfuzellcasey.studio/';
+
 /** What Being Good is, who made the Explorer, and the credit each song is owed. */
 export function Credits({ library }: { library: Library }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -58,8 +61,16 @@ export function Credits({ library }: { library: Library }) {
         </p>
         <h3>The Explorer</h3>
         <p>
-          The Explorer was designed and built by Sky Fuzell-Casey, one of the inventors of Being
-          Good. It shows the engine's results. The engine itself is not part of it.
+          The Explorer was designed and built by{' '}
+          <a href={PORTFOLIO} target="_blank" rel="noopener">
+            Sky Fuzell-Casey
+          </a>
+          , one of the inventors of Being Good. It shows the engine's results. The engine itself is
+          not part of it. More of Sky's work is at{' '}
+          <a href={PORTFOLIO} target="_blank" rel="noopener">
+            skyfuzellcasey.studio
+          </a>
+          .
         </p>
         <h3>The music</h3>
         <p>

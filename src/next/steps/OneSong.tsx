@@ -225,8 +225,8 @@ export function OneSong({ library }: { library: Library }) {
         </figure>
         <div className="side">
           <p className="hint" id="pad-hint">
-            Drag the dot to go to another song. Each square is coloured by the mood found there,
-            among songs at about this song&rsquo;s Pitch.
+            Drag the dot to go to another song. Each square shows the mood found at that Rhythm and
+            Texture, for songs near this one&rsquo;s Pitch.
           </p>
           <button className="play" onClick={togglePlay}>
             <i className="dot" />

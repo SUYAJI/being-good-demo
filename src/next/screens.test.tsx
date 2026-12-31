@@ -134,7 +134,7 @@ describe('the explorer', () => {
     expect(panel.getByText('Its 19 neighbours in the block')).toBeTruthy();
     expect(
       panel.getByText(
-        'Of the 34 songs within 0.15 of its Rhythm, six are also neighbours in the block. The rest differ in their other two scores.',
+        '34 songs score about the same for Rhythm. Six of them are also neighbours in the block.',
       ),
     ).toBeTruthy();
     expect(panel.getByText(/Well inside Peaceful/)).toBeTruthy();
@@ -163,14 +163,17 @@ describe('the explorer', () => {
     );
     const matched = () => document.querySelector('.reference-name')?.textContent;
     expect(matched()).toMatch(/^Orc March by /);
-    expect(screen.getByText(/songs score within 0\.15 of its Texture/)).toBeTruthy();
+    expect(screen.getByText(/songs score about the same as it for Texture/)).toBeTruthy();
+    // What counts as about the same is said once, with the matches.
+    expect(screen.getByText(/About the same means within 0\.15 of a point/)).toBeTruthy();
     expect(screen.getByText('Rhythm: still to driving')).toBeTruthy();
     expect(screen.getByText('Pitch: low to high')).toBeTruthy();
     const list = within(screen.getByRole('list', { name: 'Songs matching Orc March in Texture' }));
     const rows = list.getAllByRole('listitem');
     expect(rows[0].textContent).toMatch(/^Orc March by .+The song being matched$/);
     expect(rows.length).toBe(
-      Number(screen.getByText(/songs score within 0\.15/).textContent?.match(/^\d+/)?.[0]) + 1,
+      Number(screen.getByText(/songs score about the same as it/).textContent?.match(/^\d+/)?.[0]) +
+        1,
     );
 
     // Looking at a match selects it and compares it with the song being matched, which stays put.
@@ -188,10 +191,12 @@ describe('the explorer', () => {
     expect(matched()).toMatch(/^Orc March by /);
     // The same songs are shown in the block.
     fireEvent.click(screen.getByRole('button', { name: 'In the block' }));
-    expect(screen.getByText(/In the block they make one sheet, level in Texture/)).toBeTruthy();
+    expect(
+      screen.getByText(/In the block they make one sheet across Rhythm and Pitch/),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Chart' }));
     // Only when asked does the selected song become the one being matched.
-    fireEvent.click(screen.getByRole('button', { name: `Match ${found} instead` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Match this song instead' }));
     expect(matched()?.startsWith(`${found} by `)).toBe(true);
     // Simple and Full are offered only where there is more to show.
     expect(screen.queryByRole('button', { name: 'Full' })).toBeNull();
@@ -383,7 +388,13 @@ describe('the explorer', () => {
     const about = document.querySelector('.about') as HTMLElement;
     expect(about.querySelectorAll('.credits li')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'About and credits' }));
-    expect(within(about).getByText(/designed and built by Sky Fuzell-Casey/)).toBeTruthy();
+    // The maker is named, and the name leads to the rest of their work, here and in the foot.
+    expect(within(about).getByText(/designed and built by/)).toBeTruthy();
+    const makers = screen.getAllByRole('link', { name: 'Sky Fuzell-Casey', hidden: true });
+    expect(makers).toHaveLength(2);
+    makers.forEach((maker) =>
+      expect(maker.getAttribute('href')).toBe('https://skyfuzellcasey.studio/'),
+    );
     expect(about.querySelectorAll('.credits li')).toHaveLength(431);
   });
 });

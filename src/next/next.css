@@ -137,7 +137,10 @@
   font-size: calc(13px * var(--s));
   white-space: nowrap;
 }
-.explorer-next .about-link {
+.explorer-next .about-link,
+.explorer-next .made-by a,
+.explorer-next .about p a {
+  color: inherit;
   text-decoration: underline;
   text-underline-offset: calc(3px * var(--s));
 }
@@ -1573,9 +1576,6 @@
   gap: calc(18px * var(--s));
   min-height: calc(320px * var(--s));
 }
-.explorer-next .links-foot {
-  flex: none;
-}
 /* The block of matching songs is on the same paper as the chart, so that every mood's colour
    reads on it. Its marks take their colours from the paper too. */
 .explorer-next .links-block {
@@ -1702,8 +1702,8 @@
 }
 .explorer-next .chart-name {
   position: absolute;
-  max-width: 46%;
-  translate: calc(18px * var(--s)) -50%;
+  --level: -50%;
+  translate: calc(18px * var(--s)) var(--level);
   padding: calc(2px * var(--s)) calc(6px * var(--s));
   overflow: hidden;
   background: #f3f1eb;
@@ -1715,7 +1715,14 @@
   pointer-events: none;
 }
 .explorer-next .chart-name.left {
-  translate: calc(-100% - calc(18px * var(--s))) -50%;
+  translate: calc(-100% - calc(18px * var(--s))) var(--level);
+}
+/* Two names that would land on each other: one above its dot's level, one below. */
+.explorer-next .chart-name.up {
+  --level: -115%;
+}
+.explorer-next .chart-name.down {
+  --level: 15%;
 }
 .explorer-next .tick {
   position: absolute;
@@ -1807,22 +1814,79 @@
 .explorer-next .play-row {
   flex: none;
 }
-/* Which match is selected, and the way to make it the song being matched. */
+/* The chart and the list share a row. Under them, the selected match: its scores beside those of
+   the song being matched, and the one way to make it the song being matched. */
+.explorer-next .links-body {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.explorer-next .links-cell,
+.explorer-next .links-block {
+  grid-area: 1 / 1;
+}
+.explorer-next .match-side {
+  grid-area: 1 / 2;
+}
 .explorer-next .links-foot {
+  grid-area: 2 / 1 / 3 / 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: calc(6px * var(--s)) calc(12px * var(--s));
+  gap: calc(6px * var(--s)) calc(18px * var(--s));
   font-size: calc(15px * var(--s));
+}
+.explorer-next .links-foot .dot {
+  position: static;
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin: 0 0.45em 0 0;
+  visibility: visible;
+}
+.explorer-next .against-reference {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 calc(14px * var(--s));
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.explorer-next .against-reference .ring {
+  width: 0.7em;
+  height: 0.7em;
+  border-width: calc(1.5px * var(--s));
+}
+.explorer-next .foot-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--s));
+}
+.explorer-next .show-all {
+  flex: none;
+  align-self: start;
+  margin: calc(10px * var(--s)) calc(14px * var(--s)) 0;
+}
+/* What "about the same" is, once, where the matches are. */
+.explorer-next .match-note {
+  flex: none;
+  padding: calc(8px * var(--s)) calc(14px * var(--s)) calc(10px * var(--s));
+  font-size: calc(12.5px * var(--s));
+  opacity: 0.8;
 }
 /* With less room the list goes below the chart, and the whole view scrolls. */
 @media (max-width: 1180px) {
   .explorer-next .links-view {
     overflow-y: auto;
   }
+  /* Stacked: the chart, then the selected match, then the list. */
   .explorer-next .links-body {
     flex: none;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .explorer-next .links-cell,
+  .explorer-next .links-block,
+  .explorer-next .match-side,
+  .explorer-next .links-foot {
+    grid-area: auto;
   }
   .explorer-next .links-cell,
   .explorer-next .links-block {
@@ -2339,8 +2403,8 @@
   .explorer-next .where {
     display: block;
     position: absolute;
-    left: 0;
-    top: calc(30px * var(--s));
+    left: var(--pad);
+    top: calc(var(--pad) + calc(30px * var(--s)));
     font-size: calc(12px * var(--s));
     white-space: nowrap;
   }
@@ -2357,15 +2421,27 @@
     flex-direction: column;
     gap: calc(6px * var(--s));
   }
-  /* On a page that scrolls, the foot is a solid strip, so nothing shows through it. */
+  /* On a page that scrolls, the head and the foot are solid strips, so nothing shows through them. */
+  .explorer-next .chrome {
+    inset: 0 0 auto;
+    padding: var(--pad) var(--pad) calc(22px * var(--s));
+    background: var(--ground);
+    transition: background-color 0.6s ease;
+  }
   .explorer-next .powered {
     left: 0;
     right: 0;
     bottom: 0;
     justify-content: flex-end;
+    gap: calc(12px * var(--s));
+    font-size: calc(12px * var(--s));
     padding: calc(9px * var(--s)) var(--pad) calc(10px * var(--s));
     background: var(--ground);
     transition: background-color 0.6s ease;
+  }
+  /* There is room for the name of the engine, and not for the words before it. */
+  .explorer-next .powered-by {
+    display: none;
   }
   .explorer-next .library,
   .explorer-next .playlist,
