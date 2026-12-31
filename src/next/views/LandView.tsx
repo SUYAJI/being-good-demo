@@ -214,12 +214,15 @@ function Songs({
   library,
   land,
   forward,
+  drawn = 1,
   onPick,
   onHover,
 }: {
   library: Library;
   land: Land;
   forward: Set<number> | null;
+  /** How large the beads are drawn. Closed in on a crowd they are drawn smaller, so they stay apart. */
+  drawn?: number;
   onPick: (song: number) => void;
   onHover: (song: number | null) => void;
 }) {
@@ -233,7 +236,7 @@ function Songs({
     library.songs.forEach((song, index) => {
       const quiet = forward !== null && !forward.has(index);
       placer.position.set(...onLand(land, song.raw_rtp.R, song.raw_rtp.T));
-      placer.scale.setScalar(forward === null ? 1 : quiet ? 0.45 : 1.25);
+      placer.scale.setScalar((forward === null ? 1 : quiet ? 0.45 : 1.25) * drawn);
       placer.updateMatrix();
       mesh.setMatrixAt(index, placer.matrix);
       colour.set(mineralOf(song.mood.id).ground);
@@ -242,7 +245,7 @@ function Songs({
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     invalidate();
-  }, [library, land, forward, invalidate]);
+  }, [library, land, forward, drawn, invalidate]);
   return (
     <instancedMesh
       ref={beads}
@@ -608,7 +611,14 @@ export function LandView({
         {/* Turned a quarter, so a playlist that climbs in both Rhythm and Texture runs across the screen, not toward it. */}
         <group rotation={[0, Math.PI / 2, 0]}>
           <mesh geometry={land.geometry} material={ground} dispose={null} />
-          <Songs library={library} land={land} forward={forward} onPick={choose} onHover={point} />
+          <Songs
+            library={library}
+            land={land}
+            forward={forward}
+            drawn={walk || !close ? 1 : Math.min(1, Math.max(0.42, nearUnits / 2.6))}
+            onPick={choose}
+            onHover={point}
+          />
           {ruled &&
             scales.lines.map((line, i) => (
               <Line

@@ -879,6 +879,7 @@
   display: block;
 }
 .explorer-next .library .hint {
+  text-wrap: pretty;
   max-width: 36em;
   margin-top: calc(12px * var(--s));
   font-size: calc(16px * var(--s));
